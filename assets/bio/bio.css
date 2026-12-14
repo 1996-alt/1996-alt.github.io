@@ -1,0 +1,353 @@
+/* 仿生设计系统 · 浅色有机自然（R3）
+   注入式改造：不删除、不覆盖现有样式文件；用高优先级选择器重塑外观。
+   全部为本地样式，无外链字体、无 CDN、无网络请求。 */
+
+:root{
+  --bio-moss:#4a7c59;        /* 苔绿：生长、健康 */
+  --bio-moss-d:#2f5d3f;
+  --bio-leaf:#7ba05b;        /* 叶绿：活力 */
+  --bio-sage:#cfe0c5;        /* 鼠尾草：柔和底 */
+  --bio-mist:#f4f7ef;        /* 雾白：页面底 */
+  --bio-clay:#b98b5e;        /* 陶土：警示 */
+  --bio-ink:#22312a;         /* 深绿墨：正文 */
+  --bio-muted:#6f7f72;
+  --bio-line:rgba(74,124,89,.18);
+  --bio-radius:18px;
+  --bio-breath:4.5s;
+}
+
+/* ---------- 全局基底：从冷灰转向温润有机 ---------- */
+html[data-bio="on"] body{
+  background:var(--bio-mist);
+  color:var(--bio-ink);
+  font-feature-settings:"ss01" on;
+}
+html[data-bio="on"] .wrap{max-width:1180px}
+
+/* 叶脉纹理背景：纯 CSS 径向重复，无图片、无网络 */
+html[data-bio="on"] body:before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    radial-gradient(circle at 12% 18%,rgba(123,160,91,.10) 0,transparent 28%),
+    radial-gradient(circle at 88% 12%,rgba(74,124,89,.08) 0,transparent 32%),
+    radial-gradient(circle at 70% 88%,rgba(185,139,94,.06) 0,transparent 30%);
+}
+
+/* ---------- 顶栏：有机玻璃感 + 呼吸光晕 ---------- */
+html[data-bio="on"] .topbar{
+  background:rgba(250,252,247,.88);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--bio-line);
+  box-shadow:0 2px 18px rgba(47,93,63,.05);
+}
+html[data-bio="on"] .brand .mark{
+  background:var(--bio-moss);
+  border-radius:11px 11px 11px 4px;   /* 叶片式不对称圆角 */
+  box-shadow:0 0 0 4px rgba(74,124,89,.1);
+  animation:bioMarkBreath var(--bio-breath) ease-in-out infinite;
+}
+@keyframes bioMarkBreath{
+  0%,100%{box-shadow:0 0 0 4px rgba(74,124,89,.10)}
+  50%{box-shadow:0 0 0 8px rgba(74,124,89,.04)}
+}
+html[data-bio="on"] .brand-txt small{color:var(--bio-leaf);letter-spacing:2px}
+
+/* ---------- 导航：器官式胶囊，自适应排序有过渡 ---------- */
+html[data-bio="on"] .tabs{gap:5px}
+html[data-bio="on"] .tabs button{
+  border-radius:14px 14px 10px 10px;
+  color:var(--bio-muted);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),background .22s,color .22s,box-shadow .22s;
+  position:relative;
+}
+html[data-bio="on"] .tabs button:hover{
+  background:rgba(123,160,91,.10);
+  color:var(--bio-moss-d);
+  transform:translateY(-1px);
+}
+html[data-bio="on"] .tabs button.active{
+  background:linear-gradient(180deg,#e8f1df,#dbead0);
+  color:var(--bio-moss-d);
+  box-shadow:inset 0 -2px 0 var(--bio-leaf),0 3px 10px rgba(74,124,89,.12);
+}
+/* 高频模块：叶芽标记 */
+html[data-bio="on"] .tabs button.bio-freq:after{
+  content:"";position:absolute;top:5px;right:6px;
+  width:5px;height:5px;border-radius:50%;
+  background:var(--bio-leaf);
+  animation:bioPulse 2.4s ease-in-out infinite;
+}
+@keyframes bioPulse{0%,100%{opacity:.4;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+
+/* ---------- 英雄区：生命体驾驶舱容器 ---------- */
+html[data-bio="on"] .hero{
+  border:1px solid var(--bio-line);
+  border-radius:var(--bio-radius);
+  background:linear-gradient(160deg,#fbfdf8,#f2f7ee);
+  padding:18px 20px;
+  box-shadow:0 6px 28px rgba(47,93,63,.06);
+  position:relative;overflow:hidden;
+}
+html[data-bio="on"] .hero:after{
+  content:"";position:absolute;right:-40px;top:-60px;
+  width:220px;height:220px;border-radius:50%;
+  border:1px solid rgba(123,160,91,.18);
+  animation:bioRipple 9s ease-out infinite;
+  pointer-events:none;
+}
+@keyframes bioRipple{0%{transform:scale(.7);opacity:.6}100%{transform:scale(1.35);opacity:0}}
+html[data-bio="on"] .hero-line h1{
+  color:var(--bio-moss-d);
+  letter-spacing:.5px;
+}
+html[data-bio="on"] .eyebrow{color:var(--bio-leaf)}
+
+/* ---------- 搜索框：有机形态，聚焦时生长 ---------- */
+html[data-bio="on"] .search{
+  border-radius:16px;
+  border:1px solid var(--bio-line);
+  background:#fff;
+  transition:border-color .25s,box-shadow .25s;
+}
+html[data-bio="on"] .search:focus-within{
+  border-color:var(--bio-leaf);
+  box-shadow:0 0 0 4px rgba(123,160,91,.12);
+}
+html[data-bio="on"] .search input{border-radius:16px 0 0 16px}
+html[data-bio="on"] .search button{
+  border-radius:0 14px 14px 0;
+  background:var(--bio-moss);color:#fff;border:0;
+  transition:background .2s;
+}
+html[data-bio="on"] .search button:hover{background:var(--bio-moss-d)}
+
+/* ---------- 卡片与列表：有机圆角、呼吸边框 ---------- */
+html[data-bio="on"] .card,
+html[data-bio="on"] .kb-item,
+html[data-bio="on"] .calc-card,
+html[data-bio="on"] .chem-card,
+html[data-bio="on"] .defect-card{
+  border-radius:var(--bio-radius);
+  border:1px solid var(--bio-line);
+  transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s,border-color .24s;
+}
+html[data-bio="on"] .card:hover,
+html[data-bio="on"] .kb-item:hover,
+html[data-bio="on"] .calc-card:hover,
+html[data-bio="on"] .chem-card:hover,
+html[data-bio="on"] .defect-card:hover{
+  transform:translateY(-2px);
+  border-color:rgba(123,160,91,.45);
+  box-shadow:0 8px 26px rgba(47,93,63,.10);
+}
+html[data-bio="on"] .view{animation:bioViewIn .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes bioViewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- 指标区：拟人化数据卡（生物体征） ---------- */
+html[data-bio="on"] .metrics .metric{
+  border-radius:16px;
+  border:1px solid var(--bio-line);
+  background:rgba(255,255,255,.72);
+  transition:transform .25s;
+}
+html[data-bio="on"] .metrics .metric:hover{transform:translateY(-3px)}
+
+/* 生物体征徽标（由 bio.js 注入） */
+.bio-vital{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 10px;border-radius:999px;
+  font-size:12px;line-height:1.4;
+  background:var(--bio-sage);color:var(--bio-moss-d);
+}
+.bio-vital i{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--bio-leaf);
+  box-shadow:0 0 0 3px rgba(123,160,91,.2);
+  animation:bioPulse 2.4s ease-in-out infinite;
+}
+.bio-vital.warn{background:#f7ead9;color:#8a5a2b}
+.bio-vital.warn i{background:var(--bio-clay);box-shadow:0 0 0 3px rgba(185,139,94,.2)}
+.bio-vital.alert{background:#f8e4e1;color:#9b3a32}
+.bio-vital.alert i{background:#c0554a;box-shadow:0 0 0 3px rgba(192,85,74,.2)}
+
+/* ---------- 生命体驾驶舱（注入到 hero 内） ---------- */
+.bio-cockpit{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:10px;margin-top:14px;
+}
+.bio-organ{
+  border:1px solid var(--bio-line);
+  border-radius:16px;
+  background:rgba(255,255,255,.7);
+  padding:10px 12px;
+  cursor:pointer;
+  position:relative;overflow:hidden;
+  transition:transform .24s,border-color .24s,box-shadow .24s;
+}
+.bio-organ:hover{
+  transform:translateY(-3px);
+  border-color:rgba(123,160,91,.5);
+  box-shadow:0 8px 22px rgba(47,93,63,.1);
+}
+.bio-organ .o-name{font-size:13px;color:var(--bio-moss-d);font-weight:500;display:flex;align-items:center;gap:6px}
+.bio-organ .o-icon{
+  color:var(--bio-leaf);flex-shrink:0;
+  transition:transform .3s cubic-bezier(.2,.8,.2,1);
+}
+.bio-organ:hover .o-icon{transform:scale(1.15) rotate(-6deg)}
+.bio-organ.busy .o-icon{color:var(--bio-clay)}
+.bio-organ .o-meta{font-size:11px;color:var(--bio-muted);margin-top:3px}
+.bio-organ .o-pulse{
+  position:absolute;right:10px;top:10px;
+  width:8px;height:8px;border-radius:50%;
+  background:var(--bio-leaf);
+  animation:bioPulse 2.6s ease-in-out infinite;
+}
+.bio-organ.busy .o-pulse{background:var(--bio-clay)}
+.bio-organ .o-bar{
+  position:absolute;left:0;bottom:0;height:3px;
+  background:var(--bio-leaf);transition:width .5s ease;
+}
+
+/* 叶脉连接线（SVG，由 bio.js 注入驾驶舱） */
+.bio-veins{position:absolute;inset:0;pointer-events:none;opacity:.5}
+
+/* ---------- 拟人化叙事卡（数据→生态状态） ---------- */
+.bio-story{
+  border-left:3px solid var(--bio-leaf);
+  background:linear-gradient(90deg,rgba(123,160,91,.08),transparent);
+  border-radius:0 12px 12px 0;
+  padding:10px 14px;margin:10px 0;
+  font-size:13px;color:var(--bio-ink);line-height:1.7;
+}
+.bio-story b{color:var(--bio-moss-d)}
+html[data-bio="on"] .bio-link{
+  display:inline-block;margin-left:6px;padding:2px 9px;
+  border:1px solid var(--mod-line);border-radius:999px;
+  background:var(--mod-soft);color:var(--mod);
+  font:inherit;font-size:12px;cursor:pointer;
+  transition:transform .18s,filter .18s;
+}
+html[data-bio="on"] .bio-link:hover{transform:translateY(-1px);filter:brightness(.96)}
+
+/* ---------- 自适应提示条 ---------- */
+.bio-adapt-tip{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%);
+  background:rgba(47,93,63,.94);color:#fff;
+  padding:9px 18px;border-radius:999px;font-size:12px;
+  box-shadow:0 6px 20px rgba(0,0,0,.12);
+  z-index:60;pointer-events:none;
+  animation:bioTipIn .3s ease,bioTipOut .4s ease 2.6s forwards;
+}
+@keyframes bioTipIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes bioTipOut{to{opacity:0;transform:translate(-50%,12px)}}
+
+/* ---------- R4：每模块独立色 · 清新色板 ----------
+   用 body[data-view] 作为当前模块色开关；每个 .view 也有自己的静态色。
+   低饱和、高明度，保持清新不刺眼。 */
+html[data-bio="on"] body[data-view="kb"]      { --mod:#5B8FF9; --mod-soft:#eaf1ff; --mod-line:rgba(91,143,249,.28); }
+html[data-bio="on"] body[data-view="chem"]     { --mod:#61DDAA; --mod-soft:#e7f8f0; --mod-line:rgba(97,221,170,.30); }
+html[data-bio="on"] body[data-view="defect"]   { --mod:#F08BB4; --mod-soft:#fdeef4; --mod-line:rgba(240,139,180,.30); }
+html[data-bio="on"] body[data-view="peer"]     { --mod:#9270E8; --mod-soft:#f0ecff; --mod-line:rgba(146,112,232,.28); }
+html[data-bio="on"] body[data-view="calc"]     { --mod:#F6BD4C; --mod-soft:#fdf5e4; --mod-line:rgba(246,189,76,.32); }
+html[data-bio="on"] body[data-view="chart"]    { --mod:#5AD8E6; --mod-soft:#e6f8fa; --mod-line:rgba(90,216,230,.30); }
+html[data-bio="on"] body[data-view="ai"]       { --mod:#6C7BF5; --mod-soft:#eceeff; --mod-line:rgba(108,123,245,.28); }
+html[data-bio="on"] body[data-view="feedback"] { --mod:#FF9D6C; --mod-soft:#fff0e8; --mod-line:rgba(255,157,108,.30); }
+html[data-bio="on"] body[data-view="sop"]      { --mod:#4FC1A6; --mod-soft:#e7f7f3; --mod-line:rgba(79,193,166,.30); }
+html[data-bio="on"] body[data-view="edit"]     { --mod:#7EB9E8; --mod-soft:#eaf4fb; --mod-line:rgba(126,185,232,.30); }
+html[data-bio="on"] body[data-view="admin"]    { --mod:#9AA7B5; --mod-soft:#f0f3f6; --mod-line:rgba(154,167,181,.30); }
+html[data-bio="on"] body[data-view="r1desk"]   { --mod:#8FCB6B; --mod-soft:#f0f8e9; --mod-line:rgba(143,203,107,.30); }
+html[data-bio="on"] body[data-view="twin"]     { --mod:#36A3C4; --mod-soft:#e6f5f9; --mod-line:rgba(54,163,196,.30); }
+html[data-bio="on"] body[data-view="slot"]     { --mod:#E08AA8; --mod-soft:#fdeef3; --mod-line:rgba(224,138,168,.30); }
+/* 兜底：未列出的页签用苔绿 */
+html[data-bio="on"] body { --mod:var(--bio-moss); --mod-soft:var(--bio-sage); --mod-line:var(--bio-line); }
+
+/* 当前模块色作用于导航激活态、品牌标记、搜索按钮 */
+html[data-bio="on"] .tabs button.active{
+  background:var(--mod-soft);
+  color:var(--mod);
+  box-shadow:inset 0 -2px 0 var(--mod),0 3px 10px var(--mod-line);
+}
+html[data-bio="on"] .tabs button.bio-freq:after{background:var(--mod)}
+html[data-bio="on"] .brand .mark{
+  background:var(--mod);
+  box-shadow:0 0 0 4px var(--mod-line);
+}
+html[data-bio="on"] .search button{background:var(--mod)}
+html[data-bio="on"] .search button:hover{background:var(--mod);filter:brightness(.92)}
+html[data-bio="on"] .hero-line h1{color:var(--mod)}
+html[data-bio="on"] .eyebrow{color:var(--mod)}
+
+/* 叙事条与器官卡跟随模块色 */
+html[data-bio="on"] .bio-story{
+  border-left-color:var(--mod);
+  background:linear-gradient(90deg,var(--mod-soft),transparent);
+}
+html[data-bio="on"] .bio-story b{color:var(--mod)}
+html[data-bio="on"] .bio-organ .o-icon{color:var(--mod)}
+html[data-bio="on"] .bio-organ:hover{border-color:var(--mod-line);box-shadow:0 8px 22px var(--mod-line)}
+html[data-bio="on"] .bio-organ .o-bar,
+html[data-bio="on"] .bio-organ .o-pulse{background:var(--mod)}
+
+/* 每个器官卡按目标模块独立着色（驾驶舱内多色并存） */
+html[data-bio="on"] .bio-organ[data-bio-target="kb"]      { --o:#5B8FF9; --o-soft:#eaf1ff; }
+html[data-bio="on"] .bio-organ[data-bio-target="chem"]    { --o:#61DDAA; --o-soft:#e7f8f0; }
+html[data-bio="on"] .bio-organ[data-bio-target="defect"]  { --o:#F08BB4; --o-soft:#fdeef4; }
+html[data-bio="on"] .bio-organ[data-bio-target="calc"]    { --o:#F6BD4C; --o-soft:#fdf5e4; }
+html[data-bio="on"] .bio-organ[data-bio-target="sop"]     { --o:#4FC1A6; --o-soft:#e7f7f3; }
+html[data-bio="on"] .bio-organ[data-bio-target="r1desk"]  { --o:#8FCB6B; --o-soft:#f0f8e9; }
+html[data-bio="on"] .bio-organ[data-bio-target="twin"]    { --o:#36A3C4; --o-soft:#e6f5f9; }
+html[data-bio="on"] .bio-organ[data-bio-target="slot"]    { --o:#E08AA8; --o-soft:#fdeef3; }
+html[data-bio="on"] .bio-organ[style*="--o"] .o-icon,
+html[data-bio="on"] .bio-organ .o-icon{color:var(--o,var(--mod))}
+html[data-bio="on"] .bio-organ .o-name{color:var(--o,var(--mod))}
+html[data-bio="on"] .bio-organ .o-bar,
+html[data-bio="on"] .bio-organ .o-pulse{background:var(--o,var(--mod))}
+
+/* 顶栏标签条：每个按钮用自己模块色的浅底（常驻多色） */
+html[data-bio="on"] .tabs button[data-view="kb"]      { --tab:#5B8FF9; }
+html[data-bio="on"] .tabs button[data-view="chem"]     { --tab:#61DDAA; }
+html[data-bio="on"] .tabs button[data-view="defect"]   { --tab:#F08BB4; }
+html[data-bio="on"] .tabs button[data-view="peer"]     { --tab:#9270E8; }
+html[data-bio="on"] .tabs button[data-view="calc"]     { --tab:#F6BD4C; }
+html[data-bio="on"] .tabs button[data-view="chart"]    { --tab:#5AD8E6; }
+html[data-bio="on"] .tabs button[data-view="ai"]       { --tab:#6C7BF5; }
+html[data-bio="on"] .tabs button[data-view="feedback"] { --tab:#FF9D6C; }
+html[data-bio="on"] .tabs button[data-view="sop"]      { --tab:#4FC1A6; }
+html[data-bio="on"] .tabs button[data-view="edit"]     { --tab:#7EB9E8; }
+html[data-bio="on"] .tabs button[data-view="admin"]    { --tab:#9AA7B5; }
+html[data-bio="on"] .tabs button[data-view="r1desk"]   { --tab:#8FCB6B; }
+html[data-bio="on"] .tabs button[data-view="twin"]     { --tab:#36A3C4; }
+html[data-bio="on"] .tabs button[data-view="slot"]     { --tab:#E08AA8; }
+html[data-bio="on"] .tabs button[data-view]:hover{color:var(--tab,var(--bio-moss-d))}
+html[data-bio="on"] .tabs button.active{
+  background:var(--tab-soft,var(--mod-soft));
+  color:var(--tab,var(--mod));
+  box-shadow:inset 0 -2px 0 var(--tab,var(--mod)),0 3px 10px var(--mod-line);
+}
+/* 激活按钮的浅底由 JS 注入 --tab-soft，这里给每个模块静态兜底 */
+html[data-bio="on"] .tabs button[data-view="kb"].active{--tab-soft:#eaf1ff}
+html[data-bio="on"] .tabs button[data-view="chem"].active{--tab-soft:#e7f8f0}
+html[data-bio="on"] .tabs button[data-view="defect"].active{--tab-soft:#fdeef4}
+html[data-bio="on"] .tabs button[data-view="peer"].active{--tab-soft:#f0ecff}
+html[data-bio="on"] .tabs button[data-view="calc"].active{--tab-soft:#fdf5e4}
+html[data-bio="on"] .tabs button[data-view="chart"].active{--tab-soft:#e6f8fa}
+html[data-bio="on"] .tabs button[data-view="ai"].active{--tab-soft:#eceeff}
+html[data-bio="on"] .tabs button[data-view="feedback"].active{--tab-soft:#fff0e8}
+html[data-bio="on"] .tabs button[data-view="sop"].active{--tab-soft:#e7f7f3}
+html[data-bio="on"] .tabs button[data-view="edit"].active{--tab-soft:#eaf4fb}
+html[data-bio="on"] .tabs button[data-view="admin"].active{--tab-soft:#f0f3f6}
+html[data-bio="on"] .tabs button[data-view="r1desk"].active{--tab-soft:#f0f8e9}
+html[data-bio="on"] .tabs button[data-view="twin"].active{--tab-soft:#e6f5f9}
+html[data-bio="on"] .tabs button[data-view="slot"].active{--tab-soft:#fdeef3}
+
+/* 尊重减少动效偏好 */
+@media (prefers-reduced-motion:reduce){
+  html[data-bio="on"] *,
+  html[data-bio="on"] *:before,
+  html[data-bio="on"] *:after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}

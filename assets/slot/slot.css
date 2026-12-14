@@ -1,0 +1,208 @@
+/* 狭缝涂布仿生链 · 浅色清新局部样式（零外链、零网络）。
+   仅作用于 #view-slot，不覆盖全站其他模块；色板与 slot-core.js 的 MODULE_COLORS 保持一致。 */
+
+#view-slot{
+  --sl:#E08AA8;
+  --sl-soft:#fdeef3;
+  --sl-line:rgba(224,138,168,.28);
+  --sl-ink:#3a2b31;
+  --sl-muted:#836f77;
+  --sl-ok:#4a9d7c;
+  --sl-warn:#d99a3c;
+  --sl-alert:#c55b62;
+  background:linear-gradient(158deg,#fffafd 0%,#f7f1f8 46%,#f2f8f5 100%);
+  border:1px solid var(--sl-line);
+  border-radius:20px;
+  padding:22px;
+  margin:18px auto;
+  max-width:1180px;
+  color:var(--sl-ink);
+  box-shadow:0 8px 34px rgba(175,111,139,.10);
+}
+#view-slot *{box-sizing:border-box}
+#view-slot button,#view-slot input,#view-slot textarea{font-family:inherit}
+
+/* ---------- 头部 ---------- */
+#view-slot .sl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+#view-slot .sl-eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--sl);font-weight:700}
+#view-slot .sl-head h2{margin:4px 0 0;font-size:22px;line-height:1.3;color:#5d3848}
+#view-slot .sl-sub{margin:6px 0 0;max-width:820px;font-size:12px;line-height:1.7;color:var(--sl-muted)}
+#view-slot .sl-badge{
+  font-size:11px;color:#8a4f68;border:1px solid var(--sl-line);
+  background:var(--sl-soft);padding:5px 11px;border-radius:999px;white-space:nowrap;
+}
+
+/* ---------- KPI ---------- */
+#view-slot .sl-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+#view-slot .sl-kpi{
+  position:relative;overflow:hidden;background:rgba(255,255,255,.82);
+  border:1px solid var(--sl-line);border-radius:16px;padding:12px 14px;
+}
+#view-slot .sl-kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--sl)}
+#view-slot .sl-kpi.ok:before{background:var(--sl-ok)}
+#view-slot .sl-kpi.warn:before{background:var(--sl-warn)}
+#view-slot .sl-kpi.alert:before{background:var(--sl-alert)}
+#view-slot .sl-kpi .k{font-size:11px;color:var(--sl-muted);letter-spacing:.04em}
+#view-slot .sl-kpi .v{font-size:25px;font-weight:700;color:#5d3848;margin-top:3px;line-height:1.1}
+#view-slot .sl-kpi .v small{font-size:12px;font-weight:500;margin-left:3px;color:var(--sl-muted)}
+#view-slot .sl-kpi .d{font-size:11px;color:var(--sl-muted);margin-top:5px;line-height:1.5}
+
+/* ---------- 面板通用 ---------- */
+#view-slot .sl-panel{
+  background:rgba(255,255,255,.78);border:1px solid var(--sl-line);
+  border-radius:17px;padding:15px;margin-bottom:13px;
+}
+#view-slot .sl-panel h3{
+  margin:0 0 11px;font-size:14px;font-weight:650;color:#5d3848;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+#view-slot .sl-dot{width:8px;height:8px;border-radius:50%;background:var(--sl);box-shadow:0 0 0 4px var(--sl-soft)}
+#view-slot .sl-tag{font-size:10px;font-weight:500;color:#8a4f68;background:var(--sl-soft);border-radius:999px;padding:2px 8px}
+#view-slot .sl-note{font-size:11px;color:var(--sl-muted);line-height:1.7;margin-top:9px}
+#view-slot .sl-warning{
+  border-left:3px solid var(--sl-warn);background:#fff8ea;
+  border-radius:0 10px 10px 0;padding:9px 12px;font-size:12px;line-height:1.7;color:#7a5a2c;
+}
+
+/* ---------- 仿生链 ---------- */
+#view-slot .sl-chain{display:flex;gap:0;overflow-x:auto;padding:6px 2px 14px;scrollbar-width:thin}
+#view-slot .sl-node{
+  flex:0 0 134px;position:relative;text-align:left;cursor:pointer;
+  border:1px solid var(--sl-line);border-radius:15px;
+  background:linear-gradient(160deg,#fff,#fbf7fa);
+  padding:11px 12px 10px;color:var(--sl-ink);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .22s;
+}
+#view-slot .sl-node:not(:last-child):after{
+  content:"›";position:absolute;right:-9px;top:42px;z-index:2;
+  width:18px;height:18px;border-radius:50%;background:#fff;
+  border:1px solid var(--sl-line);color:var(--sl);
+  font-size:15px;line-height:15px;text-align:center;
+}
+#view-slot .sl-node:hover{transform:translateY(-3px);box-shadow:0 8px 20px var(--sl-line)}
+#view-slot .sl-node.active{border-color:var(--o,var(--sl));box-shadow:inset 0 -3px 0 var(--o,var(--sl)),0 8px 22px var(--sl-line)}
+#view-slot .sl-node .sl-pulse{
+  position:absolute;right:10px;top:10px;width:8px;height:8px;border-radius:50%;
+  background:var(--o,var(--sl));animation:slPulse 2.4s ease-in-out infinite;
+}
+@keyframes slPulse{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1.18)}}
+#view-slot .sl-node .sl-organ{display:block;font-size:10px;color:var(--o,var(--sl));letter-spacing:.02em}
+#view-slot .sl-node b{display:block;font-size:15px;margin:3px 0 7px;color:#5d3848}
+#view-slot .sl-node .sl-state{display:inline-block;font-size:10px;border-radius:999px;padding:2px 7px;background:#e9f6ef;color:var(--sl-ok)}
+#view-slot .sl-node .sl-state.warn{background:#fff1d9;color:var(--sl-warn)}
+#view-slot .sl-node .sl-state.alert{background:#fde8e9;color:var(--sl-alert)}
+#view-slot .sl-chain-hint{font-size:11px;color:var(--sl-muted);margin-top:-4px}
+
+/* ---------- 反射弧详情 ---------- */
+#view-slot .sl-reflect-grid{display:grid;grid-template-columns:minmax(240px,.85fr) minmax(360px,1.4fr);gap:14px}
+#view-slot .sl-reflect-side{background:var(--sl-soft);border-radius:14px;padding:13px}
+#view-slot .sl-reflect-side h4{margin:0 0 7px;font-size:12px;color:#8a4f68;letter-spacing:.04em}
+#view-slot .sl-reflect-side p{margin:0 0 10px;font-size:12px;line-height:1.75;color:var(--sl-ink)}
+#view-slot .sl-inputs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#view-slot .sl-input-chip{font-size:11px;background:#fff;border:1px solid var(--sl-line);border-radius:999px;padding:3px 9px;color:#6d5661}
+#view-slot .sl-feedback{
+  border-top:1px dashed var(--sl-line);padding-top:9px;margin-top:4px;
+  font-size:11px;line-height:1.75;color:#6d5661;
+}
+#view-slot .sl-param-wrap{overflow-x:auto}
+#view-slot table{width:100%;border-collapse:collapse;font-size:11px}
+#view-slot th{
+  text-align:left;font-weight:600;color:var(--sl-muted);
+  padding:6px 7px;border-bottom:1px solid var(--sl-line);white-space:nowrap;
+}
+#view-slot td{padding:6px 7px;border-bottom:1px solid rgba(224,138,168,.12);vertical-align:middle;line-height:1.5}
+#view-slot td.sl-param{font-weight:600;color:#4e3b44;min-width:140px}
+#view-slot input[type="number"],#view-slot input[type="text"]{
+  width:100%;min-width:74px;border:1px solid var(--sl-line);border-radius:7px;
+  background:#fff;color:var(--sl-ink);padding:4px 7px;font-size:11px;
+}
+#view-slot input:focus,#view-slot textarea:focus{outline:none;border-color:var(--sl);box-shadow:0 0 0 3px var(--sl-soft)}
+#view-slot .sl-lv{white-space:nowrap;font-weight:600}
+#view-slot .sl-lv.ok{color:var(--sl-ok)}
+#view-slot .sl-lv.warn{color:var(--sl-warn)}
+#view-slot .sl-lv.alert{color:var(--sl-alert)}
+#view-slot .sl-src{font-size:10px;color:#9a8790;white-space:nowrap}
+
+/* ---------- 狭缝计算器 ---------- */
+#view-slot .sl-calc-grid{display:grid;grid-template-columns:minmax(280px,1fr) minmax(300px,1.05fr);gap:14px}
+#view-slot .sl-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px}
+#view-slot label.sl-field{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--sl-muted)}
+#view-slot label.sl-field input{padding:6px 8px;font-size:12px}
+#view-slot .sl-out{
+  background:#fff;border:1px solid var(--sl-line);border-radius:12px;
+  padding:11px 13px;font-size:12px;line-height:1.75;
+  white-space:pre-wrap;word-break:break-word;color:#4e3b44;min-height:172px;
+}
+#view-slot .sl-out.err{color:var(--sl-alert);border-color:rgba(197,91,98,.45);background:#fff5f5}
+#view-slot .sl-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin-top:10px}
+#view-slot .sl-metric{background:var(--sl-soft);border-radius:10px;padding:8px 10px}
+#view-slot .sl-metric b{display:block;font-size:16px;color:#8a4f68}
+#view-slot .sl-metric span{font-size:10px;color:var(--sl-muted)}
+
+/* ---------- 配置与来源 ---------- */
+#view-slot .sl-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#view-slot .sl-btn{
+  cursor:pointer;border:1px solid var(--sl);background:var(--sl);color:#fff;
+  border-radius:9px;padding:7px 13px;font-size:12px;
+  transition:filter .18s,transform .18s;
+}
+#view-slot .sl-btn:hover{filter:brightness(.95);transform:translateY(-1px)}
+#view-slot .sl-btn.ghost{background:#fff;color:#8a4f68}
+#view-slot textarea.sl-cfg{
+  width:100%;min-height:92px;resize:vertical;border:1px solid var(--sl-line);
+  border-radius:10px;background:#fff;color:#5d3848;padding:9px 11px;
+  font:11px/1.6 ui-monospace,Consolas,monospace;
+}
+#view-slot .sl-cfg-out{font-size:11px;color:var(--sl-muted);margin-top:6px;line-height:1.6}
+#view-slot .sl-source-list{margin:0;padding-left:18px;font-size:11px;line-height:1.85;color:var(--sl-muted)}
+#view-slot .sl-source-list b{color:#6d5661}
+
+/* ---------- R5 狭缝产线数字孪生 ---------- */
+#view-slot .sl-twin-panel{background:linear-gradient(150deg,#fff,#fdf5f8)}
+#view-slot .sl-line-grid{display:grid;grid-template-columns:minmax(300px,1.05fr) minmax(320px,1fr);gap:14px}
+#view-slot .sl-line-inputs,#view-slot .sl-line-out{
+  border:1px solid var(--sl-line);border-radius:14px;background:#fff;padding:12px;
+}
+#view-slot .sl-line-inputs h4,#view-slot .sl-line-out h4,#view-slot .sl-subhead{
+  margin:0 0 9px;font-size:12px;color:#8a4f68;letter-spacing:.03em;font-weight:650;
+}
+#view-slot .sl-line-inputs .sl-fields{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+#view-slot select[data-line]{
+  width:100%;border:1px solid var(--sl-line);border-radius:7px;background:#fff;
+  color:var(--sl-ink);padding:5px 7px;font-size:11px;
+}
+#view-slot select[data-line]:focus{outline:none;border-color:var(--sl);box-shadow:0 0 0 3px var(--sl-soft)}
+#view-slot .sl-line-out .sl-out{min-height:250px;max-height:330px;overflow:auto}
+#view-slot .sl-line-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+#view-slot .sl-line-cols>div{border:1px solid var(--sl-line);border-radius:14px;background:rgba(255,255,255,.7);padding:11px}
+#view-slot .sl-line-cols h4{margin:0 0 8px;font-size:12px;color:#8a4f68}
+#view-slot tr.sl-bn td{background:rgba(197,91,98,.06)}
+#view-slot .sl-alarm{
+  border-left:3px solid var(--sl-ok);background:#eef8f2;border-radius:0 9px 9px 0;
+  padding:7px 10px;margin-bottom:6px;font-size:11px;line-height:1.65;color:#3f6b57;
+}
+#view-slot .sl-alarm.warn{border-left-color:var(--sl-warn);background:#fff7e8;color:#7a5a2c}
+#view-slot .sl-alarm.alert{border-left-color:var(--sl-alert);background:#fff0f1;color:#8e3d44}
+#view-slot .sl-alarm span{font-size:10px;opacity:.85}
+#view-slot .sl-subhead{margin:14px 0 8px}
+#view-slot .sl-ref-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+#view-slot .sl-ref-item{
+  border:1px solid var(--sl-line);border-radius:11px;background:rgba(255,255,255,.72);
+  padding:9px 11px;display:flex;flex-direction:column;gap:4px;
+}
+#view-slot .sl-ref-item b{font-size:11px;color:#5d3848;line-height:1.5}
+#view-slot .sl-ref-item span{font-size:10px;color:var(--sl-muted)}
+
+@media (max-width:900px){
+  #view-slot .sl-reflect-grid,#view-slot .sl-calc-grid,
+  #view-slot .sl-line-grid,#view-slot .sl-line-cols{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  #view-slot{padding:15px;border-radius:16px}
+  #view-slot .sl-head h2{font-size:19px}
+  #view-slot .sl-kpi .v{font-size:21px}
+}
+@media (prefers-reduced-motion:reduce){
+  #view-slot .sl-pulse{animation:none}
+  #view-slot .sl-node{transition:none}
+}
