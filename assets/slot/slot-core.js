@@ -1,5 +1,5 @@
 /* 狭缝涂布仿生链核心（纯计算、零依赖、零网络）。
-   数据源：用户提供的 SFT400SG 18号线条件书 / 配胶条件书 / CP / PFMEA / 流程图 + UV 指导书 + 浏览器检索。
+   数据源：公开版示例对照条件书 / 配胶条件书 / CP / PFMEA / 流程图 + UV 指导书 + 浏览器检索（脱敏示例）。
    浏览器: window.Slot；Node: module.exports。不注册 window.CALCS，不改任何现有文件。 */
 (function (root, factory) {
   var api = factory();
@@ -179,8 +179,8 @@
   /* ---------- 狭缝产线数字孪生（R5）：参数进 → 节拍/瓶颈/能量/报警出 ----------
      借鉴《电芯产线数字孪生系统-脱机版》的指标层：等效节拍、瓶颈识别、平衡率、
      三方案逻辑；把工序改为狭缝涂布，把「件」改为「米」。全部本机计算，零网络。 */
-  api.LINE_NOTE = '狭缝涂布主模型。泵速公式来自 TTFT《泵速计算》与《狭缝涂布机泵速计算原理与方法》PPT；' +
-    'UV 参考能量来自 TTFT 2025-11-27 / 2026-08-06 实测；双辊条件书仅作对照，不可混用。';
+  api.LINE_NOTE = '狭缝涂布主模型。泵速公式来自公开资料《泵速计算》与《狭缝涂布机泵速计算原理与方法》；' +
+    'UV 参考能量来自示例实测曲线；双辊条件书仅作对照，不可混用。';
 
   api.SHIMS = [
     { id: 's50', label: '50 μm · 薄层低面密度', value: 50 },
@@ -246,7 +246,7 @@
       gstarMin: '—', gstarMax: '—', pumpTolPct: '%', thicknessTolPct: '%'
     },
     sources: {
-      speedMPerMin: 'TTFT 能量测试 5 m/min；作业条件书 V16=8 m/min',
+      speedMPerMin: '示例能量测试 5 m/min；作业条件书示例 8 m/min',
       wetThicknessUm: '400SG 条件书 V48 胶厚 400±20 μm',
       pumpDispMlRev: '泵速 PPT：40CC 泵 a=40 mL/rev',
       pumpK: '泵速计算 Sheet2：k 通常 0.95~0.98',

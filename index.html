@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- 公开版不含公司 SOP 原件；是否收录由发布者决定。 -->
 <meta name="robots" content="noindex, nofollow, noarchive">
-<title>涂布工艺助手 · 在线全量版</title>
+<title>涂布工艺助手 · 公开版</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f7a68'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E6%B6%82%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.min.css"><style>.integrated-entry{display:inline-flex;align-items:center;margin-left:10px;padding:7px 11px;border-radius:999px;background:#e2f4ed;color:#176953;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}.integrated-entry:hover{background:#cce9df}</style>
 <link rel="stylesheet" href="assets/offline-override.css">
@@ -24,7 +24,7 @@
 <body>
 <header class="topbar">
   <div class="wrap topbar-in">
-    <div class="brand"><span class="mark">涂</span><div class="brand-txt"><b>涂布工艺助手</b><small>COATING DESK · 在线全量版</small></div></div>
+    <div class="brand"><span class="mark">涂</span><div class="brand-txt"><b>涂布工艺助手</b><small>COATING DESK · 公开版</small></div></div>
     <nav class="tabs" id="tabs">
       <button data-view="kb" class="active">资料检索</button>
       <button data-view="chem" class="admin-only" hidden>化学品</button>
@@ -34,7 +34,7 @@
       <button data-view="chart">参数图表</button>
       <button data-view="ai" class="admin-only" hidden>AI 更新</button>
       <button data-view="feedback" class="admin-only" hidden>意见需求</button>
-      <button data-view="sop" class="admin-only" hidden title="SOP 作业条件书：9 份条件书索引；原件未随公开版提供">SOP 条件书</button>
+      <button data-view="sop" class="admin-only" hidden title="SOP 条件书：公开版不提供原件与索引">SOP 条件书</button>
       <button data-view="edit" class="admin-only" hidden>在线编辑</button>
       <button data-view="admin" title="说明每种身份能做什么">权限说明</button>
       <button data-view="r1desk" id="r1Entry" type="button" title="工艺工作台：湿干转换 / 化学品结构卡 / 本地工艺记录">工艺工作台</button>
@@ -163,6 +163,7 @@
         <div class="calc-actions">
           <button id="calcReset" class="ghost">重置</button>
           <button id="calcCopy" class="ghost">复制结果</button>
+          <button id="calcCopyLink" class="ghost">复制本工具链接</button>
         </div>
         <div class="result" id="calcResult"></div>
         <div class="formula-box"><div class="box-label">计算式</div><pre id="calcFormula"></pre></div>
@@ -304,7 +305,7 @@
     <div class="admin-grid">
       <div class="card admin-hero">
         <h2>这一站谁能用什么</h2>
-        <p class="muted">本站通过站点独立登录页保护完整离线内容。登录后可查看资料检索、缺陷宝典、同行视角、33 项计算工具、参数图表、化学品、SOP 条件书和一体化工作台。云端更新、意见提交和在线编辑仍按原有管理员权限运行。</p>
+        <p class="muted">本站通过站点独立登录页保护完整离线内容。登录后可查看资料检索、缺陷宝典、同行视角、<span data-calc-count>34</span> 项计算工具、参数图表、化学品与一体化工作台。云端更新、意见提交和在线编辑仍按原有管理员权限运行。公开版不提供 SOP 原件与索引。</p>
         <div id="adminInfo" class="admin-info"></div>
         <!-- 权限矩阵单独一块：身份信息与「哪种身份能做什么」分开，避免把别档身份的能力读成本档身份。 -->
         <div id="permMatrix"></div>
@@ -327,7 +328,7 @@
   <section class="view" id="view-sop">
     <div class="card sop-hero">
       <h2>SOP 作业条件书</h2>
-      <p class="muted"><b>原件未随公开版提供。</b>本页只保留 9 份条件书的索引卡片（文件名、编号、品名、线体、版本与 SHA256 指纹），不提供原件的打开、下载或预览。下面的本机导入区是可选的：手上有条件书文件时，选中它会在浏览器里零依赖解析、生成卡片与预览，数据只留在这台电脑，不上传、不共享。</p>
+      <p class="muted"><b>公开版不提供 SOP 原件与索引卡片。</b>本页为空态：不展示任何文件名、编号、品名、线体或指纹。下面的本机导入区是可选的：手上有条件书文件时，选中它会在浏览器里零依赖解析、生成卡片与预览，数据只留在这台电脑，不上传、不共享。</p>
       <div id="sopStatus" class="sop-status"></div>
       <div class="sop-import" id="sopImportBox">
         <div class="sop-import-row">
@@ -366,7 +367,7 @@
       <button type="button" id="sopClear" class="sop-clear">清空筛选</button>
     </div>
 
-    <div class="list-head"><span id="sopCount"></span><span class="hint">按品名与线体筛选 · 索引 9 份 · 原件未随公开版提供</span></div>
+    <div class="list-head"><span id="sopCount"></span><span class="hint">公开版无内置索引 · 原件未随公开版提供</span></div>
     <div id="sopList" class="sop-list"></div>
   </section>
 
@@ -400,12 +401,12 @@
     <button class="install-close" id="installClose" type="button" aria-label="关闭">×</button>
     <span class="install-kicker">PWA · 添加到主屏幕</span>
     <h2 id="installTitle">把涂布工艺助手装到手机桌面</h2>
-    <p class="install-lead">装好后有独立图标、全屏打开，没有浏览器地址栏；内置资料和 33 项计算工具断网也能用。</p>
-    <p class="install-lead">桌面图标打开后如果一直空白、或提示 403，是旧图标里存的地址过期了：把旧图标删掉，用带分享码的正式链接重新装一次即可。管理员登录不需要改地址，点页面右上角「管理员登录」就行。</p>
+    <p class="install-lead">装好后有独立图标、全屏打开，没有浏览器地址栏；内置资料和 <span data-calc-count>34</span> 项计算工具断网也能用。</p>
+    <p class="install-lead">桌面图标打开后如果一直空白、或提示 403，多半是旧图标里存的地址过期了：把旧图标删掉，从本站首页重新「添加到主屏幕」即可。管理员登录不需要改地址，点页面右上角「管理员登录」就行。</p>
     <div class="install-wechat" id="installWechat" hidden>
       <b>你当前是在微信里打开的</b>
-      <p>微信内置浏览器没有「添加到主屏幕」，部分登录方式也会受限。请先点右上角「⋯」→「在浏览器中打开」，再用正式链接登录并按下面对应系统的步骤操作。</p>
-      <button id="installCopy" class="ghost" type="button">复制正式链接</button>
+      <p>微信内置浏览器没有「添加到主屏幕」，部分登录方式也会受限。请先点右上角「⋯」→「在浏览器中打开」，然后按下面对应系统的步骤操作；管理员可在页面内点「管理员登录」。</p>
+      <button id="installCopy" class="ghost" type="button">复制本页链接</button>
     </div>
     <div class="install-os" id="installOs"></div>
     <button class="primary install-direct" id="installDirect" type="button" hidden>直接安装</button>

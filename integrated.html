@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive">
-  <title>涂布工艺一体化工作台 · 在线全量版</title>
+  <title>涂布工艺一体化工作台 · 公开版</title>
   <style>
     :root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#15302e;background:#f4f8f6;line-height:1.5}
     *{box-sizing:border-box}body{margin:0}.shell{max-width:1240px;margin:auto;padding:0 22px 48px}
@@ -37,6 +37,7 @@
 
       <article class="card wide" id="calcCard"><h2>一体化计算区（粗算）</h2>
         <div class="note">这里只做产能 → 线速 / 湿胶流量的粗算，便于开题。精确排风、LEL、狭缝 / 刮刀模型请到主站「计算工具」「产线孪生」「狭缝涂布」。注意：烘箱排风默认 13% LFL，RTO / 图表默认 25% LEL，两套口径不要混用。</div>
+        <div class="note info">湿胶流量折算默认密度为 1.0（即按 1 g/mL 把湿膜体积粗算成 kg/h）。若实际胶液密度不同，请按 ρ 另行换算；本页不改计算公式。</div>
         <div class="grid">
         <div><label>目标产能（m²/月）</label><input id="target" type="number" value="234420"></div><div><label>有效幅宽（m）</label><input id="width" type="number" value="1.2" step="0.01"></div><div><label>开机率（%）</label><input id="uptime" type="number" value="85"></div><div><label>湿膜厚度（μm）</label><input id="thickness" type="number" value="20"></div>
       </div><div class="actions"><button class="btn" type="button" onclick="calculate()">计算并保存</button><button class="btn secondary" type="button" onclick="exportSnapshot()">导出参数快照</button><a class="btn secondary" href="index.html?view=calc">打开完整计算工具</a></div><div id="calcResult" class="muted" style="margin-top:12px">等待计算</div></article>

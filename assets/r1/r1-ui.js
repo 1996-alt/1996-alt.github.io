@@ -96,7 +96,7 @@
 
     '<div class="r1-pane" id="p-rec">',
     '<div class="r1-grid">',
-    '<label>产品<input id="rcProd" value="1145E"></label>',
+    '<label>产品<input id="rcProd" value="示例产品A"></label>',
     '<label>基材<input id="rcSub" value="PET"></label>',
     '<label>胶系<input id="rcGlue" value="丙烯酸酯"></label>',
     '<label>配方编号<input id="rcForm" value="F4-1"></label>',

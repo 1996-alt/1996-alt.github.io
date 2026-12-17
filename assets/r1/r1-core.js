@@ -1,6 +1,6 @@
 /* R1 离线增强核心（零依赖、零网络）。
    放在 assets/r1/ 子目录：minify.js 只扫描 assets 顶层，故不改变压缩产物计数 23。
-   不向 window.CALCS 注册新工具，保留现有 33 项注册表原样。
+   不向 window.CALCS 注册新工具，保留现有计算工具注册表原样。
    浏览器：window.R1；Node：module.exports。数据来源仅限随包 OFFLINE_DATA。 */
 (function (root, factory) {
   var api = factory();
