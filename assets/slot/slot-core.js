@@ -1,5 +1,5 @@
 /* 狭缝涂布仿生链核心（纯计算、零依赖、零网络）。
-   数据源：公开版示例对照条件书 / 配胶条件书 / CP / PFMEA / 流程图 + UV 指导书 + 浏览器检索（脱敏示例）。
+   数据源：公开版示例对照工艺参数基准 / 配胶工艺参数基准 / CP / PFMEA / 流程图 + UV 指导书 + 浏览器检索（脱敏示例）。
    浏览器: window.Slot；Node: module.exports。不注册 window.CALCS，不改任何现有文件。 */
 (function (root, factory) {
   var api = factory();
@@ -29,7 +29,7 @@
       desc: '把单体与助剂合成合格胶液，如同消化系统把食物转化为可吸收营养。',
       inputs: ['配胶原料', '地秤·天平·粘度计'],
       params: [
-        { id: 'ratio1', label: '预聚配比', value: '未随公开版提供', spec: '按批准条件书', unit: '', check: 'text', source: '公开版已脱敏' },
+        { id: 'ratio1', label: '预聚配比', value: '未随公开版提供', spec: '按批准工艺参数基准', unit: '', check: 'text', source: '公开版已脱敏' },
         { id: 'n2', label: '氮气流量', value: 20, min: 15, max: 25, spec: '20 L/min', unit: 'L/min', source: 'F3!G60' },
         { id: 'rpm1', label: '预聚搅拌转速', value: 55, min: 50, max: 60, spec: '50-60', unit: 'rpm', source: 'F3!G58' },
         { id: 'dt', label: 'UV 聚合温升 ΔT', value: 17, min: 15, max: 20, spec: '17', unit: '℃', source: 'F3!G63' },
@@ -180,7 +180,7 @@
      借鉴《电芯产线数字孪生系统-脱机版》的指标层：等效节拍、瓶颈识别、平衡率、
      三方案逻辑；把工序改为狭缝涂布，把「件」改为「米」。全部本机计算，零网络。 */
   api.LINE_NOTE = '狭缝涂布主模型。泵速公式来自公开资料《泵速计算》与《狭缝涂布机泵速计算原理与方法》；' +
-    'UV 参考能量来自示例实测曲线；双辊条件书仅作对照，不可混用。';
+    'UV 参考能量来自示例实测曲线；双辊工艺参数基准仅作对照，不可混用。';
 
   api.SHIMS = [
     { id: 's50', label: '50 μm · 薄层低面密度', value: 50 },
@@ -246,8 +246,8 @@
       gstarMin: '—', gstarMax: '—', pumpTolPct: '%', thicknessTolPct: '%'
     },
     sources: {
-      speedMPerMin: '示例能量测试 5 m/min；作业条件书示例 8 m/min',
-      wetThicknessUm: '400SG 条件书 V48 胶厚 400±20 μm',
+      speedMPerMin: '示例能量测试 5 m/min；作业工艺参数基准示例 8 m/min',
+      wetThicknessUm: '400SG 工艺参数基准 V48 胶厚 400±20 μm',
       pumpDispMlRev: '泵速 PPT：40CC 泵 a=40 mL/rev',
       pumpK: '泵速计算 Sheet2：k 通常 0.95~0.98',
       glueDensityGml: '泵速计算示例 ρ=1.5 g/mL',

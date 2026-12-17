@@ -195,6 +195,17 @@
 }
 
   </style>
+
+<style id="ck-import-style">
+#ck_import_banner{display:none;margin:0 0 10px;padding:10px 12px;border:1px solid rgba(34,211,238,.35);background:rgba(8,47,73,.72);border-radius:10px;color:#e0f2fe;font-size:12px;line-height:1.55}
+#ck_import_banner.show{display:block}
+#ck_import_banner .ck-actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+#ck_import_banner button{cursor:pointer;border-radius:7px;border:1px solid #0891b2;background:#0e7490;color:#ecfeff;padding:5px 12px;font-size:12px}
+#ck_import_banner button.ghost{background:transparent;color:#94a3b8;border-color:#334155}
+#ck_import_banner .ck-sub{color:#93c5fd;margin-top:4px}
+.ct-ctl-line.ck-imported{outline:2px solid rgba(34,211,238,.85);outline-offset:2px;border-radius:8px;background:rgba(34,211,238,.08)}
+.ct-ctl-line.ck-imported label::after{content:" 已带入";color:#22d3ee;font-size:10px}
+</style>
 </head>
 <body class="bg-[#070b14] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
 <div id="ct-app" class="cockpit-grid-bg flex min-h-screen flex-col text-slate-100">
@@ -231,6 +242,8 @@
   </header>
 
   <main class="mx-auto flex w-full max-w-[1720px] flex-1 flex-col gap-3 p-3.5">
+    <div id="ck_import_banner" role="status" aria-live="polite"></div>
+
 
     <!-- ============ 视图 1：产线驾驶舱 ============ -->
     <div id="ct-view-cockpit" class="ct-view active">
@@ -449,9 +462,9 @@
           </div>
           <div class="cockpit-panel rounded-xl p-3 ct-doc">
             <h2>可验证事实与推断分离</h2>
-            <p><b style="color:#fde68a">可验证事实：</b>产能、泵速、压降、毛细数、扩散与风机相似定律属于公开教科书结果；10 线线速、温度、张力、间隙、桶数与周期来自内部条件书与产能分析；本页数值由内核实际计算产生。</p>
+            <p><b style="color:#fde68a">可验证事实：</b>产能、泵速、压降、毛细数、扩散与风机相似定律属于公开教科书结果；基准涂布线线速、温度、张力、间隙、桶数与周期来自内部工艺参数基准与产能分析；本页数值由内核实际计算产生。</p>
             <p><b style="color:#fde68a">推断（待标定）：</b>D_eff、k_m、刮刀转移系数、烘箱 3 m/段、50 Hz 对应 15 m/s 均为占位假设。示例狭缝线的 40 m/min 能力表是举例，不是实测。</p>
-            <p><b style="color:#fde68a">不知道：</b>丙烯酸压敏胶的具体反应固化机理；10 线是否另有狭缝模头。</p>
+            <p><b style="color:#fde68a">不知道：</b>丙烯酸压敏胶的具体反应固化机理；基准涂布线是否另有狭缝模头。</p>
           </div>
           <div class="cockpit-panel rounded-xl p-3 ct-doc">
             <h2>参考文献（MLA）</h2>
@@ -460,8 +473,8 @@
             <p class="ct-ref">Crank, John. <i>The Mathematics of Diffusion</i>. 2nd ed., Oxford University Press, 1975.</p>
             <p class="ct-ref">Gutoff, Edgar B., and Edward D. Cohen. <i>Coating and Drying Defects</i>. 2nd ed., Wiley-Interscience, 2006.</p>
             <p class="ct-ref">Kistler, Stephan F., and Peter M. Schweizer, editors. <i>Liquid Film Coating</i>. Chapman &amp; Hall, 1997.</p>
-            <p class="ct-ref">示例车间A. 《示例产品A-1 示例线A涂布作业参数条件书》. 公开资料示例, 2026.</p>
-            <p class="ct-ref">《10线涂布条件书与试制参数核对》. 公开资料示例, 2026-11-10.</p>
+            <p class="ct-ref">示例车间A. 《示例产品A-1 示例线A涂布作业参数工艺参数基准》. 公开资料示例, 2026.</p>
+            <p class="ct-ref">《基准涂布线涂布工艺参数基准与试制参数核对》. 公开资料示例, 2026-11-10.</p>
             <p class="ct-ref">《示例产品A 产能测算与 示例分散液 分散液用量缺口分析》. 公开资料示例, 2026-11-12.</p>
           </div>
         </div>
@@ -512,7 +525,7 @@
 <div class="page">
 
 <h1>多工艺涂布线数字孪生与智能节拍优化平台<br>建设方案 V5 整改版</h1>
-<div class="sub">依据：V5.0 最终整合方案（二十章）｜基线：示例车间A 示例线 A真实条件书｜整改日期：2026-11-21</div>
+<div class="sub">依据：V5.0 最终整合方案（二十章）｜基线：示例车间A 示例线 A真实工艺参数基准｜整改日期：2026-11-21</div>
 
 <div class="toc">
   <div>0. 本版整改说明</div><div>一、定位与建设目标</div>
@@ -563,8 +576,8 @@
 </table>
 
 <div class="box guess">
-<b>关于 10 线的已知事实与边界</b>
-你的《10线涂布条件书》核对表第 41 项写明"本机为刮刀涂布"，第 30 项给出"刮刀间隙 130±20 μm"。因此 10 线本身没有狭缝模头与垫片。狭缝模型是为 V5.0 所述主涂布方式准备的，本版用独立的示例配置验收其算法，不把它与 10 线的现实参数混用。
+<b>关于 基准涂布线的已知事实与边界</b>
+你的《基准涂布线涂布工艺参数基准》核对表第 41 项写明"本机为刮刀涂布"，第 30 项给出"刮刀间隙 130±20 μm"。因此 基准涂布线本身没有狭缝模头与垫片。狭缝模型是为 V5.0 所述主涂布方式准备的，本版用独立的示例配置验收其算法，不把它与 基准涂布线的现实参数混用。
 </div>
 
 <h2>三、五层技术架构</h2>
@@ -604,7 +617,7 @@
 
 <ol>
 <li><b>产能公式的单位必须显式绑定。</b> V2.0—V5.0 均写作 V=Q/(60Wη)，并说明 Q 以 m²/h 计；在此单位下该式成立。本版内核改写为 V=C/(T·W·η)，T 为可用分钟数，这样当产能以"㎡/天"或"㎡/月"输入时不会因为 60 被误用而出错。</li>
-<li><b>泵流量公式的 1000 是复合换算系数，不是经验常数。</b> Q=1000·W·V·H 在 W 为 m、V 为 m/min、H 为 mm、Q 为 mL/min 时成立；1000 来自 mm→m 与 m³→cm³ 的两次换算。内核按此复算 10 线得 590 cc/min，与你 11-12 报告的单耗口径一致。</li>
+<li><b>泵流量公式的 1000 是复合换算系数，不是经验常数。</b> Q=1000·W·V·H 在 W 为 m、V 为 m/min、H 为 mm、Q 为 mL/min 时成立；1000 来自 mm→m 与 m³→cm³ 的两次换算。内核按此复算 基准涂布线得 590 cc/min，与你 11-12 报告的单耗口径一致。</li>
 <li><b>垫片必须输出候选区间，不能输出唯一值。</b> 本版采纳 V5.0 表述。内核输出 <code>shim_range_um</code> 与压降是否越界的判定，并把"肥边、溢胶等历史质量结果排序"留给第二阶段数据库建立后执行。</li>
 <li><b>T=S·W 是定义式，不构成产能到张力的映射。</b> 内核把张力处理为约束：应变超限直接把该工位能力置零并归类为质量瓶颈。系统不按线速同比例调张力。</li>
 <li><b>动态仿真不得伪装实现。</b> V5.0 明确一级稳态为首批交付。内核的 <code>dynamic_simulation()</code> 主动抛出 NotImplementedError，测试第 10 项锁定了这一行为。</li>
@@ -632,7 +645,7 @@
 <p>四种瓶颈类型在本内核中统一编码为：设备、工艺、质量、组织。连续串联段采用 min 判据；供胶按资源约束单独折算为等效线速。</p>
 
 <div class="box key">
-<b>10 线实测阶梯（内核输出，m/min）</b>
+<b>基准涂布线实测阶梯（内核输出，m/min）</b>
 现状 10.15（组织：供胶）→ 增配供胶桶后瓶颈按阶梯向后续工位转移；最终受设备能力上限约束。现场清点后需重算。
 </div>
 
@@ -655,7 +668,7 @@
 
 <div class="box guess">
 <b>元数据要求</b>
-V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态。本版内核以 <code>provenance</code> 字段实现了"来源/验证状态"这一项；其余三项需在正式数据库中补齐。10 线配置中 12 项参数被标记为"数据不足"，这些参数不允许自动生成确定设定值。
+V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态。本版内核以 <code>provenance</code> 字段实现了"来源/验证状态"这一项；其余三项需在正式数据库中补齐。基准涂布线配置中 12 项参数被标记为"数据不足"，这些参数不允许自动生成确定设定值。
 </div>
 
 <h2>十一、软件技术方案与接口</h2>
@@ -688,7 +701,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 
 <h2>十四、试机工艺卡</h2>
 
-<p>本版已导出 Excel 工艺卡：<code>试机工艺卡_10线_V2.xlsx</code>，包含四张表。</p>
+<p>本版已导出 Excel 工艺卡：<code>试机工艺卡_基准涂布线_V2.xlsx</code>，包含四张表。</p>
 
 <table>
 <tr><th style="width:22%">页签</th><th>内容</th></tr>
@@ -755,7 +768,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 
 <div class="box guess">
 <b>目前我明确不知道的数据</b>
-10 线的烘箱分段实际长度、熟化间容积、风机频率—风速标定曲线、干燥后残留溶剂实测值、刮刀转移系数 k、10 线是否另有狭缝模头及其垫片规格、丙烯酸压敏胶的具体反应固化机理。
+基准涂布线的烘箱分段实际长度、熟化间容积、风机频率—风速标定曲线、干燥后残留溶剂实测值、刮刀转移系数 k、基准涂布线是否另有狭缝模头及其垫片规格、丙烯酸压敏胶的具体反应固化机理。
 
 本版已把这七项做成<b>本地输入窗口</b>（<code>python web/server.py</code>，浏览器打开 <code>http://127.0.0.1:8765</code>）。用户填写后，系统自动把对应参数升级为"已验证"并重算整线瓶颈；其中的"干燥残留实测值"会驱动一维扩散模型反求 D_eff，而不是只改显示数字。服务只监听回环地址，数据保存在本地 JSON，不连接 PLC。
 
@@ -775,7 +788,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 <h3>可验证事实</h3>
 <ul>
 <li>产能、面积、线速、泵速之间的换算关系，窄缝层流压降式，毛细数定义，扩散方程与风机相似定律，均为公开教科书结果；文献见下。</li>
-<li>10 线的线速、八段温度、风机频率、五段张力、刮刀间隙、桶数与周期出自你的《10线涂布条件书》与产能分析文件。</li>
+<li>基准涂布线的线速、八段温度、风机频率、五段张力、刮刀间隙、桶数与周期出自你的《基准涂布线涂布工艺参数基准》与产能分析文件。</li>
 <li>本文件给出的计算结果与 12 项测试状态，均由本机内核实际运行产生，可用随附代码复现。</li>
 </ul>
 
@@ -793,8 +806,8 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 <p>Crank, John. <i>The Mathematics of Diffusion</i>. 2nd ed., Oxford University Press, 1975.</p>
 <p>Gutoff, Edgar B., and Edward D. Cohen. <i>Coating and Drying Defects: Troubleshooting Operating Problems</i>. 2nd ed., Wiley-Interscience, 2006.</p>
 <p>Kistler, Stephan F., and Peter M. Schweizer, editors. <i>Liquid Film Coating: Scientific Principles and Their Technological Implications</i>. Chapman &amp; Hall, 1997.</p>
-<p>示例车间A. 《示例产品A-1 示例线A涂布作业参数条件书》. 公开资料示例, 2026.</p>
-<p>《10线涂布条件书与试制参数核对》. 公开资料示例, 2026-11-10.</p>
+<p>示例车间A. 《示例产品A-1 示例线A涂布作业参数工艺参数基准》. 公开资料示例, 2026.</p>
+<p>《基准涂布线涂布工艺参数基准与试制参数核对》. 公开资料示例, 2026-11-10.</p>
 <p>《示例产品A 产能测算与 示例分散液 分散液用量缺口分析》. 公开资料示例, 2026-11-12.</p>
 </div>
 
@@ -859,7 +872,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 &lt;div class=&quot;page&quot;&gt;
 
 &lt;h1&gt;多工艺涂布线数字孪生与智能节拍优化平台&lt;br&gt;建设方案 V5 整改版&lt;/h1&gt;
-&lt;div class=&quot;sub&quot;&gt;依据：V5.0 最终整合方案（二十章）｜基线：示例车间A 示例线 A真实条件书｜整改日期：2026-11-21&lt;/div&gt;
+&lt;div class=&quot;sub&quot;&gt;依据：V5.0 最终整合方案（二十章）｜基线：示例车间A 示例线 A真实工艺参数基准｜整改日期：2026-11-21&lt;/div&gt;
 
 &lt;div class=&quot;toc&quot;&gt;
   &lt;div&gt;0. 本版整改说明&lt;/div&gt;&lt;div&gt;一、定位与建设目标&lt;/div&gt;
@@ -910,8 +923,8 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 &lt;/table&gt;
 
 &lt;div class=&quot;box guess&quot;&gt;
-&lt;b&gt;关于 10 线的已知事实与边界&lt;/b&gt;
-你的《10线涂布条件书》核对表第 41 项写明&quot;本机为刮刀涂布&quot;，第 30 项给出&quot;刮刀间隙 130±20 μm&quot;。因此 10 线本身没有狭缝模头与垫片。狭缝模型是为 V5.0 所述主涂布方式准备的，本版用独立的示例配置验收其算法，不把它与 10 线的现实参数混用。
+&lt;b&gt;关于 基准涂布线的已知事实与边界&lt;/b&gt;
+你的《基准涂布线涂布工艺参数基准》核对表第 41 项写明&quot;本机为刮刀涂布&quot;，第 30 项给出&quot;刮刀间隙 130±20 μm&quot;。因此 基准涂布线本身没有狭缝模头与垫片。狭缝模型是为 V5.0 所述主涂布方式准备的，本版用独立的示例配置验收其算法，不把它与 基准涂布线的现实参数混用。
 &lt;/div&gt;
 
 &lt;h2&gt;三、五层技术架构&lt;/h2&gt;
@@ -951,7 +964,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 
 &lt;ol&gt;
 &lt;li&gt;&lt;b&gt;产能公式的单位必须显式绑定。&lt;/b&gt; V2.0—V5.0 均写作 V=Q/(60Wη)，并说明 Q 以 m²/h 计；在此单位下该式成立。本版内核改写为 V=C/(T·W·η)，T 为可用分钟数，这样当产能以&quot;㎡/天&quot;或&quot;㎡/月&quot;输入时不会因为 60 被误用而出错。&lt;/li&gt;
-&lt;li&gt;&lt;b&gt;泵流量公式的 1000 是复合换算系数，不是经验常数。&lt;/b&gt; Q=1000·W·V·H 在 W 为 m、V 为 m/min、H 为 mm、Q 为 mL/min 时成立；1000 来自 mm→m 与 m³→cm³ 的两次换算。内核按此复算 10 线得 590 cc/min，与你 11-12 报告的单耗口径一致。&lt;/li&gt;
+&lt;li&gt;&lt;b&gt;泵流量公式的 1000 是复合换算系数，不是经验常数。&lt;/b&gt; Q=1000·W·V·H 在 W 为 m、V 为 m/min、H 为 mm、Q 为 mL/min 时成立；1000 来自 mm→m 与 m³→cm³ 的两次换算。内核按此复算 基准涂布线得 590 cc/min，与你 11-12 报告的单耗口径一致。&lt;/li&gt;
 &lt;li&gt;&lt;b&gt;垫片必须输出候选区间，不能输出唯一值。&lt;/b&gt; 本版采纳 V5.0 表述。内核输出 &lt;code&gt;shim_range_um&lt;/code&gt; 与压降是否越界的判定，并把&quot;肥边、溢胶等历史质量结果排序&quot;留给第二阶段数据库建立后执行。&lt;/li&gt;
 &lt;li&gt;&lt;b&gt;T=S·W 是定义式，不构成产能到张力的映射。&lt;/b&gt; 内核把张力处理为约束：应变超限直接把该工位能力置零并归类为质量瓶颈。系统不按线速同比例调张力。&lt;/li&gt;
 &lt;li&gt;&lt;b&gt;动态仿真不得伪装实现。&lt;/b&gt; V5.0 明确一级稳态为首批交付。内核的 &lt;code&gt;dynamic_simulation()&lt;/code&gt; 主动抛出 NotImplementedError，测试第 10 项锁定了这一行为。&lt;/li&gt;
@@ -979,7 +992,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 &lt;p&gt;四种瓶颈类型在本内核中统一编码为：设备、工艺、质量、组织。连续串联段采用 min 判据；供胶按资源约束单独折算为等效线速。&lt;/p&gt;
 
 &lt;div class=&quot;box key&quot;&gt;
-&lt;b&gt;10 线实测阶梯（内核输出，m/min）&lt;/b&gt;
+&lt;b&gt;基准涂布线实测阶梯（内核输出，m/min）&lt;/b&gt;
 现状 10.15（组织：供胶）→ 增配供胶桶后瓶颈按阶梯向后续工位转移；最终受设备能力上限约束。现场清点后需重算。
 &lt;/div&gt;
 
@@ -1002,7 +1015,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 
 &lt;div class=&quot;box guess&quot;&gt;
 &lt;b&gt;元数据要求&lt;/b&gt;
-V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态。本版内核以 &lt;code&gt;provenance&lt;/code&gt; 字段实现了&quot;来源/验证状态&quot;这一项；其余三项需在正式数据库中补齐。10 线配置中 12 项参数被标记为&quot;数据不足&quot;，这些参数不允许自动生成确定设定值。
+V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态。本版内核以 &lt;code&gt;provenance&lt;/code&gt; 字段实现了&quot;来源/验证状态&quot;这一项；其余三项需在正式数据库中补齐。基准涂布线配置中 12 项参数被标记为&quot;数据不足&quot;，这些参数不允许自动生成确定设定值。
 &lt;/div&gt;
 
 &lt;h2&gt;十一、软件技术方案与接口&lt;/h2&gt;
@@ -1035,7 +1048,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 
 &lt;h2&gt;十四、试机工艺卡&lt;/h2&gt;
 
-&lt;p&gt;本版已导出 Excel 工艺卡：&lt;code&gt;试机工艺卡_10线_V2.xlsx&lt;/code&gt;，包含四张表。&lt;/p&gt;
+&lt;p&gt;本版已导出 Excel 工艺卡：&lt;code&gt;试机工艺卡_基准涂布线_V2.xlsx&lt;/code&gt;，包含四张表。&lt;/p&gt;
 
 &lt;table&gt;
 &lt;tr&gt;&lt;th style=&quot;width:22%&quot;&gt;页签&lt;/th&gt;&lt;th&gt;内容&lt;/th&gt;&lt;/tr&gt;
@@ -1102,7 +1115,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 
 &lt;div class=&quot;box guess&quot;&gt;
 &lt;b&gt;目前我明确不知道的数据&lt;/b&gt;
-10 线的烘箱分段实际长度、熟化间容积、风机频率—风速标定曲线、干燥后残留溶剂实测值、刮刀转移系数 k、10 线是否另有狭缝模头及其垫片规格、丙烯酸压敏胶的具体反应固化机理。
+基准涂布线的烘箱分段实际长度、熟化间容积、风机频率—风速标定曲线、干燥后残留溶剂实测值、刮刀转移系数 k、基准涂布线是否另有狭缝模头及其垫片规格、丙烯酸压敏胶的具体反应固化机理。
 
 本版已把这七项做成&lt;b&gt;本地输入窗口&lt;/b&gt;（&lt;code&gt;python web/server.py&lt;/code&gt;，浏览器打开 &lt;code&gt;http://127.0.0.1:8765&lt;/code&gt;）。用户填写后，系统自动把对应参数升级为&quot;已验证&quot;并重算整线瓶颈；其中的&quot;干燥残留实测值&quot;会驱动一维扩散模型反求 D_eff，而不是只改显示数字。服务只监听回环地址，数据保存在本地 JSON，不连接 PLC。
 
@@ -1122,7 +1135,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 &lt;h3&gt;可验证事实&lt;/h3&gt;
 &lt;ul&gt;
 &lt;li&gt;产能、面积、线速、泵速之间的换算关系，窄缝层流压降式，毛细数定义，扩散方程与风机相似定律，均为公开教科书结果；文献见下。&lt;/li&gt;
-&lt;li&gt;10 线的线速、八段温度、风机频率、五段张力、刮刀间隙、桶数与周期出自你的《10线涂布条件书》与产能分析文件。&lt;/li&gt;
+&lt;li&gt;基准涂布线的线速、八段温度、风机频率、五段张力、刮刀间隙、桶数与周期出自你的《基准涂布线涂布工艺参数基准》与产能分析文件。&lt;/li&gt;
 &lt;li&gt;本文件给出的计算结果与 12 项测试状态，均由本机内核实际运行产生，可用随附代码复现。&lt;/li&gt;
 &lt;/ul&gt;
 
@@ -1140,8 +1153,8 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 &lt;p&gt;Crank, John. &lt;i&gt;The Mathematics of Diffusion&lt;/i&gt;. 2nd ed., Oxford University Press, 1975.&lt;/p&gt;
 &lt;p&gt;Gutoff, Edgar B., and Edward D. Cohen. &lt;i&gt;Coating and Drying Defects: Troubleshooting Operating Problems&lt;/i&gt;. 2nd ed., Wiley-Interscience, 2006.&lt;/p&gt;
 &lt;p&gt;Kistler, Stephan F., and Peter M. Schweizer, editors. &lt;i&gt;Liquid Film Coating: Scientific Principles and Their Technological Implications&lt;/i&gt;. Chapman &amp;amp; Hall, 1997.&lt;/p&gt;
-&lt;p&gt;示例车间A. 《示例产品A-1 示例线A涂布作业参数条件书》. 公开资料示例, 2026.&lt;/p&gt;
-&lt;p&gt;《10线涂布条件书与试制参数核对》. 公开资料示例, 2026-11-10.&lt;/p&gt;
+&lt;p&gt;示例车间A. 《示例产品A-1 示例线A涂布作业参数工艺参数基准》. 公开资料示例, 2026.&lt;/p&gt;
+&lt;p&gt;《基准涂布线涂布工艺参数基准与试制参数核对》. 公开资料示例, 2026-11-10.&lt;/p&gt;
 &lt;p&gt;《示例产品A 产能测算与 示例分散液 分散液用量缺口分析》. 公开资料示例, 2026-11-12.&lt;/p&gt;
 &lt;/div&gt;
 
@@ -1214,7 +1227,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
   &lt;div&gt;四、系统架构&lt;/div&gt;
   &lt;div&gt;五、计算内核：反算、正算、瓶颈定位&lt;/div&gt;
   &lt;div&gt;六、工位模型清单&lt;/div&gt;
-  &lt;div&gt;七、10 线实算结果&lt;/div&gt;
+  &lt;div&gt;七、基准涂布线实算结果&lt;/div&gt;
   &lt;div&gt;八、数据模型&lt;/div&gt;
   &lt;div&gt;九、试制工作流&lt;/div&gt;
   &lt;div&gt;十、技术栈与成本&lt;/div&gt;
@@ -1228,7 +1241,7 @@ V5.0 要求每条数据具备单位、来源、版本、时间戳和验证状态
 
 &lt;p&gt;这套系统的技术本质，是一个&lt;b&gt;以约束反解为核心的工位模型库&lt;/b&gt;，外加一条&lt;b&gt;用试制数据反过来校准模型参数的闭环&lt;/b&gt;。它的作用在于把&quot;产能—线速—各工位参数&quot;之间原本要靠老师傅经验试错的关系，变成一组可计算、可复算、可追溯的等式与不等式。把这套系统理解成三维动画式仿真、或者当作&quot;AI 预测&quot;来建设，都会走向错误方向。&lt;/p&gt;
 
-&lt;p&gt;本方案附带一个已在本机跑通的计算内核原型（Python，无第三方依赖）。它以你的《10线涂布条件书》和《示例产品A产能与示例分散液用量缺口分析》的真实参数为输入，得出了三个结果：&lt;/p&gt;
+&lt;p&gt;本方案附带一个已在本机跑通的计算内核原型（Python，无第三方依赖）。它以你的《基准涂布线涂布工艺参数基准》和《示例产品A产能与示例分散液用量缺口分析》的真实参数为输入，得出了三个结果：&lt;/p&gt;
 
 &lt;div class=&quot;box key&quot;&gt;
 &lt;b&gt;三个已算出的结论&lt;/b&gt;
@@ -1276,7 +1289,7 @@ g_min = [ 12 μ L Q / (W · Δp_max) ]^(1/3)
 
 &lt;div class=&quot;box fact&quot;&gt;
 &lt;b&gt;关于你现产线的一条实测事实&lt;/b&gt;
-你的《10线涂布条件书》核对表第 41 项写明&quot;不适用，本机为刮刀涂布&quot;，第 30 项给出&quot;涂头刮刀间隙 130±20 μm&quot;。也就是说，&lt;b&gt;10 线是逗号刮刀，机器上没有垫片&lt;/b&gt;。刮刀线的湿膜厚度近似由 h&lt;sub&gt;wet&lt;/sub&gt; ≈ k·(间隙 − 基材厚度) 决定，k 为转移系数。因此&quot;垫片厚度自动计算&quot;这个模块，只适用于你的狭缝模头产线（若有），或者未来新增的狭缝线。系统里应把这两种涂布头做成可切换的插件，而不是混成一个公式。
+你的《基准涂布线涂布工艺参数基准》核对表第 41 项写明&quot;不适用，本机为刮刀涂布&quot;，第 30 项给出&quot;涂头刮刀间隙 130±20 μm&quot;。也就是说，&lt;b&gt;基准涂布线是逗号刮刀，机器上没有垫片&lt;/b&gt;。刮刀线的湿膜厚度近似由 h&lt;sub&gt;wet&lt;/sub&gt; ≈ k·(间隙 − 基材厚度) 决定，k 为转移系数。因此&quot;垫片厚度自动计算&quot;这个模块，只适用于你的狭缝模头产线（若有），或者未来新增的狭缝线。系统里应把这两种涂布头做成可切换的插件，而不是混成一个公式。
 &lt;/div&gt;
 
 &lt;h3&gt;3.2 各段张力不是&quot;由产能反算&quot;出来的量&lt;/h3&gt;
@@ -1330,7 +1343,7 @@ D = I · t = I · (L_uv / v)　　→　　v_max = I · L_uv / D_min
 &lt;div class=&quot;fml&quot;&gt;
 v_req = [ C_target / (n_days · W_use · 1440 · η_uptime · η_yield) ]
 &lt;/div&gt;
-&lt;p&gt;与你现行报表同口径。代入 10 线：目标 234,420 ㎡/月 ÷ 30 天 ÷ (1.020 m × 1440 × 0.8 × 0.95) = &lt;span class=&quot;num-hl&quot;&gt;7.00 m/min&lt;/span&gt;。&lt;/p&gt;
+&lt;p&gt;与你现行报表同口径。代入 基准涂布线：目标 234,420 ㎡/月 ÷ 30 天 ÷ (1.020 m × 1440 × 0.8 × 0.95) = &lt;span class=&quot;num-hl&quot;&gt;7.00 m/min&lt;/span&gt;。&lt;/p&gt;
 
 &lt;h3&gt;5.2 逐工位正算&lt;/h3&gt;
 &lt;p&gt;以涂布与供胶为例，链条是：干膜厚度 → 体积固含 → 湿膜厚度 → 体积流量 → 泵速。&lt;/p&gt;
@@ -1373,18 +1386,18 @@ headroom_i = ( v_max,i − v_req ) / v_req
 &lt;tr&gt;&lt;td&gt;收卷&lt;/td&gt;&lt;td&gt;锥度张力 T(d)；机械上限&lt;/td&gt;&lt;td&gt;斜率、卷径、压辊&lt;/td&gt;&lt;td&gt;卷形（硬度/端面）&lt;/td&gt;&lt;/tr&gt;
 &lt;/table&gt;
 
-&lt;h2&gt;七、10 线实算结果&lt;/h2&gt;
+&lt;h2&gt;七、基准涂布线实算结果&lt;/h2&gt;
 
-&lt;p&gt;以下结果由本方案附带原型 &lt;code&gt;run.py&lt;/code&gt; 在本机实际运行得出。输入全部取自你的条件书与产能分析；标定项按占位值代入，已在表中注明。&lt;/p&gt;
+&lt;p&gt;以下结果由本方案附带原型 &lt;code&gt;run.py&lt;/code&gt; 在本机实际运行得出。输入全部取自你的工艺参数基准与产能分析；标定项按占位值代入，已在表中注明。&lt;/p&gt;
 
 &lt;h3&gt;7.1 物料与供胶链路&lt;/h3&gt;
 &lt;table&gt;
 &lt;tr&gt;&lt;th style=&quot;width:38%&quot;&gt;项目&lt;/th&gt;&lt;th style=&quot;width:20%&quot;&gt;数值&lt;/th&gt;&lt;th&gt;来源&lt;/th&gt;&lt;/tr&gt;
 &lt;tr&gt;&lt;td&gt;体积固含 φ_v&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;53.3%&lt;/td&gt;&lt;td&gt;由固含 61.2%、ρ_s=1200、ρ_l=870 算出【模型】&lt;/td&gt;&lt;/tr&gt;
-&lt;tr&gt;&lt;td&gt;湿膜厚度 / 干膜厚度&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;84.4 / 45.0 μm&lt;/td&gt;&lt;td&gt;干膜来自条件书【实测】；湿膜为反算【模型】&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;湿膜厚度 / 干膜厚度&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;84.4 / 45.0 μm&lt;/td&gt;&lt;td&gt;干膜来自工艺参数基准【实测】；湿膜为反算【模型】&lt;/td&gt;&lt;/tr&gt;
 &lt;tr&gt;&lt;td&gt;所需体积流量（7 m/min）&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;590 cc/min&lt;/td&gt;&lt;td&gt;【模型】&lt;/td&gt;&lt;/tr&gt;
 &lt;tr&gt;&lt;td&gt;齿轮泵 10 cc/rev 对应泵速&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;62 rpm&lt;/td&gt;&lt;td&gt;【模型】，上限 240 rpm&lt;/td&gt;&lt;/tr&gt;
-&lt;tr&gt;&lt;td&gt;刮刀间隙可用量（130−25 μm）&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;105.0 μm&lt;/td&gt;&lt;td&gt;间隙来自条件书【实测】&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;刮刀间隙可用量（130−25 μm）&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;105.0 μm&lt;/td&gt;&lt;td&gt;间隙来自工艺参数基准【实测】&lt;/td&gt;&lt;/tr&gt;
 &lt;tr&gt;&lt;td&gt;间隙可容纳湿膜（k=0.80）&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;84.0 μm，余量 −0.4 μm&lt;/td&gt;&lt;td&gt;k 为&lt;b&gt;待标定&lt;/b&gt;假设值&lt;/td&gt;&lt;/tr&gt;
 &lt;/table&gt;
 &lt;p class=&quot;cap&quot;&gt;表注：间隙余量为负，说明按 k=0.80 假设，130 μm 间隙对 45 μm 干胶几乎没有余量。这条结论&lt;b&gt;完全取决于 k&lt;/b&gt;，必须用首末件实测干胶厚度反标后才能采纳。这本身就是原型给出的第一个标定任务。&lt;/p&gt;
@@ -1419,11 +1432,11 @@ headroom_i = ( v_max,i − v_req ) / v_req
 &lt;tr&gt;&lt;th style=&quot;width:30%&quot;&gt;参数&lt;/th&gt;&lt;th style=&quot;width:26%&quot;&gt;计算/给定值&lt;/th&gt;&lt;th&gt;性质&lt;/th&gt;&lt;/tr&gt;
 &lt;tr&gt;&lt;td&gt;线速&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;7.00 m/min&lt;/td&gt;&lt;td&gt;由产能反算&lt;/td&gt;&lt;/tr&gt;
 &lt;tr&gt;&lt;td&gt;总流量 / 泵速&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;590 cc/min / 62 rpm&lt;/td&gt;&lt;td&gt;由膜厚与幅宽算出&lt;/td&gt;&lt;/tr&gt;
-&lt;tr&gt;&lt;td&gt;烘箱 8 段温度&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;60/70/75/85/110/130/150/130 ℃&lt;/td&gt;&lt;td&gt;条件书给定&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;烘箱 8 段温度&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;60/70/75/85/110/130/150/130 ℃&lt;/td&gt;&lt;td&gt;工艺参数基准给定&lt;/td&gt;&lt;/tr&gt;
 &lt;tr&gt;&lt;td&gt;循环风机频率&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;35/30/30/25/35/30/30/35 Hz&lt;/td&gt;&lt;td&gt;试制实际值&lt;/td&gt;&lt;/tr&gt;
 &lt;tr&gt;&lt;td&gt;电晕功率密度&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;280 W·min/m²&lt;/td&gt;&lt;td&gt;由 2.0 kW 与线速算出&lt;/td&gt;&lt;/tr&gt;
-&lt;tr&gt;&lt;td&gt;张力（发送1/发送2/压合/收卷入料/收卷）&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;110/120/100/130/120 N&lt;/td&gt;&lt;td&gt;条件书给定，斜率 85%&lt;/td&gt;&lt;/tr&gt;
-&lt;tr&gt;&lt;td&gt;复合模温&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;30±5 ℃&lt;/td&gt;&lt;td&gt;条件书给定&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;张力（发送1/发送2/压合/收卷入料/收卷）&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;110/120/100/130/120 N&lt;/td&gt;&lt;td&gt;工艺参数基准给定，斜率 85%&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;复合模温&lt;/td&gt;&lt;td class=&quot;num&quot;&gt;30±5 ℃&lt;/td&gt;&lt;td&gt;工艺参数基准给定&lt;/td&gt;&lt;/tr&gt;
 &lt;/table&gt;
 
 &lt;h2&gt;八、数据模型&lt;/h2&gt;
@@ -1473,7 +1486,7 @@ headroom_i = ( v_max,i − v_req ) / v_req
 
 &lt;table&gt;
 &lt;tr&gt;&lt;th style=&quot;width:8%&quot;&gt;阶段&lt;/th&gt;&lt;th style=&quot;width:26%&quot;&gt;内容&lt;/th&gt;&lt;th style=&quot;width:18%&quot;&gt;周期&lt;/th&gt;&lt;th&gt;验收标准&lt;/th&gt;&lt;/tr&gt;
-&lt;tr&gt;&lt;td&gt;P0&lt;/td&gt;&lt;td&gt;计算内核 + 10 线参数录入&lt;/td&gt;&lt;td&gt;已完成（原型）&lt;/td&gt;&lt;td&gt;复算 7/12/15 m/min 产能，与报表偏差 &amp;lt; 1%&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;P0&lt;/td&gt;&lt;td&gt;计算内核 + 基准涂布线参数录入&lt;/td&gt;&lt;td&gt;已完成（原型）&lt;/td&gt;&lt;td&gt;复算 7/12/15 m/min 产能，与报表偏差 &amp;lt; 1%&lt;/td&gt;&lt;/tr&gt;
 &lt;tr&gt;&lt;td&gt;P1&lt;/td&gt;&lt;td&gt;工位模型补全（供胶、涂布、烘箱、UV、张力）+ 瓶颈看板&lt;/td&gt;&lt;td&gt;3–4 周&lt;/td&gt;&lt;td&gt;任一产品输入产能后 10 秒内出配方与卡点排序&lt;/td&gt;&lt;/tr&gt;
 &lt;tr&gt;&lt;td&gt;P2&lt;/td&gt;&lt;td&gt;标定回写：D_eff、k、辐照度表、单耗&lt;/td&gt;&lt;td&gt;2–3 次试制&lt;/td&gt;&lt;td&gt;对已知试制批次的残留溶剂预测误差 ≤ 20%&lt;/td&gt;&lt;/tr&gt;
 &lt;tr&gt;&lt;td&gt;P3&lt;/td&gt;&lt;td&gt;离散事件层：换卷、清洗、故障 → 真实稼动率&lt;/td&gt;&lt;td&gt;3 周&lt;/td&gt;&lt;td&gt;月产能预测与实绩偏差 ≤ 5%&lt;/td&gt;&lt;/tr&gt;
@@ -1506,7 +1519,7 @@ headroom_i = ( v_max,i − v_req ) / v_req
 &lt;li&gt;毛细数 Ca = μv/σ 作为涂布窗口的控制无量纲数：液膜涂布领域公认，见 Kistler &amp;amp; Schweizer 主编《Liquid Film Coating》。&lt;/li&gt;
 &lt;li&gt;一维扩散 + 对流边界的干燥模型：Crank《The Mathematics of Diffusion》给出标准解。&lt;/li&gt;
 &lt;li&gt;风机风量与转速成正比（相似定律）；强制对流 h ∝ u^0.8；Beer–Lambert 衰减：均为教科书级关系。&lt;/li&gt;
-&lt;li&gt;10 线的线速、温度、张力、间隙、固含、桶数、周期、幅宽：来自你的《10线涂布条件书》与产能分析文件。&lt;/li&gt;
+&lt;li&gt;基准涂布线的线速、温度、张力、间隙、固含、桶数、周期、幅宽：来自你的《基准涂布线涂布工艺参数基准》与产能分析文件。&lt;/li&gt;
 &lt;/ul&gt;
 
 &lt;h3&gt;属于推断、必须标定后才能采信的部分&lt;/h3&gt;
@@ -1533,8 +1546,8 @@ headroom_i = ( v_max,i − v_req ) / v_req
 &lt;p&gt;Crank, John. &lt;i&gt;The Mathematics of Diffusion&lt;/i&gt;. 2nd ed., Oxford University Press, 1975.&lt;/p&gt;
 &lt;p&gt;Bird, R. Byron, Warren E. Stewart, and Edwin N. Lightfoot. &lt;i&gt;Transport Phenomena&lt;/i&gt;. 2nd ed., John Wiley &amp;amp; Sons, 2002.&lt;/p&gt;
 &lt;p&gt;National Fire Protection Association. &lt;i&gt;NFPA 86: Standard for Ovens and Furnaces&lt;/i&gt;. NFPA. （具体版次须核对现行有效版本。）&lt;/p&gt;
-&lt;p&gt;示例车间A. 《示例产品A-1 示例线A涂布作业参数条件书》. 公开资料示例, 2026.&lt;/p&gt;
-&lt;p&gt;《10线涂布条件书与试制参数核对》. 公开资料示例, 2026-11-10.&lt;/p&gt;
+&lt;p&gt;示例车间A. 《示例产品A-1 示例线A涂布作业参数工艺参数基准》. 公开资料示例, 2026.&lt;/p&gt;
+&lt;p&gt;《基准涂布线涂布工艺参数基准与试制参数核对》. 公开资料示例, 2026-11-10.&lt;/p&gt;
 &lt;p&gt;《示例产品A 产能测算与 示例分散液 分散液用量缺口分析》. 公开资料示例, 2026-11-12.&lt;/p&gt;
 &lt;/div&gt;
 
@@ -1555,7 +1568,7 @@ headroom_i = ( v_max,i − v_req ) / v_req
 |---|---|
 | `python run.py` | 稳态演算：产能反算、工位校核、干燥、标定敏感度、阶梯解瓶颈、三种优化模式、示例复现 |
 | `python -m unittest discover -s tests -v` | 16 项验收测试（11 项场景 + 5 项参数录入/反标） |
-| `python export_card.py` | 生成 `试机工艺卡_10线_V2.xlsx` |
+| `python export_card.py` | 生成 `试机工艺卡_基准涂布线_V2.xlsx` |
 | `python web/server.py` | 本地输入窗口服务，浏览器打开 `http://127.0.0.1:8765` |
 | `python offline/build_standalone.py` | 重新构建**独立仿写版**脱机单文件 HTML |
 | `node offline/verify_standalone.js` | 独立版静态 / 结构 / 数值验收 |
@@ -1576,7 +1589,7 @@ headroom_i = ( v_max,i − v_req ) / v_req
 | 文件 | 说明 |
 |---|---|
 | `engine/core.py` | 计算内核 |
-| `config/line10.json` | 10 线真实参数 + 可信度标注 |
+| `config/line10.json` | 基准涂布线真实参数 + 可信度标注 |
 | `config/line_slotdie_example.json` | V2.0 文档 40 m/min 示例表的可计算复现 |
 | `run.py` | 演算入口 |
 | `tests/test_acceptance.py` | 12 项验收用例 |
@@ -1618,7 +1631,7 @@ headroom_i = ( v_max,i − v_req ) / v_req
 
 数据只写入浏览器 `localStorage`，导出用 `Blob`，打印用 `window.print()`；不连接 PLC，不写设备设定值。首屏刻意把占位假设保留为「数据不足」并拒绝推荐，只有用户实际改动或点击「保存并重算」后才升级可信度。
 
-构建与验收：`python offline/build_standalone.py`、`node offline/verify_standalone.js`。10 线数值与 Python 内核对齐：v_req 7.00 m/min、供胶 590 mL/min、首要瓶颈供胶/配胶 10.15 m/min。
+构建与验收：`python offline/build_standalone.py`、`node offline/verify_standalone.js`。基准涂布线数值与 Python 内核对齐：v_req 7.00 m/min、供胶 590 mL/min、首要瓶颈供胶/配胶 10.15 m/min。
 
 浏览器端对烘箱稳态解按「材料 + 温区 + 风速」参数签名做了缓存：寻优枚举只改供胶桶数、配胶周期、泵上限或熟化间时不会重复跑一维干燥积分，规则化寻优单次耗时从约 13 s 降到约 0.5 s；改变烘箱温度/长度/循环风或 D_eff 时签名变化，缓存自动失效，数值不受影响。
 
@@ -3183,7 +3196,7 @@ var CoatingKernel = (function () {
 
 if (typeof module !== &#x27;undefined&#x27; &amp;&amp; module.exports) module.exports = CoatingKernel;
 </pre></details>
-<details><summary>10 线演算结果 report_line10_v2.json · 9,926 bytes</summary><pre>{
+<details><summary>基准涂布线演算结果 report_line10_v2.json · 9,926 bytes</summary><pre>{
   &quot;route&quot;: &quot;solvent&quot;,
   &quot;curing_mode&quot;: &quot;none&quot;,
   &quot;phi_v&quot;: 0.5334856318384033,
@@ -3792,9 +3805,9 @@ if (typeof module !== &#x27;undefined&#x27; &amp;&amp; module.exports) module.ex
           &lt;/div&gt;
           &lt;div class=&quot;cockpit-panel rounded-xl p-3 ct-doc&quot;&gt;
             &lt;h2&gt;可验证事实与推断分离&lt;/h2&gt;
-            &lt;p&gt;&lt;b style=&quot;color:#fde68a&quot;&gt;可验证事实：&lt;/b&gt;产能、泵速、压降、毛细数、扩散与风机相似定律属于公开教科书结果；10 线线速、温度、张力、间隙、桶数与周期来自内部条件书与产能分析；本页数值由内核实际计算产生。&lt;/p&gt;
+            &lt;p&gt;&lt;b style=&quot;color:#fde68a&quot;&gt;可验证事实：&lt;/b&gt;产能、泵速、压降、毛细数、扩散与风机相似定律属于公开教科书结果；基准涂布线线速、温度、张力、间隙、桶数与周期来自内部工艺参数基准与产能分析；本页数值由内核实际计算产生。&lt;/p&gt;
             &lt;p&gt;&lt;b style=&quot;color:#fde68a&quot;&gt;推断（待标定）：&lt;/b&gt;D_eff、k_m、刮刀转移系数、烘箱 3 m/段、50 Hz 对应 15 m/s 均为占位假设。示例狭缝线的 40 m/min 能力表是举例，不是实测。&lt;/p&gt;
-            &lt;p&gt;&lt;b style=&quot;color:#fde68a&quot;&gt;不知道：&lt;/b&gt;丙烯酸压敏胶的具体反应固化机理；10 线是否另有狭缝模头。&lt;/p&gt;
+            &lt;p&gt;&lt;b style=&quot;color:#fde68a&quot;&gt;不知道：&lt;/b&gt;丙烯酸压敏胶的具体反应固化机理；基准涂布线是否另有狭缝模头。&lt;/p&gt;
           &lt;/div&gt;
           &lt;div class=&quot;cockpit-panel rounded-xl p-3 ct-doc&quot;&gt;
             &lt;h2&gt;参考文献（MLA）&lt;/h2&gt;
@@ -3803,8 +3816,8 @@ if (typeof module !== &#x27;undefined&#x27; &amp;&amp; module.exports) module.ex
             &lt;p class=&quot;ct-ref&quot;&gt;Crank, John. &lt;i&gt;The Mathematics of Diffusion&lt;/i&gt;. 2nd ed., Oxford University Press, 1975.&lt;/p&gt;
             &lt;p class=&quot;ct-ref&quot;&gt;Gutoff, Edgar B., and Edward D. Cohen. &lt;i&gt;Coating and Drying Defects&lt;/i&gt;. 2nd ed., Wiley-Interscience, 2006.&lt;/p&gt;
             &lt;p class=&quot;ct-ref&quot;&gt;Kistler, Stephan F., and Peter M. Schweizer, editors. &lt;i&gt;Liquid Film Coating&lt;/i&gt;. Chapman &amp;amp; Hall, 1997.&lt;/p&gt;
-            &lt;p class=&quot;ct-ref&quot;&gt;示例车间A. 《示例产品A-1 示例线A涂布作业参数条件书》. 公开资料示例, 2026.&lt;/p&gt;
-            &lt;p class=&quot;ct-ref&quot;&gt;《10线涂布条件书与试制参数核对》. 公开资料示例, 2026-11-10.&lt;/p&gt;
+            &lt;p class=&quot;ct-ref&quot;&gt;示例车间A. 《示例产品A-1 示例线A涂布作业参数工艺参数基准》. 公开资料示例, 2026.&lt;/p&gt;
+            &lt;p class=&quot;ct-ref&quot;&gt;《基准涂布线涂布工艺参数基准与试制参数核对》. 公开资料示例, 2026-11-10.&lt;/p&gt;
             &lt;p class=&quot;ct-ref&quot;&gt;《示例产品A 产能测算与 示例分散液 分散液用量缺口分析》. 公开资料示例, 2026-11-12.&lt;/p&gt;
           &lt;/div&gt;
         &lt;/div&gt;
@@ -4370,9 +4383,9 @@ if (typeof module !== &#x27;undefined&#x27; &amp;&amp; module.exports) module.ex
     var die = findStation(r, /^模头压降/) || {};
     var P = function (key) { return K.LEVEL_LABEL[K.prov(cfg, key)] || &#x27;理论计算&#x27;; };
     var rows = [
-      [&#x27;基本信息&#x27;, &#x27;产线&#x27;, cfg.line.name, &#x27;&#x27;, &#x27;已验证&#x27;, &#x27;条件书&#x27;],
+      [&#x27;基本信息&#x27;, &#x27;产线&#x27;, cfg.line.name, &#x27;&#x27;, &#x27;已验证&#x27;, &#x27;工艺参数基准&#x27;],
       [&#x27;基本信息&#x27;, &#x27;产品&#x27;, cfg.product.code, &#x27;&#x27;, &#x27;&#x27;, &#x27;BOM / 产品规格&#x27;],
-      [&#x27;基本信息&#x27;, &#x27;基材&#x27;, cfg.line.web_material || &#x27;PI 膜 25μm&#x27;, &#x27;&#x27;, &#x27;已验证&#x27;, &#x27;条件书&#x27;],
+      [&#x27;基本信息&#x27;, &#x27;基材&#x27;, cfg.line.web_material || &#x27;PI 膜 25μm&#x27;, &#x27;&#x27;, &#x27;已验证&#x27;, &#x27;工艺参数基准&#x27;],
       [&#x27;基本信息&#x27;, &#x27;工艺路线&#x27;, cfg.line.route === &#x27;solvent&#x27; ? &#x27;溶剂型&#x27; : &#x27;无溶剂反应型&#x27;, &#x27;&#x27;, P(&#x27;line.route&#x27;), &#x27;可配置模块&#x27;],
       [&#x27;生产目标&#x27;, &#x27;目标产能&#x27;, cfg.product.target_capacity_m2_per_month, &#x27;㎡/月&#x27;, &#x27;输入值&#x27;, &#x27;用户设定&#x27;],
       [&#x27;生产目标&#x27;, &#x27;反算目标线速&#x27;, fmt(r.v_required_m_min), &#x27;m/min&#x27;, &#x27;理论计算&#x27;, &#x27;V=C/(T·W·η)&#x27;],
@@ -4383,19 +4396,19 @@ if (typeof module !== &#x27;undefined&#x27; &amp;&amp; module.exports) module.ex
       [&#x27;供胶参数&#x27;, &#x27;胶水流量&#x27;, fmt(r.flow_cc_min, 0), &#x27;mL/min&#x27;, &#x27;理论计算&#x27;, &#x27;Q=1000·W·V·H&#x27;],
       [&#x27;供胶参数&#x27;, &#x27;齿轮泵转速&#x27;, fmt(coat.pump_rpm, 0), &#x27;rpm&#x27;, &#x27;理论计算&#x27;, &#x27;N=Q/(D·η_v)&#x27;],
       [&#x27;供胶参数&#x27;, &#x27;供胶能力上限&#x27;, fmt(sup.v_max_m_min), &#x27;m/min&#x27;, P(&#x27;supply.cycle_h_per_bucket&#x27;), &#x27;桶重/周期×桶数&#x27;],
-      [&#x27;涂布参数&#x27;, &#x27;涂布方式&#x27;, cfg.coater.type === &#x27;comma_knife&#x27; ? &#x27;逗号刮刀&#x27; : &#x27;狭缝模头&#x27;, &#x27;&#x27;, &#x27;已验证&#x27;, &#x27;条件书第 41 项&#x27;],
-      [&#x27;涂布参数&#x27;, &#x27;刮刀间隙&#x27;, cfg.coater.gap_um, &#x27;μm&#x27;, P(&#x27;coater.gap_um&#x27;), &#x27;条件书 130±20 μm&#x27;],
+      [&#x27;涂布参数&#x27;, &#x27;涂布方式&#x27;, cfg.coater.type === &#x27;comma_knife&#x27; ? &#x27;逗号刮刀&#x27; : &#x27;狭缝模头&#x27;, &#x27;&#x27;, &#x27;已验证&#x27;, &#x27;工艺参数基准第 41 项&#x27;],
+      [&#x27;涂布参数&#x27;, &#x27;刮刀间隙&#x27;, cfg.coater.gap_um, &#x27;μm&#x27;, P(&#x27;coater.gap_um&#x27;), &#x27;工艺参数基准 130±20 μm&#x27;],
       [&#x27;涂布参数&#x27;, &#x27;间隙可容湿膜&#x27;, fmt(coat.h_wet_capacity_um, 1), &#x27;μm&#x27;, P(&#x27;coater.transfer_factor&#x27;), &#x27;h_cap=k·(g−t_web)&#x27;],
       [&#x27;涂布参数&#x27;, &#x27;间隙余量&#x27;, coat.gap_margin_um === undefined ? &#x27;不适用&#x27; : fmt(coat.gap_margin_um, 1), &#x27;μm&#x27;, P(&#x27;coater.transfer_factor&#x27;), coat.gap_margin_um &lt; 0 ? &#x27;负余量，须实测标定 k 或开大间隙&#x27; : &#x27;满足湿膜容纳要求&#x27;],
       [&#x27;涂布参数&#x27;, &#x27;垫片候选区间&#x27;, die.shim_range_um ? fmt(die.shim_range_um[0], 0) + &#x27; – &#x27; + fmt(die.shim_range_um[1], 0) : &#x27;不适用（本机为逗号刮刀）&#x27;, &#x27;μm&#x27;, P(&#x27;coater.shim_um&#x27;), &#x27;压降窗口反算，不给唯一值&#x27;],
       [&#x27;涂布参数&#x27;, &#x27;模头压降判定&#x27;, die.dp_bar === undefined ? &#x27;不适用&#x27; : fmt(die.dp_bar, 2) + &#x27; bar（允许 &#x27; + fmt(die.dp_min_bar, 2) + &#x27;–&#x27; + fmt(die.dp_max_bar, 2) + &#x27;）&#x27;, &#x27;&#x27;, die.dp_ok === undefined ? &#x27;&#x27; : &#x27;模型预测&#x27;, die.dp_ok === undefined ? &#x27;仅狭缝模头适用&#x27; : (die.dp_ok ? &#x27;落在允许窗口内&#x27; : &#x27;超出窗口，须更换垫片或槽长&#x27;)],
-      [&#x27;张力参数&#x27;, &#x27;1# / 2# 发送&#x27;, cfg.tension.send1_N + &#x27; / &#x27; + cfg.tension.send2_N, &#x27;N&#x27;, P(&#x27;tension.send1_N&#x27;), &#x27;条件书&#x27;],
-      [&#x27;张力参数&#x27;, &#x27;压合 / 收卷入料 / 收卷&#x27;, cfg.tension.laminate_N + &#x27; / &#x27; + cfg.tension.rewind_in_N + &#x27; / &#x27; + cfg.tension.rewind_N, &#x27;N&#x27;, P(&#x27;tension.rewind_N&#x27;), &#x27;条件书&#x27;],
-      [&#x27;张力参数&#x27;, &#x27;收卷斜率&#x27;, cfg.tension.taper_pct, &#x27;%&#x27;, &#x27;已验证&#x27;, &#x27;条件书 85%&#x27;],
-      [&#x27;处理参数&#x27;, &#x27;烘箱 8 段温度&#x27;, cfg.oven.zones.map(function (z) { return z.T_C; }).join(&#x27;/&#x27;), &#x27;℃&#x27;, &#x27;已验证&#x27;, &#x27;条件书&#x27;],
+      [&#x27;张力参数&#x27;, &#x27;1# / 2# 发送&#x27;, cfg.tension.send1_N + &#x27; / &#x27; + cfg.tension.send2_N, &#x27;N&#x27;, P(&#x27;tension.send1_N&#x27;), &#x27;工艺参数基准&#x27;],
+      [&#x27;张力参数&#x27;, &#x27;压合 / 收卷入料 / 收卷&#x27;, cfg.tension.laminate_N + &#x27; / &#x27; + cfg.tension.rewind_in_N + &#x27; / &#x27; + cfg.tension.rewind_N, &#x27;N&#x27;, P(&#x27;tension.rewind_N&#x27;), &#x27;工艺参数基准&#x27;],
+      [&#x27;张力参数&#x27;, &#x27;收卷斜率&#x27;, cfg.tension.taper_pct, &#x27;%&#x27;, &#x27;已验证&#x27;, &#x27;工艺参数基准 85%&#x27;],
+      [&#x27;处理参数&#x27;, &#x27;烘箱 8 段温度&#x27;, cfg.oven.zones.map(function (z) { return z.T_C; }).join(&#x27;/&#x27;), &#x27;℃&#x27;, &#x27;已验证&#x27;, &#x27;工艺参数基准&#x27;],
       [&#x27;处理参数&#x27;, &#x27;循环风频率&#x27;, cfg.oven.zones.map(function (z) { return z.circ_hz; }).join(&#x27;/&#x27;), &#x27;Hz&#x27;, &#x27;已验证&#x27;, &#x27;试制实际值&#x27;],
       [&#x27;处理参数&#x27;, &#x27;固化方式&#x27;, (cfg.curing || {}).mode || &#x27;none&#x27;, &#x27;&#x27;, P(&#x27;curing.mode&#x27;), &#x27;未验证机理时只做窗口校核&#x27;],
-      [&#x27;熟化参数&#x27;, &#x27;熟化条件&#x27;, cfg.cure.T_C + &#x27; ℃ × &#x27; + cfg.cure.cycle_h + &#x27; h&#x27;, &#x27;&#x27;, &#x27;已验证&#x27;, &#x27;条件书&#x27;],
+      [&#x27;熟化参数&#x27;, &#x27;熟化条件&#x27;, cfg.cure.T_C + &#x27; ℃ × &#x27; + cfg.cure.cycle_h + &#x27; h&#x27;, &#x27;&#x27;, &#x27;已验证&#x27;, &#x27;工艺参数基准&#x27;],
       [&#x27;熟化参数&#x27;, &#x27;熟化间等效能力&#x27;, fmt(cure.v_max_m_min), &#x27;m/min&#x27;, P(&#x27;cure.chamber_capacity_m2&#x27;), &#x27;容积/周期折算&#x27;],
       [&#x27;仿真结果&#x27;, &#x27;首要瓶颈&#x27;, r.bottleneck.station, &#x27;&#x27;, &#x27;模型预测&#x27;, &#x27;类型：&#x27; + r.bottleneck.type],
       [&#x27;仿真结果&#x27;, &#x27;全部超限工位&#x27;, r.violations.map(function (v) { return v.station; }).join(&#x27;；&#x27;) || &#x27;无&#x27;, &#x27;&#x27;, &#x27;模型预测&#x27;, &#x27;见工位校核表&#x27;],
@@ -4481,7 +4494,7 @@ if (typeof module !== &#x27;undefined&#x27; &amp;&amp; module.exports) module.ex
     h.push(ctlCard(&#x27;目标产能与工艺路线&#x27;,
       line(&#x27;目标产能&#x27;, rangeCtl(&#x27;cap&#x27;, cfg.product.target_capacity_m2_per_month, 50000, 2000000, 1, &#x27;㎡/月&#x27;)) +
       line(&#x27;工艺路线&#x27;, selCtl(&#x27;route&#x27;, cfg.line.route, [[&#x27;solvent&#x27;, &#x27;溶剂型（含干燥）&#x27;], [&#x27;solvent_free&#x27;, &#x27;无溶剂反应型&#x27;]])) +
-      &#x27;&lt;div class=&quot;ct-btns&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ct-pill&#x27; + (BASE === CA_BASE ? &#x27; active&#x27; : &#x27;&#x27;) + &#x27;&quot; data-base=&quot;line10&quot;&gt;10 线真实基线&lt;/button&gt;&#x27; +
+      &#x27;&lt;div class=&quot;ct-btns&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ct-pill&#x27; + (BASE === CA_BASE ? &#x27; active&#x27; : &#x27;&#x27;) + &#x27;&quot; data-base=&quot;line10&quot;&gt;基准涂布线真实基线&lt;/button&gt;&#x27; +
       &#x27;&lt;button type=&quot;button&quot; class=&quot;ct-pill&#x27; + (BASE !== CA_BASE ? &#x27; active&#x27; : &#x27;&#x27;) + &#x27;&quot; data-base=&quot;slot&quot;&gt;狭缝示例线&lt;/button&gt;&lt;/div&gt;&#x27; +
       &#x27;&lt;div class=&quot;ct-ctl-note&quot;&gt;产能改动即时反算线速；路线切换会同时改变干燥/固化约束。&lt;/div&gt;&#x27;, true, [&#x27;line.route&#x27;]));
 
@@ -4505,7 +4518,7 @@ if (typeof module !== &#x27;undefined&#x27; &amp;&amp; module.exports) module.ex
       &#x27;&lt;div class=&quot;ct-ctl-note&quot; id=&quot;ct_calib_note&quot;&gt;&#x27; + esc((cfg.user_inputs || {})[&#x27;D_eff_calibration_note&#x27;] || &#x27;尚未反标；近零残留对扩散系数不敏感，需更高线速或中途取样。&#x27;) + &#x27;&lt;/div&gt;&#x27;, false, [&#x27;material.D_ref&#x27;, &#x27;material.k_m_ref&#x27;]));
     h.push(ctlCard(&#x27;⑤ 刮刀转移系数 k&#x27;,
       line(&#x27;k&#x27;, rangeCtl(&#x27;knife&#x27;, cfg.coater.transfer_factor, 0.3, 1, 0.01, &#x27;&#x27;)) +
-      &#x27;&lt;div class=&quot;ct-ctl-note&quot;&gt;10 线本机为逗号刮刀；k 决定「间隙可容湿膜」判据。&lt;/div&gt;&#x27;, false, [&#x27;coater.transfer_factor&#x27;]));
+      &#x27;&lt;div class=&quot;ct-ctl-note&quot;&gt;基准涂布线本机为逗号刮刀；k 决定「间隙可容湿膜」判据。&lt;/div&gt;&#x27;, false, [&#x27;coater.transfer_factor&#x27;]));
     var slotOn = cfg.coater.type === &#x27;slot_die&#x27;;
     h.push(ctlCard(&#x27;⑥ 狭缝模头与垫片&#x27;,
       &#x27;&lt;label class=&quot;ct-switch&quot;&gt;&lt;input type=&quot;checkbox&quot; data-ctl=&quot;slot_on&quot;&#x27; + (slotOn ? &#x27; checked&#x27; : &#x27;&#x27;) + &#x27;&gt; 另有狭缝模头&lt;/label&gt;&#x27; +
@@ -4531,7 +4544,7 @@ if (typeof module !== &#x27;undefined&#x27; &amp;&amp; module.exports) module.ex
       line(&#x27;配胶周期&#x27;, numCtl(&#x27;cycle&#x27;, cfg.supply.cycle_h_per_bucket, 0.5, &#x27;h&#x27;)) +
       line(&#x27;泵排量&#x27;, numCtl(&#x27;pump_cc&#x27;, cfg.coater.pump.cc_per_rev, 1, &#x27;cc/rev&#x27;)) +
       line(&#x27;泵转速上限&#x27;, numCtl(&#x27;pump_rpm&#x27;, cfg.coater.pump.rpm_max, 5, &#x27;rpm&#x27;)) +
-      &#x27;&lt;div class=&quot;ct-ctl-note&quot;&gt;来自条件书；调整后瓶颈会按阶梯转移。&lt;/div&gt;&#x27;, false, [&#x27;supply.cycle_h_per_bucket&#x27;, &#x27;coater.pump.rpm_max&#x27;]));
+      &#x27;&lt;div class=&quot;ct-ctl-note&quot;&gt;来自工艺参数基准；调整后瓶颈会按阶梯转移。&lt;/div&gt;&#x27;, false, [&#x27;supply.cycle_h_per_bucket&#x27;, &#x27;coater.pump.rpm_max&#x27;]));
     h.push(ctlCard(&#x27;涂布与质量窗口&#x27;,
       line(&#x27;刮刀间隙&#x27;, numCtl(&#x27;gap_um&#x27;, cfg.coater.gap_um, 5, &#x27;μm&#x27;)) +
       line(&#x27;干胶厚度&#x27;, numCtl(&#x27;dry_um&#x27;, cfg.product.dry_thickness_um, 1, &#x27;μm&#x27;)) +
@@ -4977,7 +4990,7 @@ if (typeof module !== &#x27;undefined&#x27; &amp;&amp; module.exports) module.ex
 <details><summary>试机工艺卡导出 export_card.py · 8,958 bytes</summary><pre>&quot;&quot;&quot;试机工艺卡导出（V5.0 第十四章）。
 
 运行：python export_card.py
-输出：试机工艺卡_10线_V2.xlsx
+输出：试机工艺卡_基准涂布线_V2.xlsx
 &quot;&quot;&quot;
 import os
 import sys
@@ -4991,7 +5004,7 @@ sys.path.insert(0, HERE)
 from engine import core  # noqa: E402
 
 CFG_PATH = os.environ.get(&quot;COATING_CFG&quot;, os.path.join(HERE, &quot;config&quot;, &quot;line10.json&quot;))
-OUT = os.environ.get(&quot;COATING_OUT&quot;, os.path.join(HERE, &quot;试机工艺卡_10线_V2.xlsx&quot;))
+OUT = os.environ.get(&quot;COATING_OUT&quot;, os.path.join(HERE, &quot;试机工艺卡_基准涂布线_V2.xlsx&quot;))
 
 HEAD_FILL = PatternFill(&quot;solid&quot;, fgColor=&quot;E6F1FB&quot;)
 CAT_FILL = PatternFill(&quot;solid&quot;, fgColor=&quot;F7F7F4&quot;)
@@ -5032,10 +5045,10 @@ def main():
 
     coat = st(&quot;涂布头&quot;)
     rows = [
-        (&quot;基本信息&quot;, &quot;产线&quot;, cfg[&quot;line&quot;][&quot;name&quot;], &quot;&quot;, &quot;&quot;, &quot;条件书&quot;),
+        (&quot;基本信息&quot;, &quot;产线&quot;, cfg[&quot;line&quot;][&quot;name&quot;], &quot;&quot;, &quot;&quot;, &quot;工艺参数基准&quot;),
         (&quot;基本信息&quot;, &quot;产品&quot;, cfg[&quot;product&quot;][&quot;code&quot;], &quot;&quot;, &quot;&quot;, &quot;BOM / 产品规格&quot;),
         (&quot;基本信息&quot;, &quot;胶水体系&quot;, &quot;溶剂型分散液（固含 61.2 wt%）&quot;, &quot;&quot;, &quot;&quot;, &quot;由单耗 88.28 kg/1000㎡ 与干胶厚度反推；干胶密度 1200 为假设&quot;),
-        (&quot;基本信息&quot;, &quot;基材&quot;, cfg[&quot;line&quot;][&quot;web_material&quot;], &quot;&quot;, &quot;已验证&quot;, &quot;条件书第 38 项&quot;),
+        (&quot;基本信息&quot;, &quot;基材&quot;, cfg[&quot;line&quot;][&quot;web_material&quot;], &quot;&quot;, &quot;已验证&quot;, &quot;工艺参数基准第 38 项&quot;),
         (&quot;基本信息&quot;, &quot;有效幅宽&quot;, cfg[&quot;line&quot;][&quot;useful_width_mm&quot;], &quot;mm&quot;, &quot;已验证&quot;, &quot;产能分析口径&quot;),
         (&quot;生产目标&quot;, &quot;目标产能&quot;, cfg[&quot;product&quot;][&quot;target_capacity_m2_per_month&quot;], &quot;㎡/月&quot;, &quot;&quot;, &quot;输入值&quot;),
         (&quot;生产目标&quot;, &quot;反算目标线速&quot;, round(r[&quot;v_required_m_min&quot;], 2), &quot;m/min&quot;, &quot;理论计算&quot;, &quot;V=C/(T·W·η)，η=稼动 0.8×良率 0.95&quot;),
@@ -5047,21 +5060,21 @@ def main():
         (&quot;供胶参数&quot;, &quot;齿轮泵排量&quot;, cfg[&quot;coater&quot;][&quot;pump&quot;][&quot;cc_per_rev&quot;], &quot;cc/rev&quot;, prov(&quot;coater.pump.cc_per_rev&quot;), &quot;设备档案&quot;),
         (&quot;供胶参数&quot;, &quot;齿轮泵转速&quot;, round(coat[&quot;pump_rpm&quot;], 0), &quot;rpm&quot;, &quot;理论计算&quot;, &quot;N=Q/(D·η_v)，η_v=0.95 待实测&quot;),
         (&quot;供胶参数&quot;, &quot;供胶能力上限&quot;, round(st(&quot;供胶&quot;)[&quot;v_max_m_min&quot;], 2), &quot;m/min&quot;, prov(&quot;supply.cycle_h_per_bucket&quot;), &quot;500 kg/桶 ÷ 24 h × 2 桶&quot;),
-        (&quot;涂布参数&quot;, &quot;涂布方式&quot;, &quot;逗号刮刀&quot;, &quot;&quot;, &quot;已验证&quot;, &quot;条件书第 41 项；本机无垫片&quot;),
-        (&quot;涂布参数&quot;, &quot;刮刀间隙&quot;, cfg[&quot;coater&quot;][&quot;gap_um&quot;], &quot;μm&quot;, prov(&quot;coater.gap_um&quot;), &quot;条件书 130±20 μm&quot;),
+        (&quot;涂布参数&quot;, &quot;涂布方式&quot;, &quot;逗号刮刀&quot;, &quot;&quot;, &quot;已验证&quot;, &quot;工艺参数基准第 41 项；本机无垫片&quot;),
+        (&quot;涂布参数&quot;, &quot;刮刀间隙&quot;, cfg[&quot;coater&quot;][&quot;gap_um&quot;], &quot;μm&quot;, prov(&quot;coater.gap_um&quot;), &quot;工艺参数基准 130±20 μm&quot;),
         (&quot;涂布参数&quot;, &quot;间隙可容湿膜&quot;, round(coat[&quot;h_wet_capacity_um&quot;], 1), &quot;μm&quot;, &quot;模型预测&quot;, &quot;h_cap=k·(g−t_web)，k=0.80 为待标定假设&quot;),
         (&quot;涂布参数&quot;, &quot;间隙余量&quot;, round(coat[&quot;gap_margin_um&quot;], 1), &quot;μm&quot;, &quot;模型预测&quot;, &quot;负值表示需要重新标定 k 或调整固含&quot;),
-        (&quot;张力参数&quot;, &quot;1# 发送张力&quot;, cfg[&quot;tension&quot;][&quot;send1_N&quot;], &quot;N&quot;, &quot;已验证&quot;, &quot;条件书 110 N&quot;),
-        (&quot;张力参数&quot;, &quot;2# 发送张力&quot;, cfg[&quot;tension&quot;][&quot;send2_N&quot;], &quot;N&quot;, &quot;已验证&quot;, &quot;条件书 120 N&quot;),
-        (&quot;张力参数&quot;, &quot;压合张力&quot;, cfg[&quot;tension&quot;][&quot;laminate_N&quot;], &quot;N&quot;, &quot;已验证&quot;, &quot;条件书 100 N，低于原书下限&quot;),
-        (&quot;张力参数&quot;, &quot;收卷入料 / 收卷&quot;, &quot;130 / 120&quot;, &quot;N&quot;, &quot;已验证&quot;, &quot;条件书&quot;),
-        (&quot;张力参数&quot;, &quot;收卷斜率&quot;, cfg[&quot;tension&quot;][&quot;taper_pct&quot;], &quot;%&quot;, &quot;已验证&quot;, &quot;条件书 85%&quot;),
-        (&quot;处理参数&quot;, &quot;烘箱 8 段温度&quot;, &quot;60/70/75/85/110/130/150/130&quot;, &quot;℃&quot;, &quot;已验证&quot;, &quot;条件书&quot;),
-        (&quot;处理参数&quot;, &quot;循环风频率&quot;, &quot;35/30/30/25/35/30/30/35&quot;, &quot;Hz&quot;, &quot;已验证&quot;, &quot;试制实际值，非条件书 20 Hz&quot;),
+        (&quot;张力参数&quot;, &quot;1# 发送张力&quot;, cfg[&quot;tension&quot;][&quot;send1_N&quot;], &quot;N&quot;, &quot;已验证&quot;, &quot;工艺参数基准 110 N&quot;),
+        (&quot;张力参数&quot;, &quot;2# 发送张力&quot;, cfg[&quot;tension&quot;][&quot;send2_N&quot;], &quot;N&quot;, &quot;已验证&quot;, &quot;工艺参数基准 120 N&quot;),
+        (&quot;张力参数&quot;, &quot;压合张力&quot;, cfg[&quot;tension&quot;][&quot;laminate_N&quot;], &quot;N&quot;, &quot;已验证&quot;, &quot;工艺参数基准 100 N，低于原书下限&quot;),
+        (&quot;张力参数&quot;, &quot;收卷入料 / 收卷&quot;, &quot;130 / 120&quot;, &quot;N&quot;, &quot;已验证&quot;, &quot;工艺参数基准&quot;),
+        (&quot;张力参数&quot;, &quot;收卷斜率&quot;, cfg[&quot;tension&quot;][&quot;taper_pct&quot;], &quot;%&quot;, &quot;已验证&quot;, &quot;工艺参数基准 85%&quot;),
+        (&quot;处理参数&quot;, &quot;烘箱 8 段温度&quot;, &quot;60/70/75/85/110/130/150/130&quot;, &quot;℃&quot;, &quot;已验证&quot;, &quot;工艺参数基准&quot;),
+        (&quot;处理参数&quot;, &quot;循环风频率&quot;, &quot;35/30/30/25/35/30/30/35&quot;, &quot;Hz&quot;, &quot;已验证&quot;, &quot;试制实际值，非工艺参数基准 20 Hz&quot;),
         (&quot;处理参数&quot;, &quot;排气风频率&quot;, &quot;25/25/25/20/20/20/20/20&quot;, &quot;Hz&quot;, &quot;已验证&quot;, &quot;试制实际值&quot;),
-        (&quot;处理参数&quot;, &quot;电晕功率&quot;, cfg[&quot;corona&quot;][&quot;power_kW&quot;], &quot;kW&quot;, &quot;已验证&quot;, &quot;条件书&quot;),
+        (&quot;处理参数&quot;, &quot;电晕功率&quot;, cfg[&quot;corona&quot;][&quot;power_kW&quot;], &quot;kW&quot;, &quot;已验证&quot;, &quot;工艺参数基准&quot;),
         (&quot;处理参数&quot;, &quot;复合模温&quot;, cfg[&quot;laminate&quot;][&quot;mold_temp_C&quot;], &quot;±5 ℃&quot;, &quot;已验证&quot;, &quot;试制用 30±5；40±5 无验证依据&quot;),
-        (&quot;处理参数&quot;, &quot;在线可收卷状态&quot;, &quot;不适用（条件书未给出反应动力学）&quot;, &quot;&quot;, &quot;数据不足&quot;, &quot;不能输出转化率预测&quot;),
+        (&quot;处理参数&quot;, &quot;在线可收卷状态&quot;, &quot;不适用（工艺参数基准未给出反应动力学）&quot;, &quot;&quot;, &quot;数据不足&quot;, &quot;不能输出转化率预测&quot;),
         (&quot;仿真结果&quot;, &quot;首要瓶颈&quot;, r[&quot;bottleneck&quot;][&quot;station&quot;], &quot;&quot;, &quot;模型预测&quot;, &quot;类型：&quot; + r[&quot;bottleneck&quot;][&quot;type&quot;]),
         (&quot;仿真结果&quot;, &quot;全部超限工位&quot;, &quot;；&quot;.join(v[&quot;station&quot;] for v in r[&quot;violations&quot;]) or &quot;无&quot;, &quot;&quot;, &quot;模型预测&quot;, &quot;见「工位校核」页&quot;),
         (&quot;风险提示&quot;, &quot;数据不足参数数&quot;, r[&quot;provenance_summary&quot;][&quot;insufficient&quot;], &quot;项&quot;, &quot;&quot;, &quot;这些参数不允许自动生成确定设定值&quot;),
@@ -5110,7 +5123,7 @@ def main():
     setup(ws4, [20, 100])
     header(ws4, [&quot;类别&quot;, &quot;内容&quot;])
     notes = [
-        (&quot;可验证事实&quot;, &quot;线速、温度、张力、间隙、桶数、周期来自《10线涂布条件书》与 11-12 产能分析&quot;),
+        (&quot;可验证事实&quot;, &quot;线速、温度、张力、间隙、桶数、周期来自《基准涂布线涂布工艺参数基准》与 11-12 产能分析&quot;),
         (&quot;可验证事实&quot;, &quot;产能公式、泵速公式、刮刀物料衡算为标准计算关系&quot;),
         (&quot;模型推断&quot;, &quot;D_eff=1e-11、k_m=0.012、转移系数 k=0.80 均为占位假设&quot;),
         (&quot;模型推断&quot;, &quot;烘箱 v_max 对 D_eff 极敏感：D 降到 2e-12 时 v_max 由 44.7 降至约 10.2 m/min&quot;),
@@ -5413,7 +5426,7 @@ if __name__ == &quot;__main__&quot;:
 
   &lt;div class=&quot;card&quot;&gt;
     &lt;h2&gt;⑤ 狭缝模头与垫片&lt;/h2&gt;
-    &lt;label style=&quot;display:flex;gap:8px;align-items:center;margin-bottom:10px&quot;&gt;&lt;input id=&quot;slot_on&quot; type=&quot;checkbox&quot; style=&quot;width:auto&quot;&gt; 另有狭缝模头（10 线本机为逗号刮刀）&lt;/label&gt;
+    &lt;label style=&quot;display:flex;gap:8px;align-items:center;margin-bottom:10px&quot;&gt;&lt;input id=&quot;slot_on&quot; type=&quot;checkbox&quot; style=&quot;width:auto&quot;&gt; 另有狭缝模头（基准涂布线本机为逗号刮刀）&lt;/label&gt;
     &lt;div class=&quot;row&quot;&gt;
       &lt;div&gt;&lt;label&gt;垫片厚度（μm）&lt;/label&gt;&lt;input id=&quot;shim&quot; type=&quot;number&quot; step=&quot;10&quot;&gt;&lt;/div&gt;
       &lt;div&gt;&lt;label&gt;槽长（m）&lt;/label&gt;&lt;input id=&quot;slotlen&quot; type=&quot;number&quot; step=&quot;0.01&quot;&gt;&lt;/div&gt;
@@ -5782,7 +5795,7 @@ class InputTests(unittest.TestCase):
         oven = next(s for s in r[&quot;stations&quot;] if s[&quot;station&quot;] == &quot;烘箱干燥&quot;)
         self.assertTrue(oven[&quot;recommendable&quot;])
         self.assertEqual(oven[&quot;confidence&quot;], &quot;predicted&quot;)
-        # 8 段烘箱的 10 线共 8 个生效工位（含离线熟化组织约束）
+        # 8 段烘箱的 基准涂布线共 8 个生效工位（含离线熟化组织约束）
         self.assertEqual(len(r[&quot;stations&quot;]), 8)
 
     def test_slot_die_switch(self):
@@ -5802,8 +5815,8 @@ class InputTests(unittest.TestCase):
 if __name__ == &quot;__main__&quot;:
     unittest.main(verbosity=2)
 </pre></details>
-<details><summary>10 线参数基线 config/line10.json · 4,698 bytes</summary><pre>{
-  &quot;_note&quot;: &quot;以 10线（示例车间A10号线）真实条件书为基准。标注 CAL 的参数为待标定项，必须用实测替换后才能用于决策。&quot;,
+<details><summary>基准涂布线参数基线 config/line10.json · 4,698 bytes</summary><pre>{
+  &quot;_note&quot;: &quot;以 基准涂布线（示例车间A10号线）真实工艺参数基准为基准。标注 CAL 的参数为待标定项，必须用实测替换后才能用于决策。&quot;,
   &quot;line&quot;: {
     &quot;name&quot;: &quot;示例车间A 10号线&quot;,
     &quot;useful_width_mm&quot;: 1020,
@@ -6096,8 +6109,8 @@ if __name__ == &quot;__main__&quot;:
 </div>
 
 <script>
-/* 参数基线：示例车间A 示例线 A条件书 / 狭缝示例线 */
-var CA_BASE = {"_note":"以 10线（示例车间A10号线）真实条件书为基准。标注 CAL 的参数为待标定项，必须用实测替换后才能用于决策。","line":{"name":"示例车间A 10号线","useful_width_mm":1020,"coating_width_mm":1000,"web_thickness_um":25,"web_material":"PI 膜 25μm","route":"solvent"},"product":{"code":"示例产品A-1","dry_thickness_um":45,"total_thickness_um":70,"residual_target":0.03,"target_capacity_m2_per_month":234420},"calendar":{"days_per_month":30,"uptime":0.8,"yield_rate":0.95},"material":{"solids_wt":0.612,"rho_s":1200.0,"rho_l":870.0,"viscosity_pas":1.5,"surface_tension":0.03,"M":0.092,"Hvap":33120.0,"p_sat_ref":3000.0,"LFL_vol":0.011,"D_ref":1e-11,"Ea_D":25000.0,"k_m_ref":0.012,"u_ref":10.0,"k_m_mult":1.0,"slurry_density":1046.0},"supply":{"kg_per_bucket":500,"cycle_h_per_bucket":24,"buckets":2,"dissolve_h":13},"unwind":{"v_max_mechanical_m_min":60,"web_E_Pa":2500000000.0,"strain_limit":0.005},"corona":{"power_kW":2.0,"wd_min_W_min_m2":25,"wd_max_W_min_m2":400,"gap_mm":1.6},"coater":{"type":"comma_knife","gap_um":130,"blade_pressure_MPa":0.5,"transfer_factor":0.8,"pump":{"cc_per_rev":10,"vol_eff":0.95,"rpm_max":240},"ca_min":0.5,"ca_max":30,"slot_length_m":0.05,"shim_um":300,"dp_max_pa":800000,"dp_min_pa":200000},"oven":{"hz_rated":50,"u_rated_m_s":15,"zones":[{"name":"1#","T_C":60,"L_m":3.0,"circ_hz":35,"exh_hz":25},{"name":"2#","T_C":70,"L_m":3.0,"circ_hz":30,"exh_hz":25},{"name":"3#","T_C":75,"L_m":3.0,"circ_hz":30,"exh_hz":25},{"name":"4#","T_C":85,"L_m":3.0,"circ_hz":25,"exh_hz":20},{"name":"5#","T_C":110,"L_m":3.0,"circ_hz":35,"exh_hz":20},{"name":"6#","T_C":130,"L_m":3.0,"circ_hz":30,"exh_hz":20},{"name":"7#","T_C":150,"L_m":3.0,"circ_hz":30,"exh_hz":20},{"name":"8#","T_C":130,"L_m":3.0,"circ_hz":35,"exh_hz":20}],"T_max_allow_C":160,"v_max_mechanical_m_min":80},"tension":{"send1_N":110,"send2_N":120,"laminate_N":100,"rewind_in_N":130,"rewind_N":120,"taper_pct":85},"laminate":{"nip_pressure_MPa":0.4,"nip_width_mm":20,"mold_temp_C":30,"v_max_m_min":60},"rewind":{"v_max_mechanical_m_min":60,"taper_pct":85},"curing":{"mode":"none"},"cure":{"T_C":45,"cycle_h":41,"chamber_capacity_m2":30000},"provenance":{"material.solids_wt":"verified","material.rho_s":"theoretical","material.rho_l":"theoretical","material.slurry_density":"verified","material.viscosity_pas":"predicted","material.surface_tension":"predicted","material.D_ref":"insufficient","material.k_m_ref":"insufficient","material.Ea_D":"insufficient","supply.kg_per_bucket":"verified","supply.cycle_h_per_bucket":"verified","coater.gap_um":"verified","coater.transfer_factor":"predicted","coater.pump.cc_per_rev":"verified","coater.pump.rpm_max":"verified","coater.slot_length_m":"insufficient","coater.shim_um":"theoretical","coater.dp_max_pa":"insufficient","coater.dp_min_pa":"insufficient","coater.ca_min":"insufficient","coater.ca_max":"insufficient","cure.chamber_capacity_m2":"insufficient","cure.cycle_h":"verified","oven.zones.L_m":"insufficient","oven.zones.circ_hz":"verified","oven.u_rated_m_s":"insufficient","oven.T_max_allow_C":"predicted","unwind.web_E_Pa":"predicted","unwind.strain_limit":"predicted","tension.send1_N":"verified","tension.laminate_N":"verified","tension.rewind_N":"verified","corona.power_kW":"verified","corona.wd_min_W_min_m2":"insufficient","laminate.v_max_m_min":"predicted","rewind.v_max_mechanical_m_min":"predicted"},"station_enabled":{}};
+/* 参数基线：示例车间A 示例线 A工艺参数基准 / 狭缝示例线 */
+var CA_BASE = {"_note":"以 基准涂布线（示例车间A10号线）真实工艺参数基准为基准。标注 CAL 的参数为待标定项，必须用实测替换后才能用于决策。","line":{"name":"示例车间A 10号线","useful_width_mm":1020,"coating_width_mm":1000,"web_thickness_um":25,"web_material":"PI 膜 25μm","route":"solvent"},"product":{"code":"示例产品A-1","dry_thickness_um":45,"total_thickness_um":70,"residual_target":0.03,"target_capacity_m2_per_month":234420},"calendar":{"days_per_month":30,"uptime":0.8,"yield_rate":0.95},"material":{"solids_wt":0.612,"rho_s":1200.0,"rho_l":870.0,"viscosity_pas":1.5,"surface_tension":0.03,"M":0.092,"Hvap":33120.0,"p_sat_ref":3000.0,"LFL_vol":0.011,"D_ref":1e-11,"Ea_D":25000.0,"k_m_ref":0.012,"u_ref":10.0,"k_m_mult":1.0,"slurry_density":1046.0},"supply":{"kg_per_bucket":500,"cycle_h_per_bucket":24,"buckets":2,"dissolve_h":13},"unwind":{"v_max_mechanical_m_min":60,"web_E_Pa":2500000000.0,"strain_limit":0.005},"corona":{"power_kW":2.0,"wd_min_W_min_m2":25,"wd_max_W_min_m2":400,"gap_mm":1.6},"coater":{"type":"comma_knife","gap_um":130,"blade_pressure_MPa":0.5,"transfer_factor":0.8,"pump":{"cc_per_rev":10,"vol_eff":0.95,"rpm_max":240},"ca_min":0.5,"ca_max":30,"slot_length_m":0.05,"shim_um":300,"dp_max_pa":800000,"dp_min_pa":200000},"oven":{"hz_rated":50,"u_rated_m_s":15,"zones":[{"name":"1#","T_C":60,"L_m":3.0,"circ_hz":35,"exh_hz":25},{"name":"2#","T_C":70,"L_m":3.0,"circ_hz":30,"exh_hz":25},{"name":"3#","T_C":75,"L_m":3.0,"circ_hz":30,"exh_hz":25},{"name":"4#","T_C":85,"L_m":3.0,"circ_hz":25,"exh_hz":20},{"name":"5#","T_C":110,"L_m":3.0,"circ_hz":35,"exh_hz":20},{"name":"6#","T_C":130,"L_m":3.0,"circ_hz":30,"exh_hz":20},{"name":"7#","T_C":150,"L_m":3.0,"circ_hz":30,"exh_hz":20},{"name":"8#","T_C":130,"L_m":3.0,"circ_hz":35,"exh_hz":20}],"T_max_allow_C":160,"v_max_mechanical_m_min":80},"tension":{"send1_N":110,"send2_N":120,"laminate_N":100,"rewind_in_N":130,"rewind_N":120,"taper_pct":85},"laminate":{"nip_pressure_MPa":0.4,"nip_width_mm":20,"mold_temp_C":30,"v_max_m_min":60},"rewind":{"v_max_mechanical_m_min":60,"taper_pct":85},"curing":{"mode":"none"},"cure":{"T_C":45,"cycle_h":41,"chamber_capacity_m2":30000},"provenance":{"material.solids_wt":"verified","material.rho_s":"theoretical","material.rho_l":"theoretical","material.slurry_density":"verified","material.viscosity_pas":"predicted","material.surface_tension":"predicted","material.D_ref":"insufficient","material.k_m_ref":"insufficient","material.Ea_D":"insufficient","supply.kg_per_bucket":"verified","supply.cycle_h_per_bucket":"verified","coater.gap_um":"verified","coater.transfer_factor":"predicted","coater.pump.cc_per_rev":"verified","coater.pump.rpm_max":"verified","coater.slot_length_m":"insufficient","coater.shim_um":"theoretical","coater.dp_max_pa":"insufficient","coater.dp_min_pa":"insufficient","coater.ca_min":"insufficient","coater.ca_max":"insufficient","cure.chamber_capacity_m2":"insufficient","cure.cycle_h":"verified","oven.zones.L_m":"insufficient","oven.zones.circ_hz":"verified","oven.u_rated_m_s":"insufficient","oven.T_max_allow_C":"predicted","unwind.web_E_Pa":"predicted","unwind.strain_limit":"predicted","tension.send1_N":"verified","tension.laminate_N":"verified","tension.rewind_N":"verified","corona.power_kW":"verified","corona.wd_min_W_min_m2":"insufficient","laminate.v_max_m_min":"predicted","rewind.v_max_mechanical_m_min":"predicted"},"station_enabled":{}};
 var CA_SLOT = {"_note":"对应 V2.0 文档中 40 m/min 瓶颈示例表的可计算复现配置。示例中的能力上限由本配置参数显式给出，不是实测设备参数。","line":{"name":"示例狭缝线（用于算法验收）","route":"solvent_free","useful_width_mm":1000,"coating_width_mm":1000,"web_thickness_um":25},"product":{"code":"EXAMPLE-SLOTDIE","dry_thickness_um":20,"residual_target":0.03,"target_capacity_m2_per_month":1313280},"calendar":{"days_per_month":30,"uptime":0.8,"yield_rate":0.95},"material":{"solids_wt":1.0,"rho_s":1200.0,"rho_l":900.0,"viscosity_pas":1.0,"surface_tension":0.03,"slurry_density":1000.0,"D_ref":1e-11,"Ea_D":25000.0,"k_m_ref":0.012,"u_ref":10.0,"k_m_mult":1.0,"M":0.092,"Hvap":33120.0,"p_sat_ref":3000.0,"LFL_vol":0.011},"supply":{"kg_per_bucket":500,"cycle_h_per_bucket":24.4,"buckets":2,"dissolve_h":13},"unwind":{"v_max_mechanical_m_min":60,"web_E_Pa":2500000000.0,"strain_limit":0.005},"corona":{"power_kW":2.0,"wd_min_W_min_m2":25,"wd_max_W_min_m2":400,"gap_mm":1.6},"coater":{"type":"slot_die","gap_um":60,"blade_pressure_MPa":0.5,"transfer_factor":1.0,"ca_min":0.5,"ca_max":60,"slot_length_m":0.05,"shim_um":200,"dp_min_pa":100000,"dp_max_pa":3000000,"pump":{"cc_per_rev":10,"vol_eff":0.95,"rpm_max":74}},"curing":{"mode":"thermal_reaction","t_rewind_ready_s":16.0,"T_max_allow_C":160},"cure":{"T_C":45,"cycle_h":41,"chamber_capacity_m2":100000},"oven":{"hz_rated":50,"u_rated_m_s":15,"T_max_allow_C":160,"v_max_mechanical_m_min":80,"zones":[{"name":"R1","T_C":90,"L_m":2.0,"circ_hz":30,"exh_hz":20},{"name":"R2","T_C":120,"L_m":2.0,"circ_hz":30,"exh_hz":20},{"name":"R3","T_C":140,"L_m":2.0,"circ_hz":30,"exh_hz":20},{"name":"R4","T_C":130,"L_m":2.0,"circ_hz":30,"exh_hz":20}]},"tension":{"send1_N":80,"send2_N":90,"laminate_N":90,"rewind_in_N":100,"rewind_N":95,"taper_pct":85},"laminate":{"nip_pressure_MPa":0.4,"nip_width_mm":20,"mold_temp_C":30,"v_max_m_min":70},"rewind":{"v_max_mechanical_m_min":55,"taper_pct":85},"station_enabled":{},"provenance":{"material.solids_wt":"verified","material.viscosity_pas":"verified","material.surface_tension":"verified","material.slurry_density":"verified","supply.kg_per_bucket":"verified","supply.cycle_h_per_bucket":"verified","coater.pump.cc_per_rev":"verified","coater.pump.rpm_max":"verified","coater.shim_um":"theoretical","coater.slot_length_m":"theoretical","coater.dp_max_pa":"theoretical","coater.ca_max":"predicted","curing.t_rewind_ready_s":"predicted","curing.T_max_allow_C":"predicted","cure.chamber_capacity_m2":"verified","cure.cycle_h":"verified","oven.zones.L_m":"verified","oven.T_max_allow_C":"predicted","unwind.web_E_Pa":"predicted","unwind.strain_limit":"predicted","tension.send1_N":"verified","tension.laminate_N":"verified","tension.rewind_N":"verified","laminate.v_max_m_min":"verified","rewind.v_max_mechanical_m_min":"verified"}};
 </script>
 <script>
@@ -7061,9 +7074,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
     var die = findStation(r, /^模头压降/) || {};
     var P = function (key) { return K.LEVEL_LABEL[K.prov(cfg, key)] || '理论计算'; };
     var rows = [
-      ['基本信息', '产线', cfg.line.name, '', '已验证', '条件书'],
+      ['基本信息', '产线', cfg.line.name, '', '已验证', '工艺参数基准'],
       ['基本信息', '产品', cfg.product.code, '', '', 'BOM / 产品规格'],
-      ['基本信息', '基材', cfg.line.web_material || 'PI 膜 25μm', '', '已验证', '条件书'],
+      ['基本信息', '基材', cfg.line.web_material || 'PI 膜 25μm', '', '已验证', '工艺参数基准'],
       ['基本信息', '工艺路线', cfg.line.route === 'solvent' ? '溶剂型' : '无溶剂反应型', '', P('line.route'), '可配置模块'],
       ['生产目标', '目标产能', cfg.product.target_capacity_m2_per_month, '㎡/月', '输入值', '用户设定'],
       ['生产目标', '反算目标线速', fmt(r.v_required_m_min), 'm/min', '理论计算', 'V=C/(T·W·η)'],
@@ -7074,19 +7087,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
       ['供胶参数', '胶水流量', fmt(r.flow_cc_min, 0), 'mL/min', '理论计算', 'Q=1000·W·V·H'],
       ['供胶参数', '齿轮泵转速', fmt(coat.pump_rpm, 0), 'rpm', '理论计算', 'N=Q/(D·η_v)'],
       ['供胶参数', '供胶能力上限', fmt(sup.v_max_m_min), 'm/min', P('supply.cycle_h_per_bucket'), '桶重/周期×桶数'],
-      ['涂布参数', '涂布方式', cfg.coater.type === 'comma_knife' ? '逗号刮刀' : '狭缝模头', '', '已验证', '条件书第 41 项'],
-      ['涂布参数', '刮刀间隙', cfg.coater.gap_um, 'μm', P('coater.gap_um'), '条件书 130±20 μm'],
+      ['涂布参数', '涂布方式', cfg.coater.type === 'comma_knife' ? '逗号刮刀' : '狭缝模头', '', '已验证', '工艺参数基准第 41 项'],
+      ['涂布参数', '刮刀间隙', cfg.coater.gap_um, 'μm', P('coater.gap_um'), '工艺参数基准 130±20 μm'],
       ['涂布参数', '间隙可容湿膜', fmt(coat.h_wet_capacity_um, 1), 'μm', P('coater.transfer_factor'), 'h_cap=k·(g−t_web)'],
       ['涂布参数', '间隙余量', coat.gap_margin_um === undefined ? '不适用' : fmt(coat.gap_margin_um, 1), 'μm', P('coater.transfer_factor'), coat.gap_margin_um < 0 ? '负余量，须实测标定 k 或开大间隙' : '满足湿膜容纳要求'],
       ['涂布参数', '垫片候选区间', die.shim_range_um ? fmt(die.shim_range_um[0], 0) + ' – ' + fmt(die.shim_range_um[1], 0) : '不适用（本机为逗号刮刀）', 'μm', P('coater.shim_um'), '压降窗口反算，不给唯一值'],
       ['涂布参数', '模头压降判定', die.dp_bar === undefined ? '不适用' : fmt(die.dp_bar, 2) + ' bar（允许 ' + fmt(die.dp_min_bar, 2) + '–' + fmt(die.dp_max_bar, 2) + '）', '', die.dp_ok === undefined ? '' : '模型预测', die.dp_ok === undefined ? '仅狭缝模头适用' : (die.dp_ok ? '落在允许窗口内' : '超出窗口，须更换垫片或槽长')],
-      ['张力参数', '1# / 2# 发送', cfg.tension.send1_N + ' / ' + cfg.tension.send2_N, 'N', P('tension.send1_N'), '条件书'],
-      ['张力参数', '压合 / 收卷入料 / 收卷', cfg.tension.laminate_N + ' / ' + cfg.tension.rewind_in_N + ' / ' + cfg.tension.rewind_N, 'N', P('tension.rewind_N'), '条件书'],
-      ['张力参数', '收卷斜率', cfg.tension.taper_pct, '%', '已验证', '条件书 85%'],
-      ['处理参数', '烘箱 8 段温度', cfg.oven.zones.map(function (z) { return z.T_C; }).join('/'), '℃', '已验证', '条件书'],
+      ['张力参数', '1# / 2# 发送', cfg.tension.send1_N + ' / ' + cfg.tension.send2_N, 'N', P('tension.send1_N'), '工艺参数基准'],
+      ['张力参数', '压合 / 收卷入料 / 收卷', cfg.tension.laminate_N + ' / ' + cfg.tension.rewind_in_N + ' / ' + cfg.tension.rewind_N, 'N', P('tension.rewind_N'), '工艺参数基准'],
+      ['张力参数', '收卷斜率', cfg.tension.taper_pct, '%', '已验证', '工艺参数基准 85%'],
+      ['处理参数', '烘箱 8 段温度', cfg.oven.zones.map(function (z) { return z.T_C; }).join('/'), '℃', '已验证', '工艺参数基准'],
       ['处理参数', '循环风频率', cfg.oven.zones.map(function (z) { return z.circ_hz; }).join('/'), 'Hz', '已验证', '试制实际值'],
       ['处理参数', '固化方式', (cfg.curing || {}).mode || 'none', '', P('curing.mode'), '未验证机理时只做窗口校核'],
-      ['熟化参数', '熟化条件', cfg.cure.T_C + ' ℃ × ' + cfg.cure.cycle_h + ' h', '', '已验证', '条件书'],
+      ['熟化参数', '熟化条件', cfg.cure.T_C + ' ℃ × ' + cfg.cure.cycle_h + ' h', '', '已验证', '工艺参数基准'],
       ['熟化参数', '熟化间等效能力', fmt(cure.v_max_m_min), 'm/min', P('cure.chamber_capacity_m2'), '容积/周期折算'],
       ['仿真结果', '首要瓶颈', r.bottleneck.station, '', '模型预测', '类型：' + r.bottleneck.type],
       ['仿真结果', '全部超限工位', r.violations.map(function (v) { return v.station; }).join('；') || '无', '', '模型预测', '见工位校核表'],
@@ -7172,7 +7185,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
     h.push(ctlCard('目标产能与工艺路线',
       line('目标产能', rangeCtl('cap', cfg.product.target_capacity_m2_per_month, 50000, 2000000, 1, '㎡/月')) +
       line('工艺路线', selCtl('route', cfg.line.route, [['solvent', '溶剂型（含干燥）'], ['solvent_free', '无溶剂反应型']])) +
-      '<div class="ct-btns"><button type="button" class="ct-pill' + (BASE === CA_BASE ? ' active' : '') + '" data-base="line10">10 线真实基线</button>' +
+      '<div class="ct-btns"><button type="button" class="ct-pill' + (BASE === CA_BASE ? ' active' : '') + '" data-base="line10">基准涂布线真实基线</button>' +
       '<button type="button" class="ct-pill' + (BASE !== CA_BASE ? ' active' : '') + '" data-base="slot">狭缝示例线</button></div>' +
       '<div class="ct-ctl-note">产能改动即时反算线速；路线切换会同时改变干燥/固化约束。</div>', true, ['line.route']));
 
@@ -7196,7 +7209,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
       '<div class="ct-ctl-note" id="ct_calib_note">' + esc((cfg.user_inputs || {})['D_eff_calibration_note'] || '尚未反标；近零残留对扩散系数不敏感，需更高线速或中途取样。') + '</div>', false, ['material.D_ref', 'material.k_m_ref']));
     h.push(ctlCard('⑤ 刮刀转移系数 k',
       line('k', rangeCtl('knife', cfg.coater.transfer_factor, 0.3, 1, 0.01, '')) +
-      '<div class="ct-ctl-note">10 线本机为逗号刮刀；k 决定「间隙可容湿膜」判据。</div>', false, ['coater.transfer_factor']));
+      '<div class="ct-ctl-note">基准涂布线本机为逗号刮刀；k 决定「间隙可容湿膜」判据。</div>', false, ['coater.transfer_factor']));
     var slotOn = cfg.coater.type === 'slot_die';
     h.push(ctlCard('⑥ 狭缝模头与垫片',
       '<label class="ct-switch"><input type="checkbox" data-ctl="slot_on"' + (slotOn ? ' checked' : '') + '> 另有狭缝模头</label>' +
@@ -7222,7 +7235,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
       line('配胶周期', numCtl('cycle', cfg.supply.cycle_h_per_bucket, 0.5, 'h')) +
       line('泵排量', numCtl('pump_cc', cfg.coater.pump.cc_per_rev, 1, 'cc/rev')) +
       line('泵转速上限', numCtl('pump_rpm', cfg.coater.pump.rpm_max, 5, 'rpm')) +
-      '<div class="ct-ctl-note">来自条件书；调整后瓶颈会按阶梯转移。</div>', false, ['supply.cycle_h_per_bucket', 'coater.pump.rpm_max']));
+      '<div class="ct-ctl-note">来自工艺参数基准；调整后瓶颈会按阶梯转移。</div>', false, ['supply.cycle_h_per_bucket', 'coater.pump.rpm_max']));
     h.push(ctlCard('涂布与质量窗口',
       line('刮刀间隙', numCtl('gap_um', cfg.coater.gap_um, 5, 'μm')) +
       line('干胶厚度', numCtl('dry_um', cfg.product.dry_thickness_um, 1, 'μm')) +
@@ -7651,7 +7664,192 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
     });
   }
 
-  function init() {
+  
+  /* ===== P1: URL ck_* 带入（在 localStorage 恢复之后；默认不落盘） ===== */
+  var CK_FROM_NAMES = {
+    coat: '涂布量 · 膜厚换算',
+    pump: '泵速 · 供液量',
+    slot: '狭缝模头 · 流量与压降',
+    slotwetpump: '狭缝泵速 · 湿膜厚度',
+    tension: '张力 · 锥度 · 转矩',
+    glueuse: '胶厚 · 每平米胶用量'
+  };
+  var CK_WHITELIST = {
+    ck_from: 1, ck_width: 1, ck_solids: 1, ck_dry: 1, ck_pumpcc: 1,
+    ck_visc: 1, ck_slot: 1, ck_tens: 1, ck_web: 1
+  };
+  var CK_MAP = {
+    ck_width: { ctl: 'width', label: '涂布幅宽', minExcl: 0, maxIncl: null },
+    ck_solids: { ctl: 'solids_pct', label: '质量固含(%)', minExcl: 0, maxIncl: 100 },
+    ck_dry: { ctl: 'dry_um', label: '干胶厚度', minExcl: 0, maxIncl: null },
+    ck_pumpcc: { ctl: 'pump_cc', label: '泵排量', minExcl: 0, maxIncl: null },
+    ck_visc: { ctl: 'visc', label: '胶水粘度', minExcl: 0, maxIncl: null },
+    ck_tens: { ctl: 'ten_send1', label: '发送张力', minExcl: -1, maxIncl: null, allowZero: true },
+    ck_web: { ctl: 'web_um', label: '基材厚度', minExcl: 0, maxIncl: null },
+    ck_slot: { ctl: 'slot_on', label: '狭缝模头', kind: 'slot' }
+  };
+  var CK_SNAPSHOT = null;
+  var CK_HIGHLIGHT = [];
+
+  function ckBannerEl() { return $('ck_import_banner'); }
+
+  function ckClearHighlights() {
+    var box = $('ct_controls');
+    if (!box) return;
+    var lines = box.querySelectorAll('.ct-ctl-line.ck-imported');
+    for (var i = 0; i < lines.length; i++) lines[i].classList.remove('ck-imported');
+  }
+
+  function ckApplyHighlights(ids) {
+    ckClearHighlights();
+    var box = $('ct_controls');
+    if (!box) return;
+    (ids || []).forEach(function (id) {
+      var el = box.querySelector('[data-ctl="' + id + '"]');
+      if (!el) return;
+      var line = el.closest ? el.closest('.ct-ctl-line') : null;
+      if (line) line.classList.add('ck-imported');
+    });
+  }
+
+  function ckHideBanner() {
+    var b = ckBannerEl();
+    if (!b) return;
+    b.classList.remove('show');
+    b.innerHTML = '';
+  }
+
+  function ckShowBanner(html) {
+    var b = ckBannerEl();
+    if (!b) return;
+    b.innerHTML = html;
+    b.classList.add('show');
+    var undo = b.querySelector('[data-ck-undo]');
+    if (undo) {
+      undo.addEventListener('click', function () {
+        if (!CK_SNAPSHOT) return;
+        CFG = K.clone(CK_SNAPSHOT);
+        CK_SNAPSHOT = null;
+        CK_HIGHLIGHT = [];
+        syncControls();
+        recalc();
+        ckClearHighlights();
+        ckHideBanner();
+        status('已撤销本次带入，恢复带入前状态（未写入本地保存）。');
+      });
+    }
+  }
+
+  function ckParseNumber(raw) {
+    if (raw === undefined || raw === null) return { ok: false, reason: '空值' };
+    var s = String(raw).trim();
+    if (!s) return { ok: false, reason: '空值' };
+    if (/^(nan|infinity|-infinity)$/i.test(s)) return { ok: false, reason: s };
+    var v = Number(s);
+    if (!isFinite(v)) return { ok: false, reason: '非数字' };
+    return { ok: true, value: v };
+  }
+
+  function applyCkFromUrl() {
+    var sp;
+    try { sp = new URL(location.href).searchParams; } catch (e) { return; }
+    var keys = [];
+    sp.forEach(function (_v, k) { if (k.indexOf('ck_') === 0) keys.push(k); });
+    if (!keys.length) return;
+
+    // 快照：带入前状态（用于撤销；不写 localStorage）
+    CK_SNAPSHOT = K.clone(CFG);
+
+    var fromId = sp.get('ck_from') || '';
+    var fromName = CK_FROM_NAMES[fromId] || (fromId ? fromId : '未知工具');
+    var applied = [];
+    var clamped = [];
+    var ignored = [];
+    var highlight = [];
+
+    // unknown keys
+    keys.forEach(function (k) {
+      if (!CK_WHITELIST[k]) ignored.push(k + '（未知参数）');
+    });
+
+    Object.keys(CK_MAP).forEach(function (ck) {
+      if (!sp.has(ck)) return;
+      var raw = sp.get(ck);
+      var spec = CK_MAP[ck];
+
+      if (spec.kind === 'slot') {
+        var on = (raw === '1' || raw === 'true' || raw === 'TRUE' || raw === 'on');
+        if (!(raw === '1' || raw === '0' || raw === 'true' || raw === 'false' || raw === 'TRUE' || raw === 'FALSE' || raw === 'on' || raw === 'off')) {
+          // still accept 1/true; other weird values: if Number is 1 treat as on, else ignore unless empty
+          var pn = ckParseNumber(raw);
+          if (pn.ok && pn.value === 1) on = true;
+          else if (pn.ok && pn.value === 0) on = false;
+          else if (!on && raw !== '0' && raw !== 'false' && raw !== 'FALSE' && raw !== 'off') {
+            ignored.push(ck + '=' + raw + '（狭缝开关无法识别）');
+            return;
+          }
+        }
+        applyCtl('slot_on', on, null);
+        applied.push('狭缝模头=' + (on ? '开' : '关'));
+        highlight.push('slot_on');
+        return;
+      }
+
+      var parsed = ckParseNumber(raw);
+      if (!parsed.ok) {
+        ignored.push(ck + '=' + raw + '（' + parsed.reason + '）');
+        return;
+      }
+      var v = parsed.value;
+      // tension: invalid if < 0; others invalid if <= 0 (matching validNum minExcl)
+      if (spec.allowZero) {
+        if (v < 0) { ignored.push(ck + '=' + raw + '（须 ≥ 0）'); return; }
+      } else {
+        if (!(v > spec.minExcl)) { ignored.push(ck + '=' + raw + '（须 > ' + spec.minExcl + '）'); return; }
+      }
+      if (spec.maxIncl !== null && v > spec.maxIncl) {
+        clamped.push(ck + '=' + raw + ' → ' + spec.maxIncl + '（' + spec.label + '）');
+        v = spec.maxIncl;
+      }
+      // apply via applyCtl (no localStorage write)
+      var ok = applyCtl(spec.ctl, v, null);
+      if (!ok) {
+        ignored.push(ck + '=' + raw + '（未通过校验）');
+        return;
+      }
+      applied.push(spec.label + '=' + v);
+      highlight.push(spec.ctl);
+      if (spec.ctl === 'width') highlight.push('width'); // range pair if any
+    });
+
+    syncControls();
+    recalc();
+    CK_HIGHLIGHT = highlight.slice();
+    ckApplyHighlights(CK_HIGHLIGHT);
+
+    var lines = [];
+    if (applied.length) {
+      lines.push('<b>已从「' + (fromName.replace(/</g, '')) + '」带入 ' + applied.length + ' 项参数</b>');
+      lines.push('<div class="ck-sub">' + applied.map(function (x) { return x.replace(/</g, ''); }).join('；') + '</div>');
+    } else {
+      lines.push('<b>来自「' + (fromName.replace(/</g, '')) + '」的带入未应用到有效参数</b>');
+    }
+    if (clamped.length) {
+      lines.push('<div class="ck-sub">已夹逼到合法边界：' + clamped.map(function (x) { return x.replace(/</g, ''); }).join('；') + '</div>');
+    }
+    if (ignored.length) {
+      lines.push('<div class="ck-sub">已忽略：' + ignored.map(function (x) { return x.replace(/</g, ''); }).join('；') + '</div>');
+    }
+    lines.push('<div class="ck-sub">本次带入未写入本地保存；点「保存并重算」才会落盘。</div>');
+    lines.push('<div class="ck-actions"><button type="button" data-ck-undo>撤销本次带入</button></div>');
+    ckShowBanner(lines.join(''));
+
+    if (applied.length || clamped.length) {
+      status('已按 URL 带入参数（未落盘）。');
+    }
+  }
+
+function init() {
     var bk = safeGet(KEY_BASE) || 'line10';
     if (bk === 'slot' && SLOT) BASE = SLOT;
     CFG = K.clone(BASE);
@@ -7660,6 +7858,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
     if (saved && saved.cfg && saved.cfg.line && saved.cfg.oven) CFG = saved.cfg;
     syncControls(); bind(); recalc();
     if (saved && saved.cfg) status('已恢复上次保存的现场录入并重算完成。');
+    applyCkFromUrl();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

@@ -63,7 +63,7 @@
     chart:{ name: '神经信号', organ: '信号', desc: '参数图谱与趋势' },
     ai:   { name: '突触生长', organ: '生长', desc: 'AI 更新与知识增量' },
     feedback:{ name: '反馈神经', organ: '反馈', desc: '意见与需求回路' },
-    sop:  { name: '基因指令', organ: '基因', desc: 'SOP 作业条件书原件' },
+    sop:  { name: '基因指令', organ: '基因', desc: 'SOP 作业工艺参数基准原件' },
     edit: { name: '编辑组织', organ: '编辑', desc: '在线编辑与内容维护' },
     admin:{ name: '身份识别', organ: '身份', desc: '权限说明与角色' },
     r1desk:{ name: '工艺心脏', organ: '心脏', desc: '湿干转换与工艺记录' },

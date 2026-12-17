@@ -31,13 +31,44 @@
   ].join('');
   host.appendChild(panel);
 
+  function cockpitSrcWithParentCk() {
+    var base = 'twin/coating-line-cockpit.html';
+    try {
+      var sp = new URL(location.href).searchParams;
+      var parts = [];
+      sp.forEach(function (v, k) {
+        if (k.indexOf('ck_') === 0) parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+      });
+      return parts.length ? (base + '?' + parts.join('&')) : base;
+    } catch (e) { return base; }
+  }
   var cockpit = document.createElement('div');
   cockpit.className = 'tw-panel t3d-cockpit-panel';
   cockpit.innerHTML = [
     '<h3><span class="tw-dot"></span>完整工艺驾驶舱 · 单文件版融合 <span class="tw-pill">DECOUPLED KERNEL</span></h3>',
-    '<iframe id="t3dCockpit" src="twin/coating-line-cockpit.html" title="涂布产线数字孪生 · 完整工艺驾驶舱" loading="lazy" referrerpolicy="no-referrer"></iframe>'
+    '<iframe id="t3dCockpit" src="' + cockpitSrcWithParentCk() + '" title="涂布产线数字孪生 · 完整工艺驾驶舱" loading="lazy" referrerpolicy="no-referrer"></iframe>'
   ].join('');
   host.appendChild(cockpit);
+
+  window.TwinCockpitLink = {
+    setParams: function (qs) {
+      var frame = document.getElementById('t3dCockpit');
+      if (!frame) return false;
+      var base = 'twin/coating-line-cockpit.html';
+      var q = qs ? String(qs).replace(/^\?/, '') : '';
+      var next = q ? (base + '?' + q) : base;
+      try {
+        var cur = frame.getAttribute('src') || '';
+        var curPath = cur.split('#')[0];
+        var same = (curPath === next) || curPath.endsWith('/' + next) || curPath.endsWith(next);
+        if (same) return true;
+        frame.src = next;
+      } catch (e) {
+        frame.src = next;
+      }
+      return true;
+    }
+  };
 
   function $(id) { return document.getElementById(id); }
   var stage = $('t3dStage'), floor = $('t3dFloor'), hud = $('t3dHud');

@@ -34,7 +34,7 @@
       <button data-view="chart">参数图表</button>
       <button data-view="ai" class="admin-only" hidden>AI 更新</button>
       <button data-view="feedback" class="admin-only" hidden>意见需求</button>
-      <button data-view="sop" class="admin-only" hidden title="SOP 条件书：公开版不提供原件与索引">SOP 条件书</button>
+      <button data-view="sop" class="admin-only" hidden title="SOP 工艺参数基准：公开版不提供原件与索引">SOP 工艺参数基准</button>
       <button data-view="edit" class="admin-only" hidden>在线编辑</button>
       <button data-view="admin" title="说明每种身份能做什么">权限说明</button>
       <button data-view="r1desk" id="r1Entry" type="button" title="工艺工作台：湿干转换 / 化学品结构卡 / 本地工艺记录">工艺工作台</button>
@@ -42,7 +42,7 @@
     <div class="topbar-actions">
       <!-- 管理员入口常显在界面上：装到桌面的图标不带任何地址参数，不能指望用户去手改 URL。
            点它只做一件事——把本次浏览切到云端登录，公开访客不受影响。 -->
-      <button class="admin-entry" id="adminEntry" type="button" title="管理员账号登录：登录后可用化学品、SOP 条件书、AI 更新与在线编辑">管理员登录</button>
+      <button class="admin-entry" id="adminEntry" type="button" title="管理员账号登录：登录后可用化学品、SOP 工艺参数基准、AI 更新与在线编辑">管理员登录</button>
       <div class="cloud-pill" id="cloudPill"><i></i><span>检查中…</span></div>
     </div>
     <div class="user-chip" id="userChip" hidden>
@@ -327,22 +327,22 @@
 
   <section class="view" id="view-sop">
     <div class="card sop-hero">
-      <h2>SOP 作业条件书</h2>
-      <p class="muted"><b>公开版不提供 SOP 原件与索引卡片。</b>本页为空态：不展示任何文件名、编号、品名、线体或指纹。下面的本机导入区是可选的：手上有条件书文件时，选中它会在浏览器里零依赖解析、生成卡片与预览，数据只留在这台电脑，不上传、不共享。</p>
+      <h2>SOP 作业工艺参数基准</h2>
+      <p class="muted"><b>公开版不提供 SOP 原件与索引卡片。</b>本页为空态：不展示任何文件名、编号、品名、线体或指纹。下面的本机导入区是可选的：手上有工艺参数基准文件时，选中它会在浏览器里零依赖解析、生成卡片与预览，数据只留在这台电脑，不上传、不共享。</p>
       <div id="sopStatus" class="sop-status"></div>
       <div class="sop-import" id="sopImportBox">
         <div class="sop-import-row">
           <input id="sopFiles" type="file" multiple accept=".xls,.xlsx" aria-label="选择 SOP 原件">
           <button id="sopImportBtn" class="primary" type="button">校验并导入选中原件</button>
         </div>
-        <p class="sop-import-tip">做新版或补充条件书时用：选中本机上的发行版原件（xls / xlsx，可一次多选，也可以直接拖进这个框）——<strong>卡片和原文件预览会在导入时自动生成</strong>，不用另外准备任何文件。导入后点卡片上的「编辑」即可修正品名 / 线体 / 版本等信息；点「删除」只从这台电脑移除，磁盘原件不受影响。<strong>导入的数据只存在本机浏览器，不会上传，也不会同步给其他人</strong>；换浏览器或清除站点数据就看不到了，重要原件请保留磁盘副本。老格式 .xls 无法在浏览器里还原版式，仍可检索和打开原件。导入前会逐份计算 SHA256 并登记指纹，本地文件仅被读取，不会被修改。</p>
+        <p class="sop-import-tip">做新版或补充工艺参数基准时用：选中本机上的发行版原件（xls / xlsx，可一次多选，也可以直接拖进这个框）——<strong>卡片和原文件预览会在导入时自动生成</strong>，不用另外准备任何文件。导入后点卡片上的「编辑」即可修正品名 / 线体 / 版本等信息；点「删除」只从这台电脑移除，磁盘原件不受影响。<strong>导入的数据只存在本机浏览器，不会上传，也不会同步给其他人</strong>；换浏览器或清除站点数据就看不到了，重要原件请保留磁盘副本。老格式 .xls 无法在浏览器里还原版式，仍可检索和打开原件。导入前会逐份计算 SHA256 并登记指纹，本地文件仅被读取，不会被修改。</p>
         <pre id="sopImportLog" class="sop-log">尚未导入。</pre>
       </div>
     </div>
 
     <div class="card sop-cloud" id="sopCloudBox">
       <h3>管理员私有存储 · 一次性导入</h3>
-      <p class="muted">上面那份是本机库，这份是云端。选中发行版原件后，浏览器会算 SHA256、生成原文件版式预览，然后把<strong>原件与预览一起上传到 <code>users/&lt;管理员UID&gt;/sop</code> 与 <code>users/&lt;管理员UID&gt;/preview</code></strong>，并把登记信息写进受限索引表 <code>restricted_sop_index</code>。这三处都在服务端私有域，公开发布包里一份都没有，访客拿不到、也列不出来。<strong>只有首次部署、换机，或私有存储被清空时才需要用一次</strong>；平时新版条件书走上面本机导入即可。</p>
+      <p class="muted">上面那份是本机库，这份是云端。选中发行版原件后，浏览器会算 SHA256、生成原文件版式预览，然后把<strong>原件与预览一起上传到 <code>users/&lt;管理员UID&gt;/sop</code> 与 <code>users/&lt;管理员UID&gt;/preview</code></strong>，并把登记信息写进受限索引表 <code>restricted_sop_index</code>。这三处都在服务端私有域，公开发布包里一份都没有，访客拿不到、也列不出来。<strong>只有首次部署、换机，或私有存储被清空时才需要用一次</strong>；平时新版工艺参数基准走上面本机导入即可。</p>
       <div class="sop-import-row">
         <input id="sopCloudFiles" type="file" multiple accept=".xls,.xlsx" aria-label="选择要上传到管理员私有存储的 SOP 原件">
         <button id="sopCloudBtn" class="primary" type="button">上传到管理员私有存储</button>
@@ -412,7 +412,7 @@
     <button class="primary install-direct" id="installDirect" type="button" hidden>直接安装</button>
     <button class="install-switch" id="installSwitch" type="button">我用的不是这个系统，看其他方式 ▾</button>
     <div class="install-all" id="installAll" hidden></div>
-    <p class="install-note">登录、云端资料、AI 更新、意见需求与在线编辑需要联网；断网会自动进入离线只读模式。化学品页与 SOP 条件书仅管理员账号可用，公开链接下不加载、不显示。</p>
+    <p class="install-note">登录、云端资料、AI 更新、意见需求与在线编辑需要联网；断网会自动进入离线只读模式。化学品页与 SOP 工艺参数基准仅管理员账号可用，公开链接下不加载、不显示。</p>
   </div>
 </div>
 
@@ -450,6 +450,7 @@
 <script defer src="assets/version.min.js"></script>
 <script defer src="assets/photos.min.js"></script>
 <script defer src="assets/app.min.js"></script>
+<script defer src="assets/calc-cockpit-link.js"></script>
 <script defer src="assets/bio/bio.js"></script>
 <!-- 原有 28 个脚本顺序不变；离线增强层放最后执行。 -->
 <script defer src="assets/offline-enhance.js"></script>
