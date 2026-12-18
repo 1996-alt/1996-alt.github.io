@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>25% LEL 允许浓度最高 20.27 g/m³，最低 10.57 g/m³</title>
+<title>单一溶剂的 25% LEL 折算浓度</title>
 <script>
 /*
 * Licensed to the Apache Software Foundation (ASF) under one
@@ -92,11 +92,9 @@ body { font-family: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto 
 <body>
 <div class="container">
   <div class="header">
-    <h1 class="title" contenteditable="true" title="双击标题可编辑">25% LEL 允许浓度最高 20.27 g/m³，最低 10.57 g/m³</h1>
+    <h1 class="title" contenteditable="true" title="双击标题可编辑">单一溶剂的 25% LEL 折算浓度</h1>
     <div class="edit-hint">双击标题可编辑</div>
-    <div class="subtitle">13 种涂布常用溶剂 · 25 ℃ · 按 HJ 1093 进气低于 25% LEL 折算 &middot; Smart Charts &middot; 2026-11-07 20:24</div>
-<div class="annotation" style="background:#fff8e8;border:1px solid #f0d899;color:#6b5214;margin:8px 24px;border-radius:10px;">口径说明（修订版标注，未改图中数值）：本图按 <b>25% LEL</b>（25 ℃ / 24.45 L/mol）比较允许浓度。同站「烘箱排风」计算器默认是现场表常用的 <b>13% LFL</b>（常按 22.4 L/mol 标况）。两套口径不要混用；正式设计以属地规范、当批 SDS 与现场检测为准。</div>
-
+    <div class="subtitle">13 种单一溶剂 · 25 ℃ · 1 atm · 24.45 L/mol</div>
   </div>
   <div class="controls">
     <button class="btn" onclick="saveAsImage()">保存图片</button>
@@ -107,16 +105,18 @@ body { font-family: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto 
   <div class="chart-wrapper">
     <div id="chart" class="chart"></div>
   </div>
-  <div class="annotation">同一台 RTO 排风量下换溶剂，安全余量会差近一倍：13 种常用溶剂按 25% LEL 折算后，正己烷只有 10.57 g/m³，丙二醇甲醚醋酸酯到 20.27 g/m³。甲苯 11.31、二甲苯 10.86 g/m³ 是最紧的一档，排风量要按这一档设计；甲醇的 LEL 体积分数 6.0% 看着宽松，折算后 19.66 g/m³，和乙酸乙酯 18.02 g/m³ 接近。口径：25 ℃、摩尔体积 24.45 L/mol，LEL 体积分数取自涂装作业安全规程资料性附录与 MSDS，NMP 取 1.3% 参考值；混合溶剂必须按 Le Chatelier 公式重算，不能直接套单一组分。</div>
+  <div class="annotation">本图按单一溶剂的 25% LEL 折算，仅用于比较。烘箱排风默认条件为 0 ℃、22.4 L/mol 和 13% LFL。请核对工况、当批 SDS 与适用规范，不能用本图确定排风设计或放行。</div>
   <div class="footer">由 Smart Charts 生成 &middot; ECharts 5.4.4</div>
 </div>
 <script>
+</script><script src="../assets/calculators.min.js?v=1218"></script><script>
+const dataRows = window.SOLVENTS.filter(s=>s.lel>0).map(s=>[s.n,Number((0.25*s.lel*s.mw/2.445).toFixed(2))]).sort((a,b)=>b[1]-a[1]);
 var chartDom = document.getElementById('chart');
 var chart = echarts.init(chartDom);
 
 var chartOption = {
   "title": {
-    "text": "25% LEL 允许浓度最高 20.27 g/m³，最低 10.57 g/m³",
+    "text": "单一溶剂的 25% LEL 折算浓度",
     "left": "center",
     "textStyle": {
       "fontSize": 16
@@ -156,21 +156,7 @@ var chartOption = {
   ],
   "xAxis": {
     "type": "category",
-    "data": [
-      "丙二醇甲醚醋酸酯",
-      "甲醇",
-      "乙酸乙酯",
-      "醋酸丁酯",
-      "乙醇",
-      "丙酮",
-      "丁酮",
-      "NMP",
-      "异丙醇",
-      "甲苯",
-      "环己酮",
-      "二甲苯",
-      "正己烷"
-    ],
+    "data": dataRows.map(row=>row[0]),
     "axisLabel": {
       "rotate": 30
     }
@@ -201,7 +187,7 @@ var chartOption = {
       "left": "6%",
       "top": 38,
       "style": {
-        "text": "25%",
+        "text": "g/m³",
         "fontSize": 12,
         "fill": "#666666"
       }
@@ -209,23 +195,9 @@ var chartOption = {
   ],
   "series": [
     {
-      "name": "25pctlel允许浓度_g_m3",
+      "name": "25% LEL 折算浓度 (g/m³)",
       "type": "bar",
-      "data": [
-        20.27,
-        19.66,
-        18.02,
-        16.63,
-        16.02,
-        13.66,
-        13.27,
-        13.18,
-        12.29,
-        11.31,
-        11.04,
-        10.86,
-        10.57
-      ],
+      "data": dataRows.map(row=>row[1]),
       "label": {
         "show": true,
         "position": "top"
@@ -316,7 +288,7 @@ chart.setOption(chartOption);
 window.addEventListener('resize', function() { chart.resize(); });
 new ResizeObserver(function() { chart.resize(); }).observe(chartDom);
 // 保存图片时使用的文件名，随标题内联编辑动态更新
-var currentDownloadName = "25% LEL 允许浓度最高 20.27 g_m³，最低 1";
+var currentDownloadName = "单一溶剂参考浓度";
 function saveAsImage() {
   // 先把已拖拽的 graphic 轴名位置持久化为绝对 x/y（清除 left/right/top/bottom 相对定位）。
   // 否则后面重置 dataZoom 触发的重渲染会按相对定位把轴名复位到初始位置。

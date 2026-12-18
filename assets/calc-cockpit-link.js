@@ -79,7 +79,10 @@
     var out = { ck_from: id };
     if (id === 'coat') {
       out.ck_solids = fieldNum('solid');
-      out.ck_dry = resultNum('干膜厚度（按 ρd）');
+      out.ck_wet_rho = fieldNum('rho');
+      out.ck_dry_rho = fieldNum('dryRho');
+      out.ck_dry = (document.querySelector('#calcForm [data-key="mode"]').value === 'toT' ? fieldNum('dry') :
+          fieldNum('wet') * out.ck_wet_rho * out.ck_solids / 100) / out.ck_dry_rho;
     } else if (id === 'pump') {
       out.ck_width = fieldNum('width');
       out.ck_solids = fieldNum('solid');
@@ -99,7 +102,10 @@
       out.ck_tens = resultNum('初始总张力 T₀');
     } else if (id === 'glueuse') {
       out.ck_dry = fieldNum('thick');
-      out.ck_width = fieldNum('width');
+      out.ck_solids = resultNum('胶液固含量 S');
+      out.ck_wet_rho = fieldNum('rhoWet');
+      out.ck_dry_rho = fieldNum('rhoDry');
+      if (fieldNum('width') > 0) out.ck_width = fieldNum('width');
     } else {
       return null;
     }
@@ -123,11 +129,11 @@
     }
     var iframe = $('t3dCockpit');
     if (!iframe) return false;
-    var base = 'twin/coating-line-cockpit.html';
-    var next = qs ? (base + '?' + String(qs).replace(/^\?/, '')) : base;
+    var base = 'twin/coating-line-cockpit.html?v=1218';
+    var next = qs ? (base + '#' + String(qs).replace(/^\?/, '')) : base;
     var cur = '';
     try { cur = iframe.getAttribute('src') || iframe.src || ''; } catch (e) {}
-    var curPath = String(cur).split('#')[0];
+    var curPath = String(cur);
     var same = (curPath === next) || curPath.endsWith('/' + next) || curPath.endsWith(next);
     if (same) return true;
     iframe.src = next;
@@ -157,12 +163,24 @@
   }
 
   function applyParamsToCockpit(params) {
+    if (Object.values(params).some(v => typeof v === 'number' && !Number.isFinite(v))) {
+      toast('无法完整读取结果，请先检查换算参数');
+      return;
+    }
     var qs = toQuery(params);
     if (!qs) return;
     switchToTwin();
     var tries = 0;
     function attempt() {
-      if (setCockpitQuery(qs)) return;
+      if (setCockpitQuery(qs)) {
+        const frame = $('t3dCockpit');
+        if (frame) {
+          frame.loading = 'eager';
+          frame.scrollIntoView({block:'start'});
+        }
+        history.replaceState(null, '', '?view=twin');
+        return;
+      }
       tries += 1;
       if (tries < 60) setTimeout(attempt, 50);
     }
@@ -245,7 +263,7 @@
     }
     // 深链：等 twin 页签与 iframe 就绪
     setTimeout(handleDeepLink, 0);
-    setTimeout(handleDeepLink, 300);
+
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

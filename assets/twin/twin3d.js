@@ -32,20 +32,20 @@
   host.appendChild(panel);
 
   function cockpitSrcWithParentCk() {
-    var base = 'twin/coating-line-cockpit.html';
+    var base = 'twin/coating-line-cockpit.html?v=1218';
     try {
       var sp = new URL(location.href).searchParams;
       var parts = [];
       sp.forEach(function (v, k) {
         if (k.indexOf('ck_') === 0) parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
       });
-      return parts.length ? (base + '?' + parts.join('&')) : base;
+      return parts.length ? (base + '#' + parts.join('&')) : base;
     } catch (e) { return base; }
   }
   var cockpit = document.createElement('div');
   cockpit.className = 'tw-panel t3d-cockpit-panel';
   cockpit.innerHTML = [
-    '<h3><span class="tw-dot"></span>完整工艺驾驶舱 · 单文件版融合 <span class="tw-pill">DECOUPLED KERNEL</span></h3>',
+    '<h3><span class="tw-dot"></span>工艺驾驶舱 <span class="tw-pill">演示模型</span></h3>',
     '<iframe id="t3dCockpit" src="' + cockpitSrcWithParentCk() + '" title="涂布产线数字孪生 · 完整工艺驾驶舱" loading="lazy" referrerpolicy="no-referrer"></iframe>'
   ].join('');
   host.appendChild(cockpit);
@@ -54,12 +54,12 @@
     setParams: function (qs) {
       var frame = document.getElementById('t3dCockpit');
       if (!frame) return false;
-      var base = 'twin/coating-line-cockpit.html';
+      var base = 'twin/coating-line-cockpit.html?v=1218';
       var q = qs ? String(qs).replace(/^\?/, '') : '';
-      var next = q ? (base + '?' + q) : base;
+      var next = q ? (base + '#' + q) : base;
       try {
         var cur = frame.getAttribute('src') || '';
-        var curPath = cur.split('#')[0];
+        var curPath = cur;
         var same = (curPath === next) || curPath.endsWith('/' + next) || curPath.endsWith(next);
         if (same) return true;
         frame.src = next;
@@ -184,7 +184,7 @@
   /* ---------- 与内嵌驾驶舱的工况联动（postMessage，仅本机 frame） ---------- */
   window.addEventListener('message', function (e) {
     var d = e.data;
-    if (!d || d.type !== 'ct-twin-state') return;
+    if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin || !d || d.type !== 'ct-twin-state') return;
     var f = $('t3dBridge');
     if (f) f.textContent = '驾驶舱回传：' + (d.line || '') + ' · ' + (d.metrics || '') +
       (d.status ? ' · ' + d.status : '');
@@ -192,7 +192,7 @@
   var frame = $('t3dCockpit');
   if (frame) {
     frame.addEventListener('load', function () {
-      try { frame.contentWindow.postMessage({ type: 'ct-twin-hello' }, '*'); } catch (e) { /* file:// 限制时忽略 */ }
+      try { frame.contentWindow.postMessage({ type: 'ct-twin-hello' }, location.origin); } catch (e) { /* file:// 限制时忽略 */ }
     });
   }
 

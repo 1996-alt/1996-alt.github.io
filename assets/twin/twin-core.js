@@ -150,7 +150,7 @@
       uphGainPct: g.uphGainPct, lobGainPctPoints: g.lobGainPctPoints, actions: actions,
       feasible: true,
       summary: '总工时维持 ' + sumCt + 's，将涂布/干燥可剥离辅助作业重分配；瓶颈由 ' + before.maxEffectiveCycleTime.toFixed(1) + 's 降至 ' + after.maxEffectiveCycleTime.toFixed(1) + 's，平衡率升至 ' + after.lineBalanceRatePct.toFixed(1) + '%。干燥停留时间受设备刚性约束，压缩幅度受限。',
-      note: '工程估算：工时重分配需现场动作分解与 SOP 复核，不直接作为现场调参指令。'
+      note: '工程估算：工时重分配需现场动作分解与现场复核，不直接作为现场调参指令。'
     };
   };
 

@@ -1,25 +1,17 @@
-/* R1 离线增强核心（零依赖、零网络）。
-   放在 assets/r1/ 子目录：minify.js 只扫描 assets 顶层，故不改变压缩产物计数 23。
-   不向 window.CALCS 注册新工具，保留现有计算工具注册表原样。
-   浏览器：window.R1；Node：module.exports。数据来源仅限随包 OFFLINE_DATA。 */
+/* 工艺换算与浏览器记录 */
 (function (root, factory) {
   var api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) {
     root.R1 = api;
-    if (root.OFFLINE_DATA) api.attachData(root.OFFLINE_DATA);
   }
 })(typeof window !== 'undefined' ? window : this, function () {
   'use strict';
 
   var api = {};
   var MISSING = '未提供';
-  var data = null;
   api.MISSING = MISSING;
-  api.attachData = function (d) { data = d || data; return data; };
-  api.getData = function () { return data; };
-
-  function num(x) { return typeof x === 'number' ? x : Number(x); }
+  function num(x) { return typeof x === 'number' ? x : typeof x === 'string' && x.trim() ? Number(x) : NaN; }
   function finite(x) { return isFinite(num(x)); }
   function present(v) {
     return !(v === undefined || v === null || v === '' || (typeof v === 'number' && !isFinite(v)));
@@ -41,7 +33,8 @@
     var dry = wet * ms;
     var wetFilmUm = wet / rhoL;
     var dryFilmUm = dry / rhoD;
-    var volSolid = (ms / rhoD) / ((ms / rhoD) + ((1 - ms) / rhoL));
+    var volSolid = dryFilmUm / wetFilmUm;
+    if (![dry, wetFilmUm, dryFilmUm, volSolid].every(x => x > 0 && Number.isFinite(x))) throw new Error('输入超出有效范围');
     return {
       status: '估算',
       wetGsm: wet,
@@ -54,7 +47,7 @@
         '干涂量 = 湿涂量 × 质量固含 = ' + wet + ' × ' + ms + ' = ' + dry.toFixed(4) + ' g/m²',
         '湿膜厚度(µm) ≈ 湿涂量(g/m²) ÷ 湿涂料密度(g/cm³) = ' + wetFilmUm.toFixed(2),
         '干膜厚度(µm) ≈ 干涂量 ÷ 干膜密度 = ' + dryFilmUm.toFixed(2),
-        '体积固含 = (C质量/ρ干) ÷ [(C质量/ρ干)+((1−C质量)/ρ湿)] = ' + volSolid.toFixed(4)
+        '等效体积固含 = 质量固含 × 湿涂料密度 ÷ 干膜表观密度 = ' + volSolid.toFixed(4)
       ],
       note: '工程估算；质量固含与体积固含口径不同，禁止互相代替。放行按实测干膜与当批 CoA/SDS 复核。'
     };
@@ -80,33 +73,37 @@
   };
 
   /* ---------- D2 · 混合溶剂 LEL（A7，Le Chatelier 近似）----------
-     组分：{name, mass, density, lel, flammable}
+     组分：{name, mass, density, mw, lel, flammable}
      水（flammable=false）可参与混合密度，但不进入可燃分母。 */
   api.mixLEL = function (input) {
     input = input || {};
     var list = input.components || [];
     if (!Array.isArray(list) || list.length < 2) throw new Error('至少需要 2 个组分');
-    var totalMass = 0, totalVol = 0, flamVol = 0, inv = 0, flamNames = [];
+    var totalMass = 0, totalVol = 0, flamMol = 0, inv = 0, flamNames = [];
     list.forEach(function (c, i) {
       var m = num(c.mass), rho = num(c.density), lel = num(c.lel);
       if (!finite(m) || m < 0) throw new Error('第 ' + (i + 1) + ' 组分质量无效');
+      if (m === 0) return;
       if (!finite(rho) || rho <= 0) throw new Error('第 ' + (i + 1) + ' 组分密度无效');
       var v = m / rho;
       totalMass += m;
       totalVol += v;
       if (c.flammable !== false) {
-        if (!finite(lel) || lel <= 0) throw new Error('第 ' + (i + 1) + ' 可燃组分 LEL 无效');
-        flamVol += v;
+        var mw = num(c.mw);
+        if (!finite(mw) || mw <= 0) throw new Error('第 ' + (i + 1) + ' 可燃组分摩尔质量无效');
+        if (!finite(lel) || lel <= 0 || lel > 100) throw new Error('第 ' + (i + 1) + ' 可燃组分 LEL 无效');
+        flamMol += m / mw;
         flamNames.push(c.name || ('组分' + (i + 1)));
       }
     });
-    if (!(flamVol > 0)) throw new Error('没有可燃组分，无法计算 LEL');
+    if (!(flamMol > 0)) throw new Error('没有可燃组分，无法计算 LEL');
     list.forEach(function (c) {
-      if (c.flammable !== false) {
-        inv += ((num(c.mass) / num(c.density)) / flamVol) / num(c.lel);
+      if (c.flammable !== false && num(c.mass) > 0) {
+        inv += ((num(c.mass) / num(c.mw)) / flamMol) / num(c.lel);
       }
     });
     var lelMix = 1 / inv;
+    if (![totalMass/totalVol,lelMix].every(x => Number.isFinite(x) && x > 0)) throw new Error('输入超出有效范围');
     return {
       status: '估算',
       components: list.length,
@@ -118,10 +115,10 @@
       excludedFromDenominator: list.filter(function (c) { return c.flammable === false; }).map(function (c) { return c.name; }),
       formula: [
         '混合密度 ρ = Σm ÷ Σ(m/ρ) = ' + (totalMass / totalVol).toFixed(4) + ' g/cm³',
-        'Le Chatelier：1/LEL混 = Σ(y_i/LEL_i)，y_i 为可燃组分体积分数（水已剔除）',
+        'Le Chatelier：1/LEL混 = Σ(y_i/LEL_i)，y_i 为全部挥发时可燃蒸气摩尔分数，按质量份 ÷ 摩尔质量归一化',
         '25% LEL = 0.25 × LEL混 = ' + (lelMix * 0.25).toFixed(4) + ' vol%'
       ],
-      note: '仅作核算记录；以当批 SDS 的 LEL、现场实测与防爆设计复核，不代替安全设计。'
+      note: '假设全部挥发，按可燃蒸气摩尔分数估算，忽略水蒸气的稀释作用。25% 为对照比例。请按当批 SDS、实测气相组成与防爆设计复核。'
     };
   };
 
@@ -165,59 +162,8 @@
   };
 
   /* ---------- D3 · 结构化化学品字段与导入校验（A9/A10）---------- */
-  var SOLVENT_MAP = [
-    ['cas', 'cas'], ['density', 'rho'], ['bp', 'bp'], ['flashPoint', 'fp'], ['lel', 'lel']
-  ];
-  function normalizeSolvent(s) {
-    var card = {
-      name: orMissing(s.n),
-      family: orMissing(s.fam),
-      cas: orMissing(s.cas),
-      density: orMissing(s.rho),
-      boilingPoint: orMissing(s.bp),
-      flashPoint: orMissing(s.fp),
-      lel: orMissing(s.lel),
-      evaporation: orMissing(s.ev),
-      use: orMissing(s.use)
-    };
-    card.meta = {
-      source: '随包 OFFLINE_DATA（公开物性手册典型值）',
-      sdsVersion: MISSING,
-      sdsDate: MISSING,
-      dataStatus: '估算/公开口径，待当批 SDS 复核',
-      missingShownAs: MISSING
-    };
-    SOLVENT_MAP.forEach(function (pair) {
-      if (card[pair[0]] === 0) card[pair[0]] = MISSING;
-    });
-    return card;
-  }
-  function normalizeArticle(a) {
-    return {
-      section: orMissing(a.sec),
-      title: orMissing(a.t),
-      keywords: Array.isArray(a.k) ? a.k.slice() : [MISSING],
-      summary: orMissing(a.s),
-      source: '随包 OFFLINE_DATA（化学品正文）',
-      sdsVersion: MISSING,
-      sdsDate: MISSING,
-      dataStatus: '随包正文，未附 SDS 版本；以当批 SDS/CoA 为准'
-    };
-  }
-  api.buildChemCards = function (payload) {
-    var d = payload || data || {};
-    if (!d || !d.chem) throw new Error('未提供 OFFLINE_DATA.chem');
-    var solvents = d.chem.solvents || [];
-    var articles = d.chem.articles || [];
-    return {
-      status: '估算',
-      counts: { solvents: solvents.length, sections: (d.chem.sections || []).length, articles: articles.length },
-      solvents: solvents.map(normalizeSolvent),
-      articles: articles.map(normalizeArticle)
-    };
-  };
   api.findDuplicateCAS = function (rows) {
-    var seen = {}, dups = [];
+    var seen = Object.create(null), dups = [];
     (rows || []).forEach(function (r) {
       var cas = r && r.cas ? String(r.cas).trim() : '';
       if (!cas || cas === MISSING) return;
@@ -229,10 +175,18 @@
   api.importChem = function (payload) {
     var rows = Array.isArray(payload) ? payload : (payload && payload.solvents);
     if (!Array.isArray(rows)) return { ok: false, error: '导入结构无效：缺少 solvents 数组' };
+    if (!rows.length) return { ok:false, error:'没有待校验的数据' };
     var dups = api.findDuplicateCAS(rows);
     if (dups.length) return { ok: false, error: '重复 CAS 导入被拒绝：' + dups.join(', ') };
     var missing = rows.filter(function (r) { return !r || !present(r.cas) || !present(r.n); });
     if (missing.length) return { ok: false, error: '必填字段缺失：' + missing.length + ' 行（n/cas）' };
+    for (const row of rows) {
+      const cas=String(row.cas).trim();
+      const digits=cas.replaceAll('-','').split('').reverse().map(Number);
+      if (!/^\d{2,7}-\d{2}-\d$/.test(cas) || digits.slice(1).reduce((s,d,i)=>s+d*(i+1),0)%10 !== digits[0]) {
+        return {ok:false,error:'CAS 格式或校验位有误，请核对 ' + cas};
+      }
+    }
     return { ok: true, accepted: rows.length };
   };
 
@@ -254,11 +208,13 @@
       throw new Error('需要实现 getItem/setItem 的存储适配器');
     }
     function readAll() {
-      var raw;
-      try { raw = adapter.getItem(RECORD_KEY); } catch (e) { raw = null; }
-      if (!raw) return [];
-      try { var arr = JSON.parse(raw); return Array.isArray(arr) ? arr : []; }
-      catch (e) { return []; }
+      const raw = adapter.getItem(RECORD_KEY);
+      if (raw === null || raw === undefined) return [];
+      try {
+        const rows = JSON.parse(raw);
+        if (!Array.isArray(rows) || rows.some(r=>!r || typeof r !== 'object')) throw new Error();
+        return rows;
+      } catch (_) { throw new Error('本机记录无法解析，已停止写入。请在设置中备份后再处理。'); }
     }
     function writeAll(arr) {
       adapter.setItem(RECORD_KEY, JSON.stringify(arr));

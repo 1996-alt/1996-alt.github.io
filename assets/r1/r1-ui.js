@@ -31,26 +31,26 @@
   var host = document.getElementById('view-r1desk') || document.getElementById('r1Workbench');
   if (!host) return;
   var style = document.createElement('style');
-  style.textContent = STYLE;
+  style.textContent = STYLE.replaceAll('#r1Workbench', '#' + host.id);
   document.head.appendChild(style);
 
   host.innerHTML = [
-    '<h2>工艺工作台 · R1 离线增强</h2>',
+    '<h2>工艺换算与记录</h2>',
     '<p class="r1-sub">数据全部在本机计算与保存；计算结果为估算，安全与放行以当批 SDS / CoA / 现场实测为准。</p>',
     '<div class="r1-tabs">',
     '<button class="r1-tab on" data-r1p="p-wd">湿干转换</button>',
     '<button class="r1-tab" data-r1p="p-res">停留时间</button>',
     '<button class="r1-tab" data-r1p="p-mix">混合溶剂 LEL</button>',
     '<button class="r1-tab" data-r1p="p-rheo">流变拟合</button>',
-    '<button class="r1-tab" data-r1p="p-chem">化学品卡片</button>',
+    '<button class="r1-tab" data-r1p="p-chem">溶剂检索与校验</button>',
     '<button class="r1-tab" data-r1p="p-rec">工艺记录</button>',
     '</div>',
     '<div class="r1-pane on" id="p-wd">',
     '<div class="r1-grid">',
-    '<label>湿涂量 g/m²<input id="wdWet" type="number" value="100"></label>',
+    '<label>湿涂量 g/m²<input id="wdWet" type="number" value="54"></label>',
     '<label>质量固含 0~1<input id="wdSolid" type="number" step="0.01" value="0.4"></label>',
-    '<label>湿涂料密度 g/cm³<input id="wdRhoL" type="number" step="0.01" value="1.1"></label>',
-    '<label>干膜密度 g/cm³<input id="wdRhoD" type="number" step="0.01" value="1.2"></label>',
+    '<label>湿涂料密度 g/cm³<input id="wdRhoL" type="number" step="0.01" value="1.08"></label>',
+    '<label>干膜密度 g/cm³<input id="wdRhoD" type="number" step="0.01" value="1.35"></label>',
     '</div><button class="r1-run" id="wdRun">计算干涂量与膜厚</button><div class="r1-out" id="wdOut"></div></div>',
 
     '<div class="r1-pane" id="p-res">',
@@ -64,17 +64,21 @@
     '<div class="r1-grid">',
     '<label>组分1 名称<input id="m1n" value="乙酸乙酯"></label>',
     '<label>质量份<input id="m1m" type="number" value="50"></label>',
-    '<label>密度<input id="m1r" type="number" step="0.001" value="0.9"></label>',
+    '<label>密度 g/cm³<input id="m1r" type="number" step="0.001" value="0.9"></label>',
+    '<label>摩尔质量 g/mol<input id="m1mw" type="number" step="any" value="88.11"></label>',
     '<label>LEL vol%<input id="m1l" type="number" step="0.1" value="2"></label>',
     '<label>组分2 名称<input id="m2n" value="甲苯"></label>',
     '<label>质量份<input id="m2m" type="number" value="30"></label>',
-    '<label>密度<input id="m2r" type="number" step="0.001" value="0.867"></label>',
-    '<label>LEL vol%<input id="m2l" type="number" step="0.1" value="1.2"></label>',
+    '<label>密度 g/cm³<input id="m2r" type="number" step="0.001" value="0.867"></label>',
+    '<label>摩尔质量 g/mol<input id="m2mw" type="number" step="any" value="92.14"></label>',
+    '<label>LEL vol%<input id="m2l" type="number" step="0.1" value="1.1"></label>',
     '<label>组分3 名称<input id="m3n" value="水"></label>',
     '<label>质量份<input id="m3m" type="number" value="20"></label>',
-    '<label>密度<input id="m3r" type="number" step="0.001" value="1"></label>',
+    '<label>密度 g/cm³<input id="m3r" type="number" step="0.001" value="1"></label>',
     '<label>可燃？<select id="m3f"><option value="no">否（水）</option><option value="yes">是</option></select></label>',
-    '</div><button class="r1-run" id="mixRun">计算混合 LEL</button><div class="r1-out" id="mixOut"></div></div>',
+    '<label hidden id="m3Molar">摩尔质量 g/mol<input id="m3mw" type="number" step="any" disabled></label>',
+    '<label hidden id="m3Limit">LEL vol%<input id="m3l" type="number" step="any" disabled></label>',
+    '</div><p class="r1-sub">质量份按全部挥发折算可燃蒸气摩尔分数。组分名称仅作标签，更换物质时请同时更新物性。<a rel="noreferrer" target="_blank" href="https://www.energy.gov/documents/doe-hdbk-1224-2024pdf#page=126">查阅计算依据</a></p><button class="r1-run" id="mixRun">计算混合 LEL</button><div class="r1-out" id="mixOut"></div></div>',
 
     '<div class="r1-pane" id="p-rheo">',
     '<div class="r1-grid">',
@@ -86,11 +90,11 @@
 
     '<div class="r1-pane" id="p-chem">',
     '<div class="r1-grid">',
-    '<label>检索词<input id="chemQ" placeholder="CAS / 名称 / 用途"></label>',
-    '</div><button class="r1-run" id="chemBuild">生成结构化卡片</button>',
+    '<label>检索词<input id="r1ChemQ" placeholder="CAS / 名称 / 用途"></label>',
+    '</div><button class="r1-run" id="chemBuild">查询溶剂</button>',
     '<div class="r1-out" id="chemOut"></div>',
     '<div id="chemTable"></div>',
-    '<p class="r1-sub">重复 CAS 导入校验：粘贴 {"solvents":[{"n":"A","cas":"x"}, ...]}</p>',
+    '<p class="r1-sub">检查 CAS 格式、校验位与重复项，仅校验，不写入材料库。示例 {"solvents":[{"n":"水","cas":"7732-18-5"}]}</p>',
     '<textarea id="chemImport"></textarea>',
     '<button class="r1-run" id="chemImportRun">校验导入</button><div class="r1-out" id="chemImportOut"></div></div>',
 
@@ -99,7 +103,7 @@
     '<label>产品<input id="rcProd" value="示例产品A"></label>',
     '<label>基材<input id="rcSub" value="PET"></label>',
     '<label>胶系<input id="rcGlue" value="丙烯酸酯"></label>',
-    '<label>配方编号<input id="rcForm" value="F4-1"></label>',
+    '<label>配方编号<input id="rcForm" value="DEMO-A"></label>',
     '<label>批号<input id="rcBatch"></label>',
     '<label>操作者<input id="rcOp"></label>',
     '</div>',
@@ -119,10 +123,10 @@
     e.textContent = text;
     e.className = 'r1-out' + (bad ? ' err' : '');
   }
-  function num(id) { return Number($(id).value); }
+  function num(id) { return $(id).value.trim() ? Number($(id).value) : NaN; }
   function json(id, fallback) {
     try { return JSON.parse($(id).value); }
-    catch (e) { throw new Error($(id === 'rcInputs' || id === 'rcResults' ? id : id) + ' 不是合法 JSON'); }
+    catch (e) { throw new Error('内容不是有效的 JSON，请核对括号与引号。'); }
   }
 
   var tabs = host.querySelectorAll('.r1-tab');
@@ -139,7 +143,7 @@
   $('wdRun').addEventListener('click', function () {
     try {
       var r = R1.wetDry({ wetGsm: num('wdWet'), massSolid: num('wdSolid'), liquidDensity: num('wdRhoL'), dryDensity: num('wdRhoD') });
-      out('wdOut', '干涂量 = ' + r.dryGsm.toFixed(3) + ' g/m²\n湿膜厚度 = ' + r.wetFilmUm.toFixed(2) + ' µm\n干膜厚度 = ' + r.dryFilmUm.toFixed(2) + ' µm\n体积固含 = ' + r.volumeSolid.toFixed(4) + '\n' + r.note);
+      out('wdOut', '干涂量 = ' + r.dryGsm.toFixed(3) + ' g/m²\n湿膜厚度 = ' + r.wetFilmUm.toFixed(2) + ' µm\n干膜厚度 = ' + r.dryFilmUm.toFixed(2) + ' µm\n等效体积固含 = ' + (100*r.volumeSolid).toFixed(2) + ' %\n' + r.note);
     } catch (e) { out('wdOut', '错误：' + e.message, true); }
   });
   $('resRun').addEventListener('click', function () {
@@ -148,14 +152,33 @@
       out('resOut', r.formula + '\n' + r.note);
     } catch (e) { out('resOut', '错误：' + e.message, true); }
   });
+  function thirdFields() {
+    var inert = $('m3f').value === 'no';
+    $('m3Molar').hidden = $('m3Limit').hidden = $('m3mw').disabled = $('m3l').disabled = inert;
+    $('m3n').readOnly = inert;
+    if (inert) { $('m3n').value = '水'; $('m3r').value = '1'; }
+    else if ($('m3n').value === '水') { $('m3n').value = $('m3r').value = $('m3mw').value = $('m3l').value = ''; }
+  }
+  $('m3f').addEventListener('change',thirdFields);
+  thirdFields();
+  host.addEventListener('input', function(e) {
+    const pane = e.target.closest('.r1-pane');
+    if (!pane || pane.id === 'p-rec') return;
+    const result = pane.querySelector('.r1-out');
+    if (result) result.textContent = '';
+    if (/^m[12]n$/.test(e.target.id)) {
+      const k=e.target.id.slice(0,2);
+      ['r','mw','l'].forEach(suffix => $(k+suffix).value = '');
+    }
+  });
   $('mixRun').addEventListener('click', function () {
     try {
       var comps = [
-        { name: $('m1n').value, mass: num('m1m'), density: num('m1r'), lel: num('m1l'), flammable: true },
-        { name: $('m2n').value, mass: num('m2m'), density: num('m2r'), lel: num('m2l'), flammable: true },
-        { name: $('m3n').value, mass: num('m3m'), density: num('m3r'), lel: 0, flammable: $('m3f').value === 'no' ? false : true }
+        { name: $('m1n').value, mass: num('m1m'), density: num('m1r'), mw: num('m1mw'), lel: num('m1l'), flammable: true },
+        { name: $('m2n').value, mass: num('m2m'), density: num('m2r'), mw: num('m2mw'), lel: num('m2l'), flammable: true },
+        { name: $('m3n').value, mass: num('m3m'), density: num('m3r'), mw: num('m3mw'), lel: 0, flammable: $('m3f').value === 'no' ? false : true }
       ];
-      if (comps[2].flammable) comps[2].lel = num('m1l');
+      if (comps[2].flammable) comps[2].lel = num('m3l');
       var r = R1.mixLEL({ components: comps });
       out('mixOut', '混合密度 = ' + r.mixedDensity.toFixed(4) + ' g/cm³\n混合 LEL = ' + r.lelMixVolPct.toFixed(4) + ' vol%\n25% LEL = ' + r.lel25VolPct.toFixed(4) + ' vol%\n可燃组分 = ' + r.flammableNames.join(' + ') + '\n剔除可燃分母 = ' + (r.excludedFromDenominator.join(',') || '无') + '\n' + r.note);
     } catch (e) { out('mixOut', '错误：' + e.message, true); }
@@ -169,21 +192,17 @@
     } catch (e) { out('rhOut', '错误：' + e.message, true); }
   });
 
-  var cardsCache = null;
   $('chemBuild').addEventListener('click', function () {
-    try {
-      if (!cardsCache) cardsCache = R1.buildChemCards();
-      var q = ($('chemQ').value || '').trim();
-      var rows = cardsCache.solvents.filter(function (c) {
-        return !q || [c.name, c.cas, c.family, c.use].join(' ').toLowerCase().indexOf(q.toLowerCase()) >= 0;
-      });
-      out('chemOut', '溶剂 ' + cardsCache.counts.solvents + ' 条 · 分区 ' + cardsCache.counts.sections + ' · 化学品正文 ' + cardsCache.counts.articles + ' 条；当前显示 ' + rows.length + ' 条。\n缺失字段一律显示「' + R1.MISSING + '」，不以 0 代替。');
-      var head = '<tr><th>名称</th><th>CAS</th><th>密度</th><th>沸点</th><th>闪点</th><th>LEL</th><th>SDS 版本/日期</th></tr>';
-      var body = rows.map(function (c) {
-        return '<tr><td>' + c.name + '</td><td>' + c.cas + '</td><td>' + c.density + '</td><td>' + c.boilingPoint + '</td><td>' + c.flashPoint + '</td><td>' + c.lel + '</td><td>' + c.meta.sdsVersion + ' / ' + c.meta.sdsDate + '</td></tr>';
-      }).join('');
-      $('chemTable').innerHTML = '<table>' + head + body + '</table>';
-    } catch (e) { out('chemOut', '错误：' + e.message, true); }
+    var rows = window.MaterialLibrary.find($('r1ChemQ').value).filter(c => c.kind === '溶剂');
+    out('chemOut', '匹配 ' + rows.length + ' 种溶剂。详细来源与适用限制见「溶剂与材料」。');
+    var table = document.createElement('table');
+    function row(items) {
+      var tr = table.insertRow();
+      items.forEach(value => { tr.insertCell().textContent = value || '—'; });
+    }
+    row(['名称', 'CAS', '物性与条件']);
+    rows.forEach(c => row([c.name, c.cas, c.properties]));
+    $('chemTable').replaceChildren(table);
   });
   $('chemImportRun').addEventListener('click', function () {
     try {
@@ -194,18 +213,27 @@
 
   function lsAdapter() {
     return {
-      getItem: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+      getItem: function (k) { return localStorage.getItem(k); },
       setItem: function (k, v) { localStorage.setItem(k, v); }
     };
   }
   var store = R1.createStore(lsAdapter());
   function renderRecords() {
-    var all = store.loadAll();
-    $('rcList').innerHTML = '<p class="r1-sub">本机已保存 ' + all.length + ' 条工艺记录：</p>' +
-      (all.length ? '<table><tr><th>时间</th><th>产品</th><th>配方</th><th>批号</th><th>操作者</th></tr>' +
-        all.map(function (r) {
-          return '<tr><td>' + r.time + '</td><td>' + r.product + '</td><td>' + r.formula + '</td><td>' + r.batch + '</td><td>' + r.operator + '</td></tr>';
-        }).join('') + '</table>' : '');
+    const parent=$('rcList');
+    let all;
+    try { all=store.loadAll(); }
+    catch (e) { parent.textContent=e.message; return 0; }
+    parent.textContent='本机已保存 ' + all.length + ' 条工艺记录';
+    if(all.length) {
+      const table = document.createElement('table');
+      const addRow = cells => {
+        const tr=table.insertRow();
+        for(const value of cells) tr.insertCell().textContent=String(value ?? '');
+      };
+      addRow(['时间','产品','配方','批号','操作者']);
+      for (const r of all) addRow([r.time,r.product,r.formula,r.batch,r.operator]);
+      parent.appendChild(table);
+    }
     return all.length;
   }
   renderRecords();
@@ -225,7 +253,8 @@
     out('rcOut', '重新载入完成，恢复 ' + renderRecords() + ' 条记录');
   });
   $('rcExport').addEventListener('click', function () {
-    var text = store.exportJSON();
+    let text;
+    try { text = store.exportJSON(); } catch (e) { out('rcOut',e.message,true); return; }
     $('rcImport').value = text;
     out('rcOut', '已导出到下方文本框（' + text.length + ' 字符），可复制保存为本地 JSON 文件');
   });

@@ -77,7 +77,7 @@
     '<div class="tw-head"><div>',
     '<div class="tw-eyebrow">Coating Line · Digital Twin</div>',
     '<h2>涂布产线数字孪生 · 节拍与瓶颈分析</h2>',
-    '<div class="tw-sub">放卷 → 涂布 → 干燥 → 收卷 → 分切。指标层与三方案借鉴电芯产线数字孪生系统，改为涂布工序口径；全部在本机计算，零网络。结果为工程估算，现场调参须经动作分解、SOP 与安全复核。</div>',
+    '<div class="tw-sub">放卷 → 涂布 → 干燥 → 收卷 → 分切。指标层与三方案借鉴电芯产线数字孪生系统，改为涂布工序口径；全部在本机计算，零网络。结果为工程估算，现场调参须经动作分解、安全复核。</div>',
     '</div><div class="tw-badge">LOCAL · OFFLINE · v' + Twin.VERSION + '</div></div>',
 
     '<div class="tw-kpis" id="twKpis"></div>',

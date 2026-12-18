@@ -1,6 +1,6 @@
 /* 狭缝涂布仿生链 UI（原生 DOM，零依赖、零网络）。
    自包含 #view-slot；不注册 window.CALCS，不改 app.js 逻辑。
-   真实产线为双辊，狭缝模型仅作公开资料参考，二者在界面上严格分栏。 */
+   仅使用自拟算例。 */
 (function () {
   'use strict';
   if (typeof document === 'undefined') return;
@@ -9,7 +9,7 @@
   var host = document.getElementById('view-slot');
   if (!host) return;
 
-  var KEY = 'coating.slot.v1';
+  var KEY = 'coating.slot.public.v2';
   var saved = load();
   var states = cleanStates(saved && saved.states);
   var calc = mergeDefaults(saved && saved.calc);
@@ -34,6 +34,7 @@
     } catch (e) { return null; }
   }
   function save() {
+    if (![...Object.values(calc), ...Object.values(line)].every(Number.isFinite)) return;
     try { localStorage.setItem(KEY, JSON.stringify({ states: states, calc: calc, line: line, selected: selected })); }
     catch (e) { /* 隐私模式或配额满：不影响本机计算 */ }
   }
@@ -95,43 +96,41 @@
   /* ---------- 静态结构：所有用户输入都通过 textContent / value 写入，不拼进 innerHTML ---------- */
   host.innerHTML = [
     '<div class="sl-head"><div>',
-    '<div class="sl-eyebrow">Slot Coating · Digital Twin · Bionic Chain</div>',
-    '<h2>狭缝涂布 · 从配胶到分切的仿生数字孪生</h2>',
-    '<p class="sl-sub">狭缝涂布为主模型：参数进去就能跑通瓶颈、产能、UV 能量、卷径与报警。把整条线看成一个生命体：配胶是消化、供胶是循环、涂布是成皮、干燥是呼吸、UV 是光合、收卷是肌肉、分切是骨骼、检验是免疫。借鉴电芯产线数字孪生的指标层与瓶颈逻辑，全部在本机计算。</p>',
-    '</div><div class="sl-badge">SLOT · LOCAL · OFFLINE · v' + esc(Slot.VERSION) + '</div></div>',
+    '<h2>狭缝涂布</h2>',
+    '<p class="sl-sub">由幅宽、线速、湿厚和泵参数估算流量、膜厚与工序能力。</p>',
+    '</div><div class="sl-badge">本机仿真</div></div>',
+    '<div class="sl-warning">' + esc(Slot.LINE_NOTE) + '</div>',
 
-    '<div class="sl-warning"><b>口径先行：</b>本模块已切换为狭缝涂布主模型。' + esc(Slot.LINE_NOTE) + ' 下方「仿生链器官参数」保留 400SG 真线工艺参数基准 / CP / PFMEA / 配胶工艺参数基准 / UV 指导书作为对照，双辊数据不可直接套到狭缝模头。</div>',
 
-    '<div class="sl-kpis" id="slKpis"></div>',
-
-    '<div class="sl-panel sl-twin-panel"><h3><span class="sl-dot"></span>狭缝产线数字孪生 · 参数跑通 <span class="sl-tag" id="slLineState"></span></h3>',
+    '<div class="sl-panel sl-twin-panel"><h3><span class="sl-dot"></span>工序能力与供液 <span class="sl-tag" id="slLineState"></span></h3>',
     '<div class="sl-kpis" id="slLineKpis"></div>',
     '<div class="sl-line-grid">',
     '<div class="sl-line-inputs"><h4>关键参数输入窗口</h4><div class="sl-fields" id="slLineFields"></div>',
     '<div class="sl-toolbar"><button class="sl-btn" id="slLineRun" type="button">重新运行产线仿真</button><button class="sl-btn ghost" id="slLineReset" type="button">恢复默认产线参数</button></div>',
-    '<div class="sl-note">改动任意输入即自动重算。垫片是工程候选值，使用前必须按现场 SOP 确认；卷径上限、烘箱长度与设备能力上限为可改工程输入。</div></div>',
+    '<div class="sl-note">改动任意输入即自动重算。垫片是工程候选值，使用前必须核实设备条件；卷径上限、烘箱长度与设备能力上限为可改工程输入。</div></div>',
     '<div class="sl-line-out"><h4>仿真结论</h4><pre class="sl-out" id="slLineOut"></pre><div class="sl-metrics" id="slLineMetrics"></div></div>',
     '</div>',
     '<div class="sl-line-cols">',
     '<div><h4>工序能力 · 瓶颈定位</h4><div id="slStations"></div></div>',
     '<div><h4>报警清单 · 限制与处置</h4><div id="slAlarms"></div></div>',
     '</div>',
-    '<h4 class="sl-subhead">所有发送参数与报警限制</h4>',
+    '<h4 class="sl-subhead">仿真输入与参考范围</h4>',
     '<div class="sl-param-wrap"><table><thead><tr><th>参数</th><th>当前值</th><th>单位</th><th>来源 / 限制</th><th>状态</th></tr></thead><tbody id="slSentBody"></tbody></table></div>',
     '<div class="sl-note" id="slLineNote"></div>',
     '</div>',
 
-    '<div class="sl-panel"><h3><span class="sl-dot"></span>仿生链 · 八器官反射弧 <span class="sl-tag" id="slChainTag">点节点查看参数</span></h3>',
-    '<div class="sl-chain" id="slChain" aria-label="从配胶到检验的八个仿生器官"></div>',
-    '<div class="sl-chain-hint">节点颜色即器官颜色；状态由参数是否落在规格内计算，绿色健康 / 橙色预警 / 红色异常。</div>',
+    '<div class="sl-panel"><h3><span class="sl-dot"></span>八道工序的偏差示例 <span class="sl-tag" id="slChainTag">点节点查看参数</span></h3>',
+    '<div class="sl-kpis" id="slKpis"></div>',
+    '<div class="sl-chain" id="slChain" aria-label="从配胶到检验的八道工序"></div>',
+    '<div class="sl-chain-hint">按演示范围标记各工序偏差，绿色表示范围内，橙色表示预警，红色表示越界。</div>',
     '</div>',
 
-    '<div class="sl-panel"><h3><span class="sl-dot"></span>器官反射弧 · <span id="slReflectTitle"></span> <span class="sl-tag" id="slReflectState"></span></h3>',
+    '<div class="sl-panel"><h3><span class="sl-dot"></span>工序偏差 · <span id="slReflectTitle"></span> <span class="sl-tag" id="slReflectState"></span></h3>',
     '<div class="sl-reflect-grid">',
-    '<div class="sl-reflect-side"><h4>器官隐喻</h4><p id="slReflectDesc"></p>',
+    '<div class="sl-reflect-side"><h4>偏差说明</h4><p id="slReflectDesc"></p>',
     '<h4>感知输入</h4><div class="sl-inputs" id="slInputs"></div>',
     '<h4>反馈回路</h4><div class="sl-feedback" id="slFeedback"></div></div>',
-    '<div class="sl-param-wrap"><table><thead><tr><th>参数</th><th>当前值</th><th>规格</th><th>单位</th><th>来源单元格</th><th>状态</th></tr></thead><tbody id="slParamBody"></tbody></table>',
+    '<div class="sl-param-wrap"><table><thead><tr><th>参数</th><th>当前值</th><th>规格</th><th>单位</th><th>来源</th><th>状态</th></tr></thead><tbody id="slParamBody"></tbody></table>',
     '<div class="sl-note">改动即时重算链路健康度，只存在这台电脑的浏览器里；导出配置可备份或迁移。</div></div>',
     '</div></div>',
 
@@ -141,12 +140,13 @@
     '<label class="sl-field">流量 Q（mL/min）<input id="slFlow" type="number" step="any"></label>' +
     '<label class="sl-field">幅宽 W（m）<input id="slWidth" type="number" step="any"></label>' +
     '<label class="sl-field">线速 U（m/min）<input id="slSpeed" type="number" step="any"></label>' +
-    '<label class="sl-field">体积固含 0~1<input id="slSolid" type="number" step="0.01"></label>' +
+    '<label class="sl-field">质量固含 0~1<input id="slSolid" type="number" step="0.01"></label>' +
     '<label class="sl-field">浆料密度 ρ（g/cm³）<input id="slDensity" type="number" step="any"></label>' +
+    '<label class="sl-field">干膜表观密度（g/cm³）<input id="slDryDensity" type="number" step="any"></label>' +
     '<label class="sl-field">黏度 μ（mPa·s）<input id="slViscosity" type="number" step="any"></label>' +
     '<label class="sl-field">表面张力 σ（mN/m）<input id="slSigma" type="number" step="any"></label>' +
     '<label class="sl-field">涂布间隙 G（μm）<input id="slGap" type="number" step="any"></label>',
-    '</div><div class="sl-note">参考窗口：Ca ≈ 0.001~1；G* = G/t_wet &gt; 1~2；高速润湿稳定间隙 80~150 μm；量产常见间隙 100~300 μm。</div></div>',
+    '</div><div class="sl-note">演示范围为 Ca 0.001–1，G* = G/t_wet 取 1–10。实际稳定范围受流变、润湿等条件影响，请用试验数据核对。</div></div>',
     '<div><pre class="sl-out" id="slCalcOut"></pre><div class="sl-metrics" id="slCalcMetrics"></div></div>',
     '</div></div>',
 
@@ -162,9 +162,9 @@
     '<div class="sl-note">' + esc(Slot.TRIAL_TEMPLATE.note) + '</div>',
     '</div>',
 
-    '<div class="sl-panel"><h3><span class="sl-dot"></span>狭缝涂布资料索引 <span class="sl-tag">离线题录 · 不联网访问</span></h3>',
+    '<div class="sl-panel"><h3><span class="sl-dot"></span>狭缝涂布资料索引 <span class="sl-tag">主题检索</span></h3>',
     '<div class="sl-ref-grid" id="slRefGrid"></div>',
-    '<div class="sl-note">题录来自用户新增资料库；本离线版只保留标题与主题标签，不加载任何外部链接。需要原文时请按标题在外部检索。</div>',
+    '<div class="sl-note">按作者、主题与关键词查询公开研究。条目只供检索，不作为设备设定依据。</div>',
     '</div>',
 
     '<div class="sl-panel"><h3><span class="sl-dot"></span>配置保存 / 恢复 <span class="sl-tag">仅本机 · 无账号与云端地址</span></h3>',
@@ -172,17 +172,12 @@
     '<button class="sl-btn ghost" id="slImport" type="button">校验并导入</button>',
     '<button class="sl-btn ghost" id="slReset" type="button">恢复默认参数</button></div>',
     '<textarea class="sl-cfg" id="slCfg" spellcheck="false" placeholder="点导出生成配置；或粘贴配置后点导入"></textarea>',
-    '<div class="sl-cfg-out" id="slCfgOut">配置含 8 个器官参数、狭缝参考模型与产线孪生参数，不含任何账号、令牌或云端地址。</div>',
+    '<div class="sl-cfg-out" id="slCfgOut">配置含 8 个工序参数、狭缝参考模型与产线孪生参数，不含任何账号、令牌或云端地址。</div>',
     '</div>',
 
     '<div class="sl-panel"><h3><span class="sl-dot"></span>数据来源与质量备注</h3>',
     '<ul class="sl-source-list">' +
-    '<li><b>真线参数：</b>公开版不附 SOP 原件。模块对照线别文案以「示例对照线」为准；历史文案若写「18号线」仅作提示，不以之改写任何原件。</li>',
-    '<li><b>双辊而非狭缝：</b>资料中的双辊间隙显示值 M=360 / G=410 μm，规格 380±35 μm；这是真线口径，狭缝模头间隙不可直接套用。</li>',
-    '<li><b>固含口径待现场确认：</b>4# 胶固含 6.5~7.5% 与 CP 中 10±5% 表述不一致，界面按来源原样保留，不做合并计算。</li>',
-    '<li><b>膜厚管控环节不同：</b>胶厚 400±20 μm 与 400±40 μm 分别对应不同检验 / 管控环节，引用时请连同来源单元格一起看。</li>',
-    '<li><b>PFMEA 措施后字段：</b>S/O/D/AP 大多空白，本模块不臆造风险等级，只显示工艺参数基准与 CP 已有规格。</li>',
-    '<li><b>DWG 图纸：</b>示例对照线图纸仅作布局参考，未参与参数计算；本次参数源以工艺参数基准 / CP / PFMEA / 流程图为准。</li>',
+    '<li>演示数据不代表设备能力。质量分数、干湿密度及有效幅宽需分别核实。</li>',
     '</ul></div>'
   ].join('');
 
@@ -197,10 +192,10 @@
     var bad = ov.organs.filter(function (h) { return h.level === 'alert'; }).length;
     var warn = ov.organs.filter(function (h) { return h.level === 'warn'; }).length;
     $('slKpis').innerHTML = [
-      kpi('链路健康度', ov.score.toFixed(1), '/100', '八器官平均值', ov.level === '健康' ? 'ok' : (ov.level === '预警' ? 'warn' : 'alert')),
+      kpi('链路健康度', ov.score.toFixed(1), '/100', '八工序平均值', ov.level === '健康' ? 'ok' : (ov.level === '预警' ? 'warn' : 'alert')),
       kpi('链路状态', ov.level, '', bad + ' 个异常 · ' + warn + ' 个预警', ov.level === '健康' ? 'ok' : (ov.level === '预警' ? 'warn' : 'alert')),
-      kpi('器官数量', String(Slot.ORGANS.length), '个', '每个均有反射弧四要素', 'ok'),
-      kpi('模型口径', '狭缝涂布', '', '双辊工艺参数基准仅作对照', '')
+      kpi('工序数量', String(Slot.ORGANS.length), '个', '从配胶到检验', 'ok'),
+      kpi('模型口径', '狭缝涂布', '', '自拟算例', '')
     ].join('');
   }
   function renderChain() {
@@ -265,6 +260,7 @@
     $('slSpeed').value = calc.speed;
     $('slSolid').value = calc.solid;
     $('slDensity').value = calc.density;
+    $('slDryDensity').value = calc.dryDensity;
     $('slViscosity').value = calc.viscosity;
     $('slSigma').value = calc.sigma;
     $('slGap').value = calc.gap;
@@ -305,7 +301,7 @@
       var hint = Slot.LINE.sources[k] || '工程输入';
       if (k === 'shimUm') {
         var known = Slot.SHIMS.some(function (s) { return s.value === line[k]; });
-        var opts = (known ? '' : '<option value="' + esc(line[k]) + '" selected>自定义 ' + esc(line[k]) + ' μm（须按 SOP 确认）</option>') +
+        var opts = (known ? '' : '<option value="' + esc(line[k]) + '" selected>自定义 ' + esc(line[k]) + ' μm（待核实）</option>') +
           Slot.SHIMS.map(function (s) {
             return '<option value="' + s.value + '"' + (s.value === line[k] ? ' selected' : '') + '>' + esc(s.label) + '</option>';
           }).join('');
@@ -352,7 +348,7 @@
       '',
       '【供胶 / 泵速】设定 ' + r.pump.actualRpm.toFixed(1) + ' rpm；需求 ' + r.pump.requiredRpm.toFixed(1) + ' rpm；偏差 ' + r.pump.deviationPct.toFixed(1) + '%',
       '实际流量 ' + r.pump.flowActualMlMin.toFixed(0) + ' mL/min；需求 ' + r.pump.flowNeedMlMin.toFixed(0) + ' mL/min；单转供给 ' + r.pump.perRevG.toFixed(1) + ' g/rev',
-      '实际湿膜 ' + r.pump.actualWetUm.toFixed(1) + ' μm / 目标 ' + r.pump.targetWetUm.toFixed(1) + ' μm；干面密度 ' + r.pump.dryGsm.toFixed(1) + ' g/m²，干膜 ' + r.pump.dryUm.toFixed(1) + ' μm',
+      '实际湿膜 ' + r.pump.actualWetUm.toFixed(1) + ' μm / 目标 ' + r.pump.targetWetUm.toFixed(1) + ' μm；按实际流量估算干面密度 ' + r.pump.dryGsm.toFixed(1) + ' g/m²，干膜 ' + r.pump.dryUm.toFixed(1) + ' μm',
       '',
       '【狭缝几何】内部垫片/狭缝 ' + r.gap.shimUm.toFixed(0) + ' μm；模唇到基材涂布间隙 ' + r.gap.coatGapUm.toFixed(0) + ' μm（两者独立）',
       'G* = ' + r.gap.gstar.toFixed(2) + '（窗口 ' + r.gap.window + '）；当前涂布间隙建议线速 ' + r.gap.speedMin.toFixed(2) + '~' + r.gap.speedMax.toFixed(2) + ' m/min',
@@ -376,10 +372,10 @@
       '<div class="sl-metric"><b>' + r.roll.diameterMm.toFixed(0) + '</b><span>当前卷径 mm</span></div>'
     ].join('');
 
-    $('slStations').innerHTML = '<div class="sl-param-wrap"><table><thead><tr><th>工序</th><th>器官</th><th>能力 m/min</th><th>节拍 s/m</th><th>状态</th><th>依据</th></tr></thead><tbody>' +
+    $('slStations').innerHTML = '<div class="sl-param-wrap"><table><thead><tr><th>工序</th><th>能力 m/min</th><th>节拍 s/m</th><th>状态</th><th>依据</th></tr></thead><tbody>' +
       r.stations.map(function (s) {
         var bn = s.id === r.bottleneck.id;
-        return '<tr' + (bn ? ' class="sl-bn"' : '') + '><td class="sl-param">' + esc(s.name) + (bn ? ' ★' : '') + '</td><td>' + esc(s.organ) + '</td>' +
+        return '<tr' + (bn ? ' class="sl-bn"' : '') + '><td class="sl-param">' + esc(s.name) + (bn ? ' ★' : '') + '</td>' +
           '<td>' + s.capacity.toFixed(2) + '</td><td>' + s.cycleSecPerM.toFixed(2) + '</td>' +
           '<td class="sl-lv ' + (bn ? 'alert' : 'ok') + '">' + (bn ? '瓶颈' : '正常') + '</td><td class="sl-src">' + esc(s.source) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
@@ -456,11 +452,13 @@
     save();
     refreshStatus();
   });
-  var calcMap = { slFlow: 'flow', slWidth: 'width', slSpeed: 'speed', slSolid: 'solid', slDensity: 'density', slViscosity: 'viscosity', slSigma: 'sigma', slGap: 'gap' };
+  var calcMap = { slFlow: 'flow', slWidth: 'width', slSpeed: 'speed', slSolid: 'solid', slDensity: 'density', slDryDensity:'dryDensity', slViscosity: 'viscosity', slSigma: 'sigma', slGap: 'gap' };
   Object.keys(calcMap).forEach(function (id) {
     $(id).addEventListener('input', function (e) {
       var raw = e.target.value;
       if (raw === '' || !isNum(raw)) {
+        calc[calcMap[id]] = NaN;
+        $('slCalcMetrics').replaceChildren();
         var out = $('slCalcOut');
         out.className = 'sl-out err';
         out.textContent = '请输入有效数字。';
@@ -475,8 +473,8 @@
     var t = e.target;
     var k = t.getAttribute && t.getAttribute('data-line');
     if (!k) return;
-    var n = Number(t.value);
-    if (!isFinite(n)) return;
+    var n = t.valueAsNumber === undefined ? Number(t.value) : t.valueAsNumber;
+    if (!isFinite(n)) { line[k] = NaN; renderLine(); return; }
     line[k] = n;
     save();
     renderLine();
@@ -501,7 +499,7 @@
       if (r.calc) calc = mergeDefaults(r.calc);
       if (r.line) line = mergeLine(r.line);
       renderAll();
-      setCfgOut('导入成功：8 个器官参数、参考模型与产线孪生参数已恢复。');
+      setCfgOut('导入成功：8 个工序参数、参考模型与产线孪生参数已恢复。');
     } catch (err) { setCfgOut('导入失败：' + err.message, true); }
   });
   $('slReset').addEventListener('click', function () {
@@ -512,7 +510,7 @@
     $('slCfg').value = '';
     save();
     renderAll();
-    setCfgOut('已恢复默认参数：8 个器官健康，狭缝参考模型与产线孪生回到默认工作点。');
+    setCfgOut('已恢复默认参数：8 个工序健康，狭缝参考模型与产线孪生回到默认工作点。');
   });
 
   /* 入口按钮：在 app.js 绑定页签事件之前注入，确保所有身份都能切换 */

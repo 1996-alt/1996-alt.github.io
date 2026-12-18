@@ -78,10 +78,10 @@ textarea:focus-visible { outline: 2px solid var(--accent, #2f7a68); outline-offs
 /* 6. 打印：只保留当前激活视图。 */
 @media print {
   @page { margin: 12mm; }
-  body { background: #fff !important; color: #000 !important; }
+  body { padding-left:0!important; background: #fff !important; color: #000 !important; }
   .topbar, .tabs, .preview-banner, .user-chip, footer, .foot-install,
-  .install-fab, .install-mask, .toast, .offline-tools, .sop-dlg-mask,
-  .search, .sop-import-row, .chem-seed, .sop-cloud, .gate, .admin-entry { display: none !important; }
+  #deskShell, .toast, .offline-tools,
+  .search, .chem-seed, .gate, .admin-entry { display: none !important; }
   main, .wrap, .container { padding: 0 !important; margin: 0 !important; max-width: none !important; }
   .view { display: none !important; }
   .view.active { display: block !important; overflow: visible !important; }

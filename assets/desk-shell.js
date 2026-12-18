@@ -1,0 +1,145 @@
+/* 两个入口共用左侧导航和产品条件，原有页面继续使用 #tabs 事件。 */
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const model = window.CoatingRoute;
+  const integrated = !byId('tabs');
+  const groups = [
+    ['工作台', [
+      ['route', '路线估算', 'M3 5h7v6H3zM14 5h7v14h-7zM3 15h7v4H3z'],
+      ['r1desk', '工艺换算与记录', 'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4']
+    ]],
+    ['资料', [
+      ['kb', '资料检索', 'M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M16 16l5 5'],
+      ['chem', '溶剂与材料', 'M9 3h6M10 3v6L4 19q0 2 2 2h12q2 0 2-2L14 9V3M8 14h8'],
+      ['peer', '同行视角', 'M8 4a3 3 0 1 1 0 6 3 3 0 1 1 0-6M2 20v-2a6 5 0 0 1 12 0v2M15 4a3 3 0 0 1 0 6M17 13q5 1 5 7'],
+    ]],
+    ['计算', [
+      ['calc', '计算工具', 'M5 3h14v18H5zM8 7h8M9 11h.5M14 11h.5M9 15h.5M14 15h.5M9 18h.5M14 18h.5'],
+      ['chart', '参数图表', 'M3 3v18h18M7 16l4-6 4 3 6-9']
+    ]],
+    ['质量', [
+      ['experiment', '试验优化', 'M7 3h10v4H7zM7 5H4v16h16V5h-3M8 14l3 3 5-6'],
+      ['defect', '缺陷宝典', 'M12 4 3 8v12l9-4 9 4V8zM12 4v12']
+    ]],
+    ['产线', [
+      ['twin', '产线孪生', 'M3 21V4h4v9l7-4v4l7-4v12zM7 17h1m3 0h1m3 0h1'],
+      ['slot', '狭缝涂布', 'M4 4h16v4l-6 4h-4L4 8zM12 12v3M3 17h18M6 20h12']
+    ]],
+    ['报告', [['report', '路线报告', 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6']]],
+    ['设置', [['admin', '本机数据与备份', 'M12 3C1 3 1 9 12 9S23 3 12 3M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0']]]
+  ];
+  const icon = d => '<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="' + d + '"/></svg>';
+  const href = key => key === 'route' ? 'integrated.html' :
+    key === 'report' ? 'integrated.html#reportCard' : 'index.html?view=' + key;
+  const labels = {product:'当前产品', substrate:'基材', coating:'涂层体系'};
+  byId('deskShell').innerHTML =
+    '<aside id="rail" aria-label="工作区导航"><div class="desk-logo"><span>' + icon('M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5') +
+    '</span><b>涂布工艺助手</b><button id="closeRail" aria-label="收起导航">×</button></div>' +
+    '<nav id="sideNav" aria-label="功能分组">' + groups.map(([label, items]) =>
+      '<section><h2>' + label + '</h2>' + items.map(([key, text, d]) =>
+        '<a href="' + href(key) + '" data-key="' + key + '">' + icon(d) + text + '</a>').join('') + '</section>').join('') +
+    '</nav><div class="rail-meta">公开版 · ' + window.APP_VERSION.date.replaceAll('-', '.') + '</div></aside>' +
+    '<div id="shade" hidden></div><header class="context-bar"><div class="wrap context-inside">' +
+    '<button id="openRail" aria-controls="rail" aria-expanded="false" aria-label="展开导航">' + icon('M3 5h18M3 12h18M3 19h18') + '</button>' +
+    '<div class="context-fields">' + Object.entries(model.choices).map(([key, choices]) =>
+      '<label><span>' + labels[key] + '</span><select id="' + key + '" aria-label="' + labels[key] + '">' +
+      choices.map(x => '<option>' + x + '</option>').join('') + '</select></label>').join('') +
+    '<div class="desk-state"><span>数据状态</span><strong id="dataStatus" role="status">本机数据</strong></div></div></div></header>';
+
+  const rail = byId('rail'), open = byId('openRail'), shade = byId('shade');
+  const small = matchMedia('(max-width: 850px)');
+  function menu(value, focus = true) {
+    const show = small.matches && value;
+    rail.classList.toggle('revealed', show);
+    rail.inert = small.matches && !show;
+    shade.hidden = !show;
+    open.setAttribute('aria-expanded', String(show));
+    document.body.classList.toggle('menu-open', show);
+    document.querySelectorAll('main,footer,.context-bar').forEach(el => el.inert = show);
+    if (focus && small.matches) (show ? byId('closeRail') : open).focus({preventScroll:true});
+  }
+  open.onclick = () => menu(true);
+  shade.onclick = byId('closeRail').onclick = () => menu(false);
+  small.addEventListener('change', () => menu(false, false));
+  document.addEventListener('keydown', e => {
+    if (!shade.hidden && e.key === 'Escape') { e.preventDefault(); menu(false); }
+  });
+  menu(false, false);
+  const keys = Object.keys(labels);
+  function getContext() { return Object.fromEntries(keys.map(k => [k, byId(k).value])); }
+  function setContext(c) { keys.forEach(k => { byId(k).value = c[k]; }); }
+  function status(text, warning = false) {
+    byId('dataStatus').textContent = text;
+    byId('dataStatus').classList.toggle('pending', warning);
+  }
+  function reflect() {
+    const { snapshot, error } = model.load();
+    if (error) return status('存储异常', true);
+    const matches = snapshot && model.sameContext(snapshot.context, getContext());
+    status(matches ? '本机已保存' : snapshot ? '条件已变更' : '仅本机', snapshot && !matches);
+  }
+  setContext(model.context());
+  reflect();
+  keys.forEach(k => byId(k).addEventListener('change', () => {
+    const saved = model.saveContext(getContext());
+    reflect();
+    document.dispatchEvent(new Event('desk-context'));
+    if (!saved) status('未能保存', true);
+  }));
+  window.Desk = {getContext, setContext, status, reflect};
+  function sync() {
+    const current = integrated ? (location.hash === '#reportCard' ? 'report' : 'route') : document.body.dataset.view;
+    byId('sideNav').querySelectorAll('a').forEach(a => {
+      if (a.dataset.key === current) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+  function tab(key) {
+    return Array.from(byId('tabs').querySelectorAll('button[data-view]')).find(b => b.dataset.view === key);
+  }
+  if (!integrated) {
+    new MutationObserver(sync).observe(document.body, {attributes:true, attributeFilter:['data-view']});
+    const url = new URL(location.href);
+    const hashView = /^#view-([a-z0-9]+)$/.exec(url.hash);
+    const target = url.searchParams.get('view') || (hashView && hashView[1]);
+    if (['experiment','slot','twin','r1desk'].includes(target)) {
+      const button = tab(target);
+      if (button) button.click();
+    }
+    window.addEventListener('pageshow', e => {
+      if (e.persisted) { setContext(model.context()); reflect(); }
+    });
+  }
+  byId('sideNav').addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const key = a.dataset.key;
+    if (small.matches) menu(false);
+    if (integrated) {
+      if (key === 'route' || key === 'report') {
+        e.preventDefault();
+        if (key === 'route') {
+          history.replaceState(null, '', location.pathname + location.search);
+          window.scrollTo(0, 0);
+        } else {
+          location.hash = 'reportCard';
+          byId('reportCard').scrollIntoView();
+        }
+        sync();
+      }
+      return;
+    }
+    const button = tab(key);
+    if (!button) return;
+    e.preventDefault();
+    button.click();
+    const next = new URL(a.href);
+    const run = byId('expPlan')?.dataset.run;
+    if (key === 'experiment' && run && !byId('expPlan').hidden) next.searchParams.set('run', run);
+    history.replaceState(null, '', next);
+    window.scrollTo(0, 0);
+  });
+  window.addEventListener('hashchange', sync);
+  sync();
+})();

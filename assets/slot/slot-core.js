@@ -1,6 +1,4 @@
-/* 狭缝涂布仿生链核心（纯计算、零依赖、零网络）。
-   数据源：公开版示例对照工艺参数基准 / 配胶工艺参数基准 / CP / PFMEA / 流程图 + UV 指导书 + 浏览器检索（脱敏示例）。
-   浏览器: window.Slot；Node: module.exports。不注册 window.CALCS，不改任何现有文件。 */
+/* 狭缝涂布公开演示模型。 */
 (function (root, factory) {
   var api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -8,10 +6,10 @@
 })(typeof window !== 'undefined' ? window : this, function () {
   'use strict';
   var api = {};
-  api.VERSION = '1.0.0';
-  api.SOURCE_NOTE = '真实产线为双辊涂布；狭缝涂布参数为公开资料参考模型，二者严格区分，不可混用。';
+  api.VERSION = '2.0.0';
+  api.SOURCE_NOTE = '演示模型，全部参数为自拟算例，仅用于比较计算结果。';
 
-  function num(x) { return typeof x === 'number' ? x : Number(x); }
+  function num(x) { return typeof x === 'number' ? x : typeof x === 'string' && x.trim() ? Number(x) : NaN; }
   function finite(x) { return isFinite(num(x)); }
   function clamp(x, lo, hi) { return Math.min(hi, Math.max(lo, x)); }
 
@@ -22,138 +20,32 @@
   };
 
   /* ---------- 仿生链 8 节点：每节点=器官 + 反射弧(感知→决策→执行→反馈) ---------- */
+  // 无量纲的演示偏差仅用于测试状态显示，不代表设备参数或质量标准。
   api.ORGANS = [
-    {
-      id: 'glue', name: '配胶', organ: '合成·消化系统', color: '#7EC8E3',
-      real: true, cell: 'F2a/F2b/F3!G57:L81',
-      desc: '把单体与助剂合成合格胶液，如同消化系统把食物转化为可吸收营养。',
-      inputs: ['配胶原料', '地秤·天平·粘度计'],
-      params: [
-        { id: 'ratio1', label: '预聚配比', value: '未随公开版提供', spec: '按批准工艺参数基准', unit: '', check: 'text', source: '公开版已脱敏' },
-        { id: 'n2', label: '氮气流量', value: 20, min: 15, max: 25, spec: '20 L/min', unit: 'L/min', source: 'F3!G60' },
-        { id: 'rpm1', label: '预聚搅拌转速', value: 55, min: 50, max: 60, spec: '50-60', unit: 'rpm', source: 'F3!G58' },
-        { id: 'dt', label: 'UV 聚合温升 ΔT', value: 17, min: 15, max: 20, spec: '17', unit: '℃', source: 'F3!G63' },
-        { id: 'rpm2', label: '成品胶高速分散', value: 800, min: 700, max: 900, spec: '800×5min', unit: 'rpm', source: 'F3!G70' },
-        { id: 'vac', label: '真空脱泡压力', value: -0.08, min: -0.1, max: -0.04, spec: '-0.04~-0.1', unit: 'MPa', source: 'F3!G76' },
-        { id: 'visc1', label: '4#胶粘度', value: 4000, min: 3000, max: 5500, spec: '3000-5500', unit: 'cps', source: '公开版已脱敏' },
-        { id: 'visc2', label: '成品胶粘度', value: 12500, min: 8500, max: 16000, spec: '8500-16000', unit: 'cps', source: '公开版已脱敏' }
-      ],
-      feedback: '粘度计/固含检测 → 配料工作记录表；超标上报主管，固含偏高加溶剂稀释、偏低延长搅拌。'
-    },
-    {
-      id: 'feed', name: '供胶', organ: '循环·血管系统', color: '#A8E6CF',
-      real: true, cell: 'F1!M39 / F5!A74',
-      desc: '把胶液稳定泵送到涂头，如同心脏泵血、血管滤过，脉动与气泡是"血栓与气栓"。',
-      inputs: ['成品胶', '100目滤网', '计量泵+脉动阻尼'],
-      params: [
-        { id: 'pump', label: '泵速', value: 36, min: 32, max: 40, spec: '36±4', unit: '', source: 'F1!M39' },
-        { id: 'filter', label: '滤网目数', value: 100, min: 100, max: 100, spec: '100目', unit: '目', source: 'F2b!E30' },
-        { id: 'puls', label: '供料脉动（参考）', value: 3, min: 0, max: 5, spec: '≤±5%（目标±1%）', unit: '%', source: '公开资料' }
-      ],
-      feedback: '供胶泵点检、滤芯更换；条纹间距与泵转频一致时优先查供料脉动（齿轮泵→伺服陶瓷柱塞泵可 ±5%→±1%）。'
-    },
-    {
-      id: 'coat', name: '涂布', organ: '分泌·成皮系统', color: '#FFD3B6',
-      real: true, cell: 'F1!M5/V5 / F3!G85:L97',
-      desc: '在基材上形成均匀湿膜，如同腺体分泌形成表皮；真实线为双辊，狭缝为参考模型。',
-      inputs: ['离型膜/纸基材', '胶液', '涂头'],
-      params: [
-        { id: 'speed', label: '涂布线速', value: 6, min: 4, max: 8, spec: '4-8', unit: 'm/min', source: 'F1!M6' },
-        { id: 'gap', label: '双辊/涂头间隙', value: 380, min: 345, max: 415, spec: '380±35', unit: 'μm', source: 'F3!G97' },
-        { id: 'wet', label: '胶厚（湿）', value: 400, min: 380, max: 420, spec: '400±20', unit: 'μm', source: 'F1!M38' },
-        { id: 'width', label: '胶宽', value: 880, min: 875, max: 885, spec: '880±5', unit: 'mm', source: 'F4!G11' },
-        { id: 't1', label: '1#发送张力', value: 150, min: 130, max: 170, spec: '150±20', unit: 'N', source: 'F1!M40' }
-      ],
-      feedback: '在线监控 + 塞规 + 千分尺 TD/9点；异常立即停机隔离，工艺工程师评价返工/报废/让步。'
-    },
-    {
-      id: 'dry', name: '干燥', organ: '呼吸·代谢系统', color: '#C9B6E4',
-      real: true, cell: 'F1!Q12:X34',
-      desc: '五段热风带走溶剂，如同肺部气体交换与代谢；风速与温度写进"呼吸节奏"。',
-      inputs: ['湿膜', '热风·冰机'],
-      params: [
-        { id: 'z1', label: '1区进风频率', value: 30, min: 25, max: 35, spec: '30±5', unit: 'Hz', source: 'F1!Q12' },
-        { id: 'z2', label: '2区进风频率', value: 35, min: 30, max: 40, spec: '35±5', unit: 'Hz', source: 'F1!Q13' },
-        { id: 'z3', label: '3区进风频率', value: 40, min: 35, max: 45, spec: '40±5', unit: 'Hz', source: 'F1!Q14' },
-        { id: 'z4', label: '4区进风频率', value: 35, min: 30, max: 40, spec: '35±5', unit: 'Hz', source: 'F1!Q15' },
-        { id: 'z5', label: '5区进风频率', value: 35, min: 30, max: 40, spec: '35±5', unit: 'Hz', source: 'F1!Q16' },
-        { id: 'chiller', label: '冰机设定', value: 8, min: 6, max: 12, spec: '10±2', unit: '℃', source: 'F1!Q24' }
-      ],
-      feedback: '温频率点检、排风温度监控；干燥过快会引发表面张力梯度（橘皮/厚薄不均），多区低温起步留流平窗口。'
-    },
-    {
-      id: 'uv', name: 'UV固化', organ: '光合·固化系统', color: '#FFE0A3',
-      real: true, cell: 'F1!Q7:V11 / F4!G12 / UV指导书',
-      desc: 'UVA 光引发交联聚合，如同植物把光能转成自身结构；能量不足欠固化、过量黄变脆化。',
-      inputs: ['干胶膜', 'UVA 365nm', 'LS120能量计'],
-      params: [
-        { id: 'energy', label: 'UV 能量', value: 1650, min: 1500, max: 1800, spec: '1500-1800', unit: 'mJ/cm²', source: 'F4!G13' },
-        { id: 'lamp1', label: '1#灯箱档位', value: 1, min: 1, max: 4, spec: '1', unit: '档', source: 'F1!Q7' },
-        { id: 'lamp2', label: '2-5#灯箱档位', value: 4, min: 1, max: 4, spec: '4', unit: '档', source: 'F1!Q8:V11' },
-        { id: 'uvtemp', label: '灯箱内最高温度', value: 80, min: 0, max: 95, spec: '≤95', unit: '℃', source: 'UV指导书6.3' },
-        { id: 'uniform', label: '左右能量偏差', value: 8, min: 0, max: 15, spec: '≤15%', unit: '%', source: 'UV指导书6.2' }
-      ],
-      feedback: 'LS120（Manual模式，左中右三点，2次差≤5%）+ 灯箱冰机点检；能量±8%(精密)/±10%(常规)，灯管500h衰减10%/1000h衰减20%预警/2000h衰减30%强制更换。'
-    },
-    {
-      id: 'wind', name: '收卷', organ: '肌肉·张力协调系统', color: '#FFAAA5',
-      real: true, cell: 'F1!M59:V81 / F3!G108:L113',
-      desc: '多工位张力协同收卷，如同肌群本体感觉；张力失衡会起皱、变形、卷芯偏移。',
-      inputs: ['固化胶带', '复合辊'],
-      params: [
-        { id: 'w1', label: '1#收卷张力', value: 120, min: 100, max: 140, spec: '120±20', unit: 'N', source: 'F1!M59' },
-        { id: 'w2', label: '2#收卷张力', value: 80, min: 70, max: 90, spec: '80±10', unit: 'N', source: 'F1!M61' },
-        { id: 'lam', label: '复合张力', value: 90, min: 80, max: 100, spec: '90±10', unit: 'N', source: 'F1!M67' },
-        { id: 'roll', label: '收卷米数（33m倍数）', value: 20, min: 1, max: 20, spec: '≤20倍', unit: '倍', source: 'F3!G112' }
-      ],
-      feedback: '在线张力监控每2h、收卷记录；母卷起卷底数≥33m，红膜在外。'
-    },
-    {
-      id: 'slit', name: '分切', organ: '骨骼·精细切割系统', color: '#B5EAD7',
-      real: true, cell: 'F3!G131:L140 / F4!G14',
-      desc: '按工单把母卷精密切成成品，如同骨骼支撑下的精准分离；毛刺与偏芯是"关节错位"。',
-      inputs: ['母卷', '分切刀'],
-      params: [
-        { id: 'unw', label: '放料张力', value: 80, min: 70, max: 90, spec: '80±10', unit: '%', source: 'F3!G138' },
-        { id: 'spd', label: '收卷速度', value: 10, min: 5, max: 15, spec: '10±5', unit: 'm/min', source: 'F3!G139' },
-        { id: 'fw', label: '成品检验幅宽', value: 830, min: 825, max: 835, spec: '830', unit: 'mm', source: 'F4!G16' },
-        { id: 'temp', label: '分切车间温度', value: 22, min: 18, max: 26, spec: '22±4', unit: '℃', source: 'F3!G132' }
-      ],
-      feedback: '钢尺/测厚仪首件确认、参数点检；幅宽链 880→850→830→按工单，无毛刺、无偏芯。'
-    },
-    {
-      id: 'qc', name: '检验', organ: '免疫·神经系统', color: '#D4A5A5',
-      real: true, cell: 'F3!F117:O130',
-      desc: '性能检测与放行判定，如同免疫系统识别异常并发出神经反馈；是整条链的闭环中枢。',
-      inputs: ['成品', '拉力机·烘箱'],
-      params: [
-        { id: 'thk', label: '胶带片材厚度', value: 400, min: 380, max: 420, spec: '400±20', unit: 'μm', source: 'F3!F117' },
-        { id: 'peel20', label: '剥离力 20min', value: 28, min: 25, max: 60, spec: '≥25', unit: 'N/25mm', source: 'F3!F118' },
-        { id: 'peel72', label: '剥离力 72H', value: 45, min: 40, max: 90, spec: '≥40', unit: 'N/25mm', source: 'F3!F119' },
-        { id: 'hold', label: '保持力 RT', value: 30, min: 24, max: 168, spec: '>24', unit: 'h', source: 'F3!F120' },
-        { id: 'shear', label: '剪切强度 AL 20min', value: 0.35, min: 0.3, max: 1, spec: '≥0.3', unit: 'MPa', source: 'F3!F121' }
-      ],
-      feedback: '性能检测记录表 + 反应计划闭环；ROHS/REACH/ELV Pass（CC 特殊特性）。'
-    }
-  ];
+    ['glue','配胶','均匀性'], ['feed','供胶','流量'], ['coat','涂布','湿厚'], ['dry','干燥','停留时间'],
+    ['uv','固化','能量'], ['wind','收卷','卷径'], ['slit','分切','幅宽'], ['qc','检验','面密度']
+  ].map(function (a) {
+    return { id:a[0], name:a[1], organ:a[2], color:api.MODULE_COLORS[a[0]],
+      desc:'相对自设目标的偏差示例，仅用于演示状态变化。', inputs:[a[2]], feedback:'请使用自身试验数据另行评估。',
+      params:[{id:'deviation', label:'相对偏差', value:0, min:-10, max:10, spec:'±10（自拟）', unit:'%', source:'演示'}] };
+  });
 
-  /* ---------- 狭缝涂布参考模型（公开资料，非本产线） ---------- */
   api.SLOT_MODEL = {
     status: '参考模型（公开资料，非本产线实测）',
     equations: [
       '湿膜厚度 t_wet = Q / (W × U)',
-      '干膜厚度 t_dry = t_wet × 体积固含 / ρ',
+      '干膜厚度 t_dry = t_wet × 湿液密度 × 质量固含 / 干膜表观密度',
       '面密度 S = t_wet × ρ_浆料 × 固含',
       '毛细管数 Ca = μU / σ（无缺陷窗口约 0.001~1）',
-      '无量纲间隙 G* = G / t_wet（>1~2 防弯月面塌陷）',
+      '无量纲间隙 G* = G / t_wet（演示范围 1–10）',
       '剪切速率 γ ≈ U / H'
     ],
     // 参考模型输入单位：流量 mL/min，幅宽 m，线速 m/min，固含 0~1，
     // 密度 g/cm³，黏度 mPa·s(cps)，表面张力 mN/m，间隙 μm。
-    defaults: { flow: 422, width: 0.88, speed: 6, solid: 0.7, density: 1.1, viscosity: 150, sigma: 30, gap: 150 },
+    defaults: { flow: 1500, width: 1.2, speed: 25, solid: 0.4, density: 1.08, dryDensity: 1.35, viscosity: 150, sigma: 30, gap: 150 },
     units: {
-      flow: 'mL/min', width: 'm', speed: 'm/min', solid: '体积固含(0-1)',
-      density: 'g/cm³', viscosity: 'mPa·s', sigma: 'mN/m', gap: 'μm'
+      flow: 'mL/min', width: 'm', speed: 'm/min', solid: '质量固含(0-1)',
+      density: 'g/cm³', dryDensity: 'g/cm³', viscosity: 'mPa·s', sigma: 'mN/m', gap: 'μm'
     },
     ranges: {
       dieLipGapMm: '0.1-0.5（硬化膜常用0.15-0.25）',
@@ -176,11 +68,8 @@
     ]
   };
 
-  /* ---------- 狭缝产线数字孪生（R5）：参数进 → 节拍/瓶颈/能量/报警出 ----------
-     借鉴《电芯产线数字孪生系统-脱机版》的指标层：等效节拍、瓶颈识别、平衡率、
-     三方案逻辑；把工序改为狭缝涂布，把「件」改为「米」。全部本机计算，零网络。 */
-  api.LINE_NOTE = '狭缝涂布主模型。泵速公式来自公开资料《泵速计算》与《狭缝涂布机泵速计算原理与方法》；' +
-    'UV 参考能量来自示例实测曲线；双辊工艺参数基准仅作对照，不可混用。';
+  /* ---------- 狭缝产线数字孪生（R5）：参数进 → 节拍/瓶颈/能量/报警出 ---------- */
+  api.LINE_NOTE = '示例输入仅用于计算演示。质量固含按湿液中固体的质量分数填写，干膜密度采用表观密度。';
 
   api.SHIMS = [
     { id: 's50', label: '50 μm · 薄层低面密度', value: 50 },
@@ -222,16 +111,16 @@
 
   api.LINE = {
     mode: 'slot',
-    status: '狭缝涂布主模型 · 双辊真线仅作对照',
+    status: '狭缝涂布主模型 · 公开演示',
     defaults: {
-      widthM: 0.88, speedMPerMin: 5, wetThicknessUm: 400, metersPerRoll: 500,
-      coreDiaMm: 76, maxRollDiaMm: 600, tapeThicknessUm: 400,
-      shimUm: 450, coatGapUm: 450, pumpRpm: 45, pumpDispMlRev: 40, pumpK: 0.98, correctionGMin: 0,
+      widthM: 1.2, speedMPerMin: 25, wetThicknessUm: 50, metersPerRoll: 1000,
+      coreDiaMm: 76, maxRollDiaMm: 600, tapeThicknessUm: 100,
+      shimUm: 150, coatGapUm: 150, pumpRpm: 75, pumpDispMlRev: 20, pumpK: 1, correctionGMin: 0,
       vacuumKpa: 5, vacuumMinKpa: 3, diePressureKpa: 20, diePressureMaxKpa: 50, pulsePct: 3, pulseMaxPct: 5,
-      glueDensityGml: 1.5, dryDensityGcm3: 1.1, solid: 0.7, coatLengthRatio: 1,
-      uvRefEnergy: 1505, uvRefSpeed: 5, uvTargetEnergy: 1500, uvTempC: 34, uvTempMaxC: 60,
-      dryingLengthM: 24, dryingResidenceMin: 4,
-      unwindMax: 20, coatMax: 15, windMax: 15, slitMax: 15,
+      glueDensityGml: 1.08, dryDensityGcm3: 1.35, solid: 0.4, coatLengthRatio: 1,
+      uvRefEnergy: 1000, uvRefSpeed: 25, uvTargetEnergy: 900, uvTempC: 30, uvTempMaxC: 60,
+      dryingLengthM: 30, dryingResidenceMin: 1,
+      unwindMax: 40, coatMax: 35, windMax: 40, slitMax: 30,
       gstarMin: 1, gstarMax: 10, pumpTolPct: 8, thicknessTolPct: 5
     },
     units: {
@@ -245,43 +134,13 @@
       unwindMax: 'm/min', coatMax: 'm/min', windMax: 'm/min', slitMax: 'm/min',
       gstarMin: '—', gstarMax: '—', pumpTolPct: '%', thicknessTolPct: '%'
     },
-    sources: {
-      speedMPerMin: '示例能量测试 5 m/min；作业工艺参数基准示例 8 m/min',
-      wetThicknessUm: '400SG 工艺参数基准 V48 胶厚 400±20 μm',
-      pumpDispMlRev: '泵速 PPT：40CC 泵 a=40 mL/rev',
-      pumpK: '泵速计算 Sheet2：k 通常 0.95~0.98',
-      glueDensityGml: '泵速计算示例 ρ=1.5 g/mL',
-      solid: 'R4 参考模型 0.7；4#胶与 CP 口径冲突，现场确认',
-      shimUm: 'SLOT DIE 标准书 5.4.2：垫片规格参照 SOP；此为内部狭缝/垫片开口',
-      coatGapUm: '模唇到基材的涂布间隙，与内部狭缝独立；小试资料要求分别记录',
-      vacuumKpa: '小试资料：上游真空为独立记录项；正值为真空度，工程输入',
-      vacuumMinKpa: '工程报警下限，待按 SOP 确认',
-      diePressureKpa: '小试资料：入口压力为独立记录项，工程输入',
-      diePressureMaxKpa: '工程报警上限，待按设备/模头铭牌确认',
-      pulsePct: '公开资料：齿轮泵脉动会转成周期厚度波动，工程输入',
-      pulseMaxPct: '工程报警上限，目标 ±1%、常规 ≤±5%',
-      uvRefEnergy: '2025-11-27 六点平均 1505 mJ/cm²@5 m/min',
-      uvTargetEnergy: '400SG UV 能量规格 1500~1800 mJ/cm²（取下限保守判定）',
-      uvTempMaxC: 'VHB 能量报告：热损伤参考阈值约 60℃',
-      uvTempC: '2025-11-27 实测区间 30~35.8℃',
-      dryingLengthM: '工程估算输入，待按现场烘箱长度复核',
-      dryingResidenceMin: '工程估算输入，待按现场停留时间复核',
-      coreDiaMm: '工程默认 3 英寸卷芯，待现场确认',
-      maxRollDiaMm: '工程默认上限，待现场设备铭牌确认',
-      metersPerRoll: '工程输入，生产报表有投入/产出米数但无换卷上限',
-      tapeThicknessUm: '工程输入，按卷材总厚度（含基材）理解，待现场确认',
-      unwindMax: '工程能力输入', coatMax: '工程能力输入',
-      windMax: '工程能力输入', slitMax: '工程能力输入',
-      gstarMin: '公开资料 G*>1~2 防弯月面塌陷',
-      gstarMax: '参考窗口 G* 上限 10',
-      pumpTolPct: '工程报警带，默认 ±8%',
-      thicknessTolPct: '工程报警带，默认 ±5%'
-    },
+    sources: { solid:'质量分数，大于 0 且不超过 1', coatLengthRatio:'实际涂覆长度占比，大于 0 且不超过 1',
+      dryDensityGcm3:'干膜表观密度', glueDensityGml:'湿液密度', uvRefEnergy:'模拟值，使用前须标定' },
     formulas: [
       '干面密度 = 湿膜厚度 × 胶水密度 × 固含（t[μm] × ρ[g/mL] = g/m²）',
-      '需求流量 Q_req = 湿膜厚度 × 胶水密度 × 幅宽 × 线速 ÷ 胶水密度 = 湿膜厚度 × 幅宽 × 线速（mL/min）',
+      '需求流量 Q_req = 湿膜厚度 × 幅宽 × 线速 × 涂长比（mL/min）',
       '需求泵速 n_req = (湿膜厚度 × 胶水密度 × 幅宽 × 线速 × 涂长比 − 修正量) ÷ (k × 泵排量 × 胶水密度)',
-      '实际湿膜 t_actual = 实际流量 Q_act ÷ (幅宽 × 线速)，Q_act = 泵速 × 泵排量 × k',
+      '实际湿膜 t_actual = 实际平均流量 ÷ (幅宽 × 线速 × 涂长比)，实际平均流量 = 泵速 × 泵排量 × k + 修正量 ÷ 湿液密度',
       '内部狭缝/垫片开口与模唇到基材的涂布间隙是两个独立尺寸；G* = 涂布间隙 ÷ 实际湿膜',
       'G* 窗口 1~10 反推线速上下限；周期性横纹频率 f = U / 节距，与泵/辊转频对照',
       'UV 剂量 E(U) = 参考能量 × 参考线速 ÷ 当前线速；能量上限速度 = 参考能量 × 参考线速 ÷ 目标能量',
@@ -298,7 +157,7 @@
     correctionGMin: '修正量 c', glueDensityGml: '胶水密度', dryDensityGcm3: '干膜密度',
     vacuumKpa: '上游真空度', vacuumMinKpa: '真空下限', diePressureKpa: '模头入口压力',
     diePressureMaxKpa: '入口压力上限', pulsePct: '供胶脉动', pulseMaxPct: '脉动上限',
-    solid: '固含', coatLengthRatio: '涂长比 α',
+    solid: '质量固含', coatLengthRatio: '涂长比 α',
     uvRefEnergy: 'UV参考能量', uvRefSpeed: '参考线速', uvTargetEnergy: 'UV目标能量',
     uvTempC: 'UV实测温度', uvTempMaxC: 'UV温度上限', dryingLengthM: '烘箱有效长度',
     dryingResidenceMin: '干燥停留时间', unwindMax: '放卷能力上限', coatMax: '涂头能力上限',
@@ -324,19 +183,25 @@
 
     var W = v.widthM, U = v.speedMPerMin, twet = v.wetThicknessUm;
     var perRevG = v.pumpK * v.pumpDispMlRev * v.glueDensityGml; // g/rev
-    var flowActual = v.pumpRpm * v.pumpDispMlRev * v.pumpK;      // mL/min
+    if (!(v.coatLengthRatio > 0 && v.coatLengthRatio <= 1)) throw new Error('涂长比应大于 0 且不超过 1');
+    if (v.gstarMin <= 0 || v.gstarMin >= v.gstarMax) throw new Error('请检查间隙比范围');
+    if (v.pumpK > 1 || Math.min(v.unwindMax,v.coatMax,v.windMax,v.slitMax) <= 0) throw new Error('请检查泵效率和工序能力');
+    if (Math.min(v.vacuumKpa,v.vacuumMinKpa,v.diePressureKpa,v.pulsePct,v.pulseMaxPct,v.pumpTolPct,v.thicknessTolPct) < 0 || v.diePressureMaxKpa <= 0) throw new Error('请检查压力、真空度与偏差范围');
+    var flowActual = (v.pumpRpm * perRevG + v.correctionGMin) / v.glueDensityGml;      // mL/min
     var flowNeed = twet * W * U * v.coatLengthRatio;             // mL/min（t[μm]×W[m]×U[m/min]）
     var nReq = (flowNeed * v.glueDensityGml - v.correctionGMin) / perRevG;
-    var nReqSafe = Math.max(0, nReq);
-    var twetActual = flowActual / Math.max(1e-6, W * U);
-    var dryGsm = twet * v.glueDensityGml * v.solid;
-    var dryUm = twet * v.solid / v.dryDensityGcm3;
+    if (!(flowActual > 0 && nReq > 0)) throw new Error('修正量导致流量或目标泵速无效');
+    var nReqSafe = nReq;
+    var twetActual = flowActual / (W * U * v.coatLengthRatio);
+    var dryGsm = twetActual * v.glueDensityGml * v.solid;
+    var dryUm = dryGsm / v.dryDensityGcm3;
+    if (![flowActual,flowNeed,twetActual,dryGsm,dryUm,nReq].every(x => x > 0 && Number.isFinite(x))) throw new Error('超出可计算范围');
     var pumpDev = nReqSafe > 0 ? (v.pumpRpm - nReqSafe) / nReqSafe * 100 : 0;
     var thickDev = (twetActual - twet) / twet * 100;
     // G* 用「模唇到基材的涂布间隙」，不能用内部狭缝/垫片开口替代。
-    var gstar = v.coatGapUm / Math.max(0.001, twetActual);
-    var gSpeedMin = v.gstarMin * flowActual / (v.coatGapUm * W);
-    var gSpeedMax = v.gstarMax * flowActual / (v.coatGapUm * W);
+    var gstar = v.coatGapUm / twetActual;
+    var gSpeedMin = v.gstarMin * flowActual / (v.coatGapUm * W * v.coatLengthRatio);
+    var gSpeedMax = v.gstarMax * flowActual / (v.coatGapUm * W * v.coatLengthRatio);
 
     var uvDose = v.uvRefEnergy * v.uvRefSpeed / U;
     var uvMaxSpeed = v.uvRefEnergy * v.uvRefSpeed / v.uvTargetEnergy;
@@ -348,13 +213,13 @@
     var maxMeters = Math.PI * (maxM * maxM - coreM * coreM) / (4 * tapeM);
 
     var stations = [
-      { id: 'unwind', name: '放卷', organ: '皮·肌', capacity: v.unwindMax, source: '工程能力输入' },
-      { id: 'pump', name: '供胶泵送', organ: '心·血管', capacity: pumpCap, source: '泵速公式反推' },
-      { id: 'coat', name: '狭缝涂布', organ: '分泌·成皮', capacity: Math.min(v.coatMax, gSpeedMax), source: 'G*窗口 + 涂头能力' },
-      { id: 'dry', name: '干燥', organ: '呼吸·代谢', capacity: dryCap, source: '烘箱长度 ÷ 停留时间' },
-      { id: 'uv', name: 'UV固化', organ: '光合·固化', capacity: uvMaxSpeed, source: '参考能量 × 参考线速 ÷ 目标能量' },
-      { id: 'wind', name: '收卷', organ: '肌·张力', capacity: v.windMax, source: '工程能力输入' },
-      { id: 'slit', name: '分切', organ: '骨·切割', capacity: v.slitMax, source: '工程能力输入' }
+      { id: 'unwind', name: '放卷', capacity: v.unwindMax, source: '工程能力输入' },
+      { id: 'pump', name: '供胶泵送', capacity: pumpCap, source: '泵速公式反推' },
+      { id: 'coat', name: '狭缝涂布', capacity: Math.min(v.coatMax, gSpeedMax), source: 'G*窗口 + 涂头能力' },
+      { id: 'dry', name: '干燥', capacity: dryCap, source: '烘箱长度 ÷ 停留时间' },
+      { id: 'uv', name: 'UV固化', capacity: uvMaxSpeed, source: '参考能量 × 参考线速 ÷ 目标能量' },
+      { id: 'wind', name: '收卷', capacity: v.windMax, source: '工程能力输入' },
+      { id: 'slit', name: '分切', capacity: v.slitMax, source: '工程能力输入' }
     ];
     stations.forEach(function (s) { s.cycleSecPerM = 60 / Math.max(0.001, s.capacity); });
     var bottleneck = stations.reduce(function (a, b) { return b.cycleSecPerM > a.cycleSecPerM ? b : a; }, stations[0]);
@@ -384,7 +249,7 @@
       alarm('gstarEdge', 'warn', 'G* 接近边界', '线速 ' + U.toFixed(2) + ' m/min；当前涂布间隙下建议 ' + gSpeedMin.toFixed(2) + '~' + gSpeedMax.toFixed(2) + ' m/min。', gSpeedMin.toFixed(2) + '~' + gSpeedMax.toFixed(2) + ' m/min');
     }
     if (!api.SHIMS.some(function (s) { return s.value === v.shimUm; })) {
-      alarm('shim', 'warn', '垫片规格未建档', '当前内部狭缝 ' + v.shimUm + ' μm 不在候选清单，须按 SOP 确认后使用。', '50/75/100/125/150/200/250/300/400/450 μm');
+      alarm('shim', 'warn', '垫片规格未建档', '当前内部狭缝 ' + v.shimUm + ' μm 不在候选清单，须另行核实后使用。', '50/75/100/125/150/200/250/300/400/450 μm');
     }
     if (v.vacuumKpa < v.vacuumMinKpa) {
       alarm('vacuum', 'alert', '上游真空不足', '当前真空度 ' + v.vacuumKpa.toFixed(1) + ' kPa，低于下限；接触线易卷气。', '≥ ' + v.vacuumMinKpa.toFixed(1) + ' kPa');
@@ -475,11 +340,14 @@
     var Ums = U * 1000 / 60;
     var twetMm = Qm3s / (Wmm * Ums);
     var twetUm = twetMm * 1000;
-    var tdryUm = twetUm * solid / rho;
+    var dryDensity = num(p.dryDensity);
+    if (!finite(dryDensity) || dryDensity <= 0) throw new Error('请输入干膜表观密度');
+    var tdryUm = twetUm * rho * solid / dryDensity;
     var areaLoading = twetUm * rho * solid; // t[μm] × ρ[g/cm³] × 固含 = g/m²
     var ca = (mu / 1000) * (U / 60) / (sig / 1000); // mPa·s→Pa·s, mN/m→N/m
-    var gstar = gap / Math.max(0.001, twetUm);
+    var gstar = gap / twetUm;
     var shear = (U / 60) / (gap / 1000000); // m/s ÷ m = s⁻¹
+    if (![twetUm,tdryUm,areaLoading,ca,gstar,shear].every(x => x > 0 && Number.isFinite(x))) throw new Error('超出可计算范围');
     var inWindow = ca >= 0.001 && ca <= 1 && gstar >= 1 && gstar <= 10;
     return {
       status: '估算',
@@ -488,7 +356,7 @@
       windowNote: inWindow ? '工作点落在参考涂布窗口内（Ca 0.001~1、G* 1~10）。' : '工作点可能越出参考窗口，需按缺陷表排查。',
       formula: [
         't_wet = Q/(W×U) = ' + Q + ' mL/min ÷ (' + W + ' m × ' + U + ' m/min) ≈ ' + twetUm.toFixed(2) + ' μm',
-        't_dry = t_wet × 固含/ρ ≈ ' + tdryUm.toFixed(2) + ' μm；面密度 ≈ ' + areaLoading.toFixed(2) + ' g/m²',
+        't_dry = t_wet × 湿液密度 × 质量固含 / 干膜表观密度 ≈ ' + tdryUm.toFixed(2) + ' μm；面密度 ≈ ' + areaLoading.toFixed(2) + ' g/m²',
         'Ca = μU/σ ≈ ' + ca.toFixed(4) + '（μ=mPa·s, σ=mN/m）；G* = ' + gstar.toFixed(2)
       ],
       note: api.SOURCE_NOTE + ' 狭缝公式仅作参考建模，本产线为双辊涂布，不可直接套用。'
@@ -530,7 +398,7 @@
       score: avg,
       level: avg >= 85 ? '健康' : (avg >= 65 ? '预警' : '异常'),
       organs: hs,
-      note: '仿生链健康度由各工序参数是否落在规格内计算；仅作工程辅助，判定以实测、SOP 与现场复核为准。'
+      note: '仿生链健康度由各工序参数是否落在规格内计算；仅作工程辅助，判定以实测与现场复核为准。'
     };
   };
 
@@ -546,6 +414,7 @@
   };
   api.importConfig = function (text) {
     var o = JSON.parse(text);
+    if (!o || o.version !== api.VERSION) throw new Error('此文件与当前质量固含模型版本不同，无法直接导入');
     if (!o || typeof o.states !== 'object' || o.states === null) throw new Error('配置缺少 states 对象');
     return { states: o.states, calc: o.calc || null, line: o.line || null };
   };

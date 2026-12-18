@@ -3,74 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- 公开版不含公司 SOP 原件；是否收录由发布者决定。 -->
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>涂布工艺助手 · 公开版</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f7a68'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E6%B6%82%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/style.min.css"><style>.integrated-entry{display:inline-flex;align-items:center;margin-left:10px;padding:7px 11px;border-radius:999px;background:#e2f4ed;color:#176953;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}.integrated-entry:hover{background:#cce9df}</style>
-<link rel="stylesheet" href="assets/offline-override.css">
-<link rel="stylesheet" href="assets/offline-enhance.css">
-<link rel="stylesheet" href="assets/bio/bio.css">
-<link rel="stylesheet" href="assets/slot/slot.css">
-<link rel="stylesheet" href="assets/twin/twin3d.css"><link rel="stylesheet" href="assets/ios-theme.css">
-<!-- 完全离线单机版：不加载 PWA manifest、不加载云端 SDK、不访问任何 CDN。 -->
-<meta name="theme-color" content="#0f6c62">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23007aff'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E6%B6%82%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.min.css?v=1218">
+
+<link rel="stylesheet" href="assets/offline-enhance.css?v=1218">
+<link rel="stylesheet" href="assets/slot/slot.css?v=1218">
+<link rel="stylesheet" href="assets/twin/twin3d.css?v=1218">
+<link rel="stylesheet" href="assets/ios-theme.css?v=1218">
+<meta name="theme-color" content="#007aff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="涂布工艺助手">
-<!-- 完全离线单机版：无 PWA 安装、无云端登录。 -->
 </head>
 <body>
-<header class="topbar">
-  <div class="wrap topbar-in">
-    <div class="brand"><span class="mark">涂</span><div class="brand-txt"><b>涂布工艺助手</b><small>COATING DESK · 公开版</small></div></div>
+<div id="legacyControls" hidden>
     <nav class="tabs" id="tabs">
       <button data-view="kb" class="active">资料检索</button>
-      <button data-view="chem" class="admin-only" hidden>化学品</button>
+      <button data-view="chem" >化学品</button>
       <button data-view="defect">缺陷宝典</button>
       <button data-view="peer">同行视角</button>
       <button data-view="calc">计算工具</button>
       <button data-view="chart">参数图表</button>
-      <button data-view="ai" class="admin-only" hidden>AI 更新</button>
-      <button data-view="feedback" class="admin-only" hidden>意见需求</button>
-      <button data-view="sop" class="admin-only" hidden title="SOP 工艺参数基准：公开版不提供原件与索引">SOP 工艺参数基准</button>
-      <button data-view="edit" class="admin-only" hidden>在线编辑</button>
-      <button data-view="admin" title="说明每种身份能做什么">权限说明</button>
+      <button data-view="admin">本机数据与备份</button>
       <button data-view="r1desk" id="r1Entry" type="button" title="工艺工作台：湿干转换 / 化学品结构卡 / 本地工艺记录">工艺工作台</button>
-    </nav><a class="integrated-entry" href="integrated.html">一体化工作台</a>
-    <div class="topbar-actions">
-      <!-- 管理员入口常显在界面上：装到桌面的图标不带任何地址参数，不能指望用户去手改 URL。
-           点它只做一件事——把本次浏览切到云端登录，公开访客不受影响。 -->
-      <button class="admin-entry" id="adminEntry" type="button" title="管理员账号登录：登录后可用化学品、SOP 工艺参数基准、AI 更新与在线编辑">管理员登录</button>
-      <div class="cloud-pill" id="cloudPill"><i></i><span>检查中…</span></div>
-    </div>
-    <div class="user-chip" id="userChip" hidden>
-      <span class="u-avatar" id="uAvatar">—</span>
-      <span class="u-meta"><b id="uName">—</b><em id="uRole">—</em></span>
-      <button id="uSignOut" type="button">退出</button>
-    </div>
-  </div>
-</header>
-
-<div class="preview-banner" id="previewBanner" hidden>
-  本版在 2026.11.11-offline-1 基础上修正了显示问题，并标注了口径差异。AI 更新 / 意见需求入库 / 在线编辑依赖云端，当前不可用。原件未随公开版提供；化学品库正文未随公开版提供；化工原料检验标准转写未随公开版提供。
+    </nav>
 </div>
-
+<div id="deskShell"></div>
 <main class="wrap">
   <section class="hero">
     <div class="hero-grid">
       <div class="hero-main">
         <div class="hero-line">
           <div class="hero-copy">
-            <span class="eyebrow">COATING DESK · 涂布工艺知识与工程计算</span>
-            <h1>查工艺，算参数</h1>
-            <p>涂布行业资料与常用工程计算，输入即出结果。</p>
+            <h1>工艺资料检索</h1>
           </div>
         </div>
         <div class="search">
-          <input id="q" type="search" placeholder="搜索工艺、缺陷、溶剂、胶系、环氧值、溢胶、公式… 例如：条道 / 卷径 / RTO / 热压膜" autocomplete="off" spellcheck="false">
-          <button id="searchBtn">检索</button>
+          <input id="q" type="search" aria-label="检索工艺资料" placeholder="搜索工艺、缺陷或公式，如条道、泵速、卷径" autocomplete="off" spellcheck="false">
+          <button id="searchBtn">搜索</button>
         </div>
         <div class="hot-wrap">
           <div class="hot collapsed" id="hot"></div>
@@ -78,34 +51,24 @@
         </div>
         <div class="metrics" id="metrics"></div>
       </div>
-      <div class="hero-visual" id="photoHero"></div>
+      <div class="hero-visual" id="lineVisual"><img class="line-drawing" src="assets/coating-path.svg" alt="卷对卷涂布线示意图"></div>
     </div>
   </section>
 
   <section class="view active" id="view-kb">
     <div class="filter" id="catFilter"></div>
-    <div class="list-head"><span id="kbCount"></span><span class="hint">点击条目展开全文 · 按 / 快速聚焦搜索</span></div>
+    <div class="list-head"><span id="kbCount"></span><span class="hint">点击展开全文 · 按 / 搜索</span></div>
     <div class="kb-list" id="kbList"></div>
   </section>
 
   <section class="view" id="view-chem">
-    <div class="card chem-seed" id="chemSeedBox" hidden>
-      <h3>受限数据导入（管理员）</h3>
-      <p class="muted">化学品库正文未随公开版提供。云端受限表导入入口仅管理员场景使用；本公开版不附带正文。这里只在<strong>首次部署或受限表被清空</strong>时用一次：选择此前导出的化学品受限数据 JSON，写入成功后本页立即恢复。</p>
-      <div class="sop-import-row">
-        <input id="chemSeedFiles" type="file" accept=".json,application/json" aria-label="选择化学品受限数据 JSON">
-        <button id="chemSeedBtn" class="primary" type="button">导入受限数据</button>
-      </div>
-      <p class="sop-import-tip">导入前会校验条数（正文 97 条、分区 10、溶剂 24）与必填字段，不合格不写库；写入走管理员策略，非管理员账号一律 42501。</p>
-      <pre id="chemSeedLog" class="sop-log">尚未导入。</pre>
-    </div>
     <div class="chem-layout">
       <aside class="chem-nav" id="chemNav"></aside>
       <div class="chem-main">
         <div class="chem-head">
           <div><h2 id="chemTitle"></h2><p id="chemDesc"></p></div>
           <div class="chem-search">
-            <input id="chemQ" type="search" placeholder="在化学品资料里全文查找… 例如：溢胶 / EEW / BOPP" autocomplete="off" spellcheck="false">
+            <input id="chemQ" type="search" placeholder="材料名称、CAS、缩写或用途" autocomplete="off" spellcheck="false">
             <span id="chemCount"></span>
           </div>
         </div>
@@ -115,7 +78,6 @@
   </section>
 
   <section class="view" id="view-defect">
-    <div class="photo-host photo-host-wide" id="photoDefect"></div>
     <div class="chem-layout">
       <aside class="chem-nav" id="defNav"></aside>
       <div class="chem-main">
@@ -158,6 +120,7 @@
       </aside>
       <div class="calc-main">
         <div class="calc-head"><h2 id="calcTitle"></h2><p id="calcDesc"></p></div>
+        <p id="basisNote" class="route-note" hidden>排风默认按 13% LFL、0 ℃、22.4 L/mol 折算。RTO 与图表采用 25 ℃、24.45 L/mol，默认对照比例为 25% LEL。请按实际气相组成和工况复核，勿混用。</p>
         <div class="calc-io" id="calcIo" hidden></div>
         <div class="calc-form" id="calcForm"></div>
         <div class="calc-actions">
@@ -173,11 +136,10 @@
   </section>
 
   <section class="view" id="view-chart">
-    <div class="photo-host photo-host-wide" id="photoChem"></div>
     <div class="card chart-card">
-      <h2>常用溶剂安全浓度速查</h2>
-      <p>按 HJ 1093 的 25% LEL 控制线折算。同一台 RTO 换溶剂，安全余量可能差近一倍；排风量按最紧的一档设计更稳。</p>
-      <iframe id="chartFrame" src="charts/solvent-lel.html" title="25% LEL 允许浓度对比图" loading="lazy"></iframe>
+      <h2>单一溶剂浓度对比</h2>
+      <p>图和表采用同一组物性。对照比例仅用于估算，实际控制值需按适用规范、现场工况与实测气相组成复核。</p>
+      <iframe id="chartFrame" src="charts/solvent-lel.html?v=1218" title="25% LEL 折算浓度对比图" loading="lazy"></iframe>
     </div>
 
     <div class="card">
@@ -189,6 +151,7 @@
     <div class="card">
       <h2>10 项核心物性速查表</h2>
       <p>20~25 ℃ 公开物性手册常见典型值，仅用于选型排序与配方初算。相对挥发速率以醋酸正丁酯 = 1.0 为基准；表可左右滑动查看全部指标。</p>
+      <p class="prop-note">此表为 14 种基础溶剂的同列对照。更多有温度条件和来源的物性见 <a href="index.html?view=chem&amp;sec=solvent">溶剂与材料</a>。</p>
       <div class="table-wrap" id="propTable"></div>
       <p class="prop-note">δ 为希尔德布兰德总溶解度参数，判相容请用汉森三分量（δD / δP / δH）与实测溶清试验；KB 值只适用于烃类，跨族不可横比。「不适用」表示该项对此类溶剂无常规口径，不是缺数据。防爆分区、职业接触限值、残留与客户验收一律以当批 SDS / CoA / TDS 为准。</p>
     </div>
@@ -200,357 +163,65 @@
     </div>
 
     <div class="card">
-      <h2>LEL 与安全浓度表</h2>
-      <p>LEL 体积分数取自《涂装作业安全规程》资料性附录与公开 MSDS，NMP 取 1.3 vol% 参考值；LEL 质量浓度与 25% LEL 允许浓度按本站统一口径折算。热值、比热与汽化潜热为估算近似值，供排风及热负荷计算调用。</p>
+      <h2>爆炸下限与参考浓度</h2>
+      <p>按 25 ℃、1 atm、24.45 L/mol 折算气体质量浓度。已对照 NIOSH 的 <a href="https://www.cdc.gov/niosh/npg/npgd0619.html" target="_blank" rel="noreferrer">甲苯</a>、<a href="https://www.cdc.gov/niosh/npg/npgd0260.html" target="_blank" rel="noreferrer">乙酸乙酯</a> 和 <a href="https://www.cdc.gov/niosh/npg/npgd0072.html" target="_blank" rel="noreferrer">乙酸正丁酯</a> 爆炸下限。其他旧表值尚未逐项溯源，热物性为近似值，勿用于安全设计。</p>
       <div class="table-wrap" id="solventTable"></div>
     </div>
   </section>
 
-  <section class="view" id="view-ai">
-    <div class="ai-grid">
-      <div class="card">
-        <h2>AI 自动更新资料</h2>
-        <p class="muted">调用云端大模型生成新条目，写入云数据库；下次打开会自动合入检索结果。生成内容只作为工程参考，安全数值必须现场复核。</p>
-        <label class="fld"><span>更新主题</span><input id="aiTopic" type="text" maxlength="80" placeholder="例如：狭缝涂布厚边成因与调整顺序" autocomplete="off"></label>
-        <label class="fld"><span>模型</span><select id="aiModel"></select></label>
-        <div class="ai-actions">
-          <button id="aiRun" class="primary">生成并入库</button>
-          <button id="aiStop" class="ghost" disabled>停止</button>
-        </div>
-        <div class="ai-toggle">
-          <label><input type="checkbox" id="aiAuto" checked> 每 7 天自动检查更新</label>
-          <span id="aiLast">尚无更新记录</span>
-        </div>
-        <pre id="aiLog" class="log">等待操作。</pre>
-      </div>
-      <div class="card">
-        <div class="ai-list-head"><h2>云端资料</h2><span id="aiCount" class="muted"></span></div>
-        <div id="aiList" class="ai-list"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="view" id="view-feedback">
-    <div class="fb-grid">
-      <div class="card">
-        <h2>提需求 / 找资料</h2>
-        <p class="muted">想查的内容没找到？提交后系统会先在本站资料、化学品专页和计算工具里识别覆盖度：已有就直接告诉你在哪；确实没有，才让 AI 生成一条补全建议，交管理员审核后入库。</p>
-        <label class="fld"><span>需求类型</span>
-          <select id="fbKind">
-            <option value="资料">资料补充</option>
-            <option value="功能">功能建议</option>
-            <option value="纠错">内容纠错</option>
-            <option value="其他">其他</option>
-          </select>
-        </label>
-        <label class="fld"><span>标题</span><input id="fbTitle" type="text" maxlength="120" placeholder="例如：PET 预涂膜端面溢胶的来料判定" autocomplete="off"></label>
-        <label class="fld"><span>详细说明</span><textarea id="fbDetail" maxlength="2000" rows="5" placeholder="写清场景、材料、想查的参数或结论。内容越具体，覆盖度识别和 AI 补全越准。"></textarea></label>
-        <label class="fb-check"><input type="checkbox" id="fbAI" checked> 资料未收录时允许 AI 自动补全（进入管理员待审，不直接改正式资料）</label>
-        <div class="ai-actions"><button id="fbSubmit" class="primary">提交并识别</button></div>
-        <div id="fbResult" class="fb-result"></div>
-      </div>
-      <div class="card">
-        <div class="ai-list-head"><h2>我提交的需求</h2><button id="fbRefresh" class="ghost">刷新</button></div>
-        <div id="fbList" class="ai-list"></div>
-        <div class="ai-list-head fb-subhead"><h2>AI 补全建议</h2><span id="fbSugCount" class="muted"></span></div>
-        <div id="fbSugList" class="ai-list"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="view" id="view-edit">
-    <div class="edit-layout">
-      <aside class="edit-nav">
-        <h3>资料编辑</h3>
-        <p class="edit-nav-note">在线编辑仅管理员可用，保存后立即对所有已登录人员生效；在线版先通过站点独立登录页验证。</p>
-        <div class="edit-tabs">
-          <button id="edTabCloud" class="active">云端资料</button>
-          <button id="edTabBuiltin">内置资料</button>
-        </div>
-        <input id="edQ" type="search" placeholder="搜索标题或关键词…" autocomplete="off" spellcheck="false">
-        <div id="edList" class="edit-list"></div>
-        <button id="edNew" class="edit-new">＋ 新建资料</button>
-      </aside>
-      <div class="edit-main">
-        <div class="edit-head">
-          <div><h2 id="edTitle">在线编辑资料</h2><p id="edDesc">从左侧选一条开始编辑，或直接新建。</p></div>
-          <span id="edState" class="edit-state">未选择</span>
-        </div>
-        <div id="edNotice" class="edit-notice" hidden></div>
-        <div class="edit-form">
-          <label>标题 <em>修订内置资料时不要改标题，否则不会覆盖原条目</em>
-            <input id="edTopic" type="text" maxlength="120" placeholder="资料标题"></label>
-          <label>分类
-            <select id="edCategory"></select></label>
-          <label>摘要
-            <textarea id="edSummary" rows="2" maxlength="400" placeholder="一句话说明"></textarea></label>
-          <label>正文 <em>支持换行</em>
-            <textarea id="edBody" rows="14" maxlength="8000" placeholder="正文内容"></textarea></label>
-          <label>关键词 <em>逗号分隔</em>
-            <input id="edKeywords" type="text" maxlength="120" placeholder="例如：溢胶, 熟化, 环氧值"></label>
-          <label>来源说明
-            <input id="edSource" type="text" maxlength="200" placeholder="例如：管理员修订 · 现场复核"></label>
-          <div class="edit-actions">
-            <button id="edSave" class="primary">保存并发布</button>
-            <button id="edDelete" class="ghost" hidden>删除这条</button>
-            <button id="edCancel" class="ghost">清空表单</button>
-          </div>
-          <p class="edit-foot">保存会写入云端资料库，并按标题覆盖站内同名条目（资料检索、化学品、同行视角同步生效）。删除只影响云端条目，内置资料会恢复原样。</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <section class="view" id="view-admin">
-    <div class="admin-grid">
-      <div class="card admin-hero">
-        <h2>这一站谁能用什么</h2>
-        <p class="muted">本站通过站点独立登录页保护完整离线内容。登录后可查看资料检索、缺陷宝典、同行视角、<span data-calc-count>34</span> 项计算工具、参数图表、化学品与一体化工作台。云端更新、意见提交和在线编辑仍按原有管理员权限运行。公开版不提供 SOP 原件与索引。</p>
-        <div id="adminInfo" class="admin-info"></div>
-        <!-- 权限矩阵单独一块：身份信息与「哪种身份能做什么」分开，避免把别档身份的能力读成本档身份。 -->
-        <div id="permMatrix"></div>
-      </div>
-      <div class="card admin-only">
-        <div class="ai-list-head"><h2>历史查看申请（仅留档）</h2><button id="admRefresh" class="ghost">刷新</button></div>
-        <div id="admRequests" class="admin-list"></div>
-      </div>
-      <div class="card admin-only">
-        <div class="ai-list-head"><h2>需求处理</h2><span id="admReqCount" class="muted"></span></div>
-        <div id="admFeatures" class="admin-list"></div>
-      </div>
-      <div class="card admin-only">
-        <div class="ai-list-head"><h2>AI 补全建议 · 待采纳</h2><span id="admSugCount" class="muted"></span></div>
-        <div id="admSuggestions" class="admin-list"></div>
-      </div>
+    <div class="card local-settings">
+      <h2>本机数据与备份</h2>
+      <p>无需登录。路线、试验和工艺记录保存在当前浏览器，不会自动同步到其他设备。更换浏览器或清理缓存前请先备份。</p>
+      <div id="backupHome"></div>
+      <h3>公开版收录范围</h3>
+      <p>工艺资料、公开牌号、缺陷宝典、<span data-calc-count>34</span> 项计算工具和产线模型可直接使用。请勿录入涉密资料。</p>
+      <h3>结果使用说明</h3>
+      <p>计算与模型仅用于工程估算。安全、排放和放行结论须依据现场检测、当批 SDS 和批准文件复核。</p>
     </div>
   </section>
-
-  <section class="view" id="view-sop">
-    <div class="card sop-hero">
-      <h2>SOP 作业工艺参数基准</h2>
-      <p class="muted"><b>公开版不提供 SOP 原件与索引卡片。</b>本页为空态：不展示任何文件名、编号、品名、线体或指纹。下面的本机导入区是可选的：手上有工艺参数基准文件时，选中它会在浏览器里零依赖解析、生成卡片与预览，数据只留在这台电脑，不上传、不共享。</p>
-      <div id="sopStatus" class="sop-status"></div>
-      <div class="sop-import" id="sopImportBox">
-        <div class="sop-import-row">
-          <input id="sopFiles" type="file" multiple accept=".xls,.xlsx" aria-label="选择 SOP 原件">
-          <button id="sopImportBtn" class="primary" type="button">校验并导入选中原件</button>
-        </div>
-        <p class="sop-import-tip">做新版或补充工艺参数基准时用：选中本机上的发行版原件（xls / xlsx，可一次多选，也可以直接拖进这个框）——<strong>卡片和原文件预览会在导入时自动生成</strong>，不用另外准备任何文件。导入后点卡片上的「编辑」即可修正品名 / 线体 / 版本等信息；点「删除」只从这台电脑移除，磁盘原件不受影响。<strong>导入的数据只存在本机浏览器，不会上传，也不会同步给其他人</strong>；换浏览器或清除站点数据就看不到了，重要原件请保留磁盘副本。老格式 .xls 无法在浏览器里还原版式，仍可检索和打开原件。导入前会逐份计算 SHA256 并登记指纹，本地文件仅被读取，不会被修改。</p>
-        <pre id="sopImportLog" class="sop-log">尚未导入。</pre>
-      </div>
-    </div>
-
-    <div class="card sop-cloud" id="sopCloudBox">
-      <h3>管理员私有存储 · 一次性导入</h3>
-      <p class="muted">上面那份是本机库，这份是云端。选中发行版原件后，浏览器会算 SHA256、生成原文件版式预览，然后把<strong>原件与预览一起上传到 <code>users/&lt;管理员UID&gt;/sop</code> 与 <code>users/&lt;管理员UID&gt;/preview</code></strong>，并把登记信息写进受限索引表 <code>restricted_sop_index</code>。这三处都在服务端私有域，公开发布包里一份都没有，访客拿不到、也列不出来。<strong>只有首次部署、换机，或私有存储被清空时才需要用一次</strong>；平时新版工艺参数基准走上面本机导入即可。</p>
-      <div class="sop-import-row">
-        <input id="sopCloudFiles" type="file" multiple accept=".xls,.xlsx" aria-label="选择要上传到管理员私有存储的 SOP 原件">
-        <button id="sopCloudBtn" class="primary" type="button">上传到管理员私有存储</button>
-      </div>
-      <p class="sop-import-tip">同一份原件（按 SHA256 判定）不会重复上传；已在私有索引里的会直接跳过。上传过程只读本地文件，不改动磁盘原件。</p>
-      <pre id="sopCloudLog" class="sop-log">尚未上传。</pre>
-    </div>
-
-    <div class="card sop-search">
-      <label class="fld"><span>品名</span>
-        <input id="sopProduct" type="search" list="sopProductList" placeholder="输入品名关键词" autocomplete="off" spellcheck="false"></label>
-      <datalist id="sopProductList"></datalist>
-      <label class="fld"><span>线体</span>
-        <input id="sopLine" type="search" list="sopLineList" placeholder="输入线体关键词" autocomplete="off" spellcheck="false"></label>
-      <datalist id="sopLineList"></datalist>
-      <label class="fld"><span>文件编号 / 版本 / 胶水编号</span>
-        <input id="sopKw" type="search" placeholder="输入文件编号 / 版本 / 胶水编号" autocomplete="off" spellcheck="false"></label>
-    </div>
-
-    <div class="sop-quick" id="sopQuick">
-      <span>快捷筛选</span>
-      <button type="button" id="sopClear" class="sop-clear">清空筛选</button>
-    </div>
-
-    <div class="list-head"><span id="sopCount"></span><span class="hint">公开版无内置索引 · 原件未随公开版提供</span></div>
-    <div id="sopList" class="sop-list"></div>
-  </section>
-
-  <section class="view" id="view-r1desk" aria-label="工艺工作台 R1 最小闭环"></section>
+  <section class="view" id="view-r1desk" aria-label="工艺换算与记录"></section>
 
   <section class="view" id="view-twin" aria-label="涂布产线数字孪生 · 节拍与瓶颈分析"></section>
 
   <section class="view" id="view-slot" aria-label="狭缝涂布仿生链 · 从配胶到分切"></section>
 </main>
 
-  <div class="sop-dlg-mask" id="sopDlg" role="dialog" aria-modal="true" aria-label="SOP 原文件预览与管理" hidden></div>
-
 <footer class="wrap foot">
   <span>涂布工艺助手 · 内置资料 <b id="footKb">0</b> 条 / 计算工具 <b id="footCalc">0</b> 项</span>
   <span>计算结果均为工程估算，安全与排放结论以现场检测、MSDS 与属地规范为准。</span>
   <span id="footVersion" class="foot-version"></span>
-  <button id="pwaInstall" class="foot-install" type="button">怎么装到手机</button>
 </footer>
-
-<div class="gate hidden" id="gate" role="dialog" aria-modal="true" aria-label="登录与访问权限">
-  <div class="gate-card" id="gateCard">
-    <h2 class="gate-title">正在核对登录状态…</h2>
-    <p class="gate-sub">正在读取云端权限状态，暂不加载任何资料。</p>
-  </div>
-</div>
-
-<!-- 安装引导：层级高于登录门禁，未登录时也能看到、点得到 -->
-<button class="install-fab" id="installFab" type="button">装到桌面</button>
-<div class="install-mask" id="installMask" hidden>
-  <div class="install-dlg" role="dialog" aria-modal="true" aria-labelledby="installTitle">
-    <button class="install-close" id="installClose" type="button" aria-label="关闭">×</button>
-    <span class="install-kicker">PWA · 添加到主屏幕</span>
-    <h2 id="installTitle">把涂布工艺助手装到手机桌面</h2>
-    <p class="install-lead">装好后有独立图标、全屏打开，没有浏览器地址栏；内置资料和 <span data-calc-count>34</span> 项计算工具断网也能用。</p>
-    <p class="install-lead">桌面图标打开后如果一直空白、或提示 403，多半是旧图标里存的地址过期了：把旧图标删掉，从本站首页重新「添加到主屏幕」即可。管理员登录不需要改地址，点页面右上角「管理员登录」就行。</p>
-    <div class="install-wechat" id="installWechat" hidden>
-      <b>你当前是在微信里打开的</b>
-      <p>微信内置浏览器没有「添加到主屏幕」，部分登录方式也会受限。请先点右上角「⋯」→「在浏览器中打开」，然后按下面对应系统的步骤操作；管理员可在页面内点「管理员登录」。</p>
-      <button id="installCopy" class="ghost" type="button">复制本页链接</button>
-    </div>
-    <div class="install-os" id="installOs"></div>
-    <button class="primary install-direct" id="installDirect" type="button" hidden>直接安装</button>
-    <button class="install-switch" id="installSwitch" type="button">我用的不是这个系统，看其他方式 ▾</button>
-    <div class="install-all" id="installAll" hidden></div>
-    <p class="install-note">登录、云端资料、AI 更新、意见需求与在线编辑需要联网；断网会自动进入离线只读模式。化学品页与 SOP 工艺参数基准仅管理员账号可用，公开链接下不加载、不显示。</p>
-  </div>
-</div>
-
 <div class="toast" id="toast" role="status"></div>
 
-<!-- 除 vendor SDK 外的脚本全部 defer：保持原有执行顺序，但不再阻塞 HTML 与样式的首次绘制。
-     引用的是 tools/minify.js 生成的 .min 产物；tools/verify.js 会逐文件校验产物与源码同步，
-     改了源码却忘记跑 node tools/minify.js 会直接回归失败。 -->
-<script defer src="assets/cloud-config.min.js"></script>
-<script defer src="assets/cloud.min.js"></script>
-<script defer src="assets/local-store.min.js"></script>
-<script defer src="assets/offline-data.js"></script>
-<script defer src="assets/r1/r1-core.js"></script>
-<script defer src="assets/r1/r1-ui.js"></script>
-<script defer src="assets/twin/twin-core.js"></script>
-<script defer src="assets/twin/twin-ui.js"></script>
-<script defer src="assets/twin/twin3d.js"></script>
-<script defer src="assets/slot/slot-core.js"></script>
-<script defer src="assets/slot/slot-ui.js"></script>
-<script defer src="assets/access.min.js"></script>
-<script defer src="assets/offline-bootstrap.js"></script>
-<script defer src="assets/raw-material-standards.js"></script>
-<script defer src="assets/knowledge.min.js"></script>
-<script defer src="assets/products.min.js"></script>
-<script defer src="assets/peers.min.js"></script>
-<script defer src="assets/peers-companies.min.js"></script>
-<script defer src="assets/peers-more.min.js"></script>
-<script defer src="assets/calculators.min.js"></script>
-<script defer src="assets/calculators-pro.min.js"></script>
-<script defer src="assets/calculators-lab.min.js"></script>
-<script defer src="assets/solvent-props.min.js"></script>
-<script defer src="assets/defects.min.js"></script>
-<script defer src="assets/xlsx-lite.min.js"></script>
-<script defer src="assets/search.min.js"></script>
-<script defer src="assets/version.min.js"></script>
-<script defer src="assets/photos.min.js"></script>
-<script defer src="assets/app.min.js"></script>
-<script defer src="assets/calc-cockpit-link.js"></script>
-<script defer src="assets/bio/bio.js"></script>
-<!-- 原有 28 个脚本顺序不变；离线增强层放最后执行。 -->
-<script defer src="assets/offline-enhance.js"></script>
-<script>
-  window.addEventListener('DOMContentLoaded', function () {
-    var tabs = document.getElementById('tabs');
-    if (!tabs || document.getElementById('sideNav')) return;
-    tabs.classList.add('legacy-tabs');
-    tabs.setAttribute('aria-hidden', 'true');
-
-    var integratedLink = document.querySelector('.integrated-entry');
-    var reportLink = document.createElement('a');
-    reportLink.className = 'nav-link';
-    reportLink.href = 'integrated.html#reportCard';
-    reportLink.textContent = '报告与复盘';
-
-    var sideNav = document.createElement('nav');
-    sideNav.className = 'side-nav';
-    sideNav.id = 'sideNav';
-    sideNav.setAttribute('aria-label', '功能分组');
-    tabs.parentNode.insertBefore(sideNav, tabs);
-
-    var groups = [
-      { label: '工作台', views: ['r1desk'], links: [integratedLink] },
-      { label: '资料', views: ['kb', 'chem', 'peer', 'sop'] },
-      { label: '计算', views: ['calc', 'chart'] },
-      { label: '质量', views: ['defect', 'experiment', 'inspection'] },
-      { label: '产线', views: ['twin', 'slot'] },
-      { label: '报告', links: [reportLink] },
-      { label: '设置', views: ['admin', 'feedback', 'ai', 'edit'] }
-    ];
-
-    function findSource(view) {
-      var buttons = tabs.querySelectorAll('button[data-view]');
-      for (var i = 0; i < buttons.length; i += 1) {
-        if (buttons[i].getAttribute('data-view') === view) return buttons[i];
-      }
-      return null;
-    }
-
-    function render() {
-      while (sideNav.firstChild) sideNav.removeChild(sideNav.firstChild);
-      groups.forEach(function (group) {
-        var groupEl = document.createElement('section');
-        groupEl.className = 'nav-group';
-        var count = 0;
-
-        (group.views || []).forEach(function (view) {
-          var source = findSource(view);
-          if (!source || source.hidden) return;
-          var item = document.createElement('button');
-          item.type = 'button';
-          item.className = 'nav-item';
-          item.setAttribute('data-view', view);
-          item.textContent = source.textContent.trim();
-          item.addEventListener('click', function () {
-            var current = findSource(view);
-            if (current) current.click();
-          });
-          if (source.classList.contains('active')) item.classList.add('active');
-          groupEl.appendChild(item);
-          count += 1;
-        });
-
-        (group.links || []).forEach(function (link) {
-          if (!link) return;
-          link.classList.add('nav-link');
-          groupEl.appendChild(link);
-          count += 1;
-        });
-
-        if (!count) return;
-        var label = document.createElement('div');
-        label.className = 'nav-group-label';
-        label.textContent = group.label;
-        groupEl.insertBefore(label, groupEl.firstChild);
-        sideNav.appendChild(groupEl);
-      });
-    }
-
-    render();
-    var observer = new MutationObserver(function () { render(); });
-    observer.observe(tabs, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
-
-    /* 集成工作台使用 query 路由打开动态质量模块。app 主脚本先初始化，
-       此处在动态入口生成后再转发一次点击，避免重复维护另一套路由。 */
-    var route = '';
-    try { route = new URLSearchParams(location.search).get('view') || ''; } catch (e) {}
-    if (route) {
-      window.setTimeout(function () {
-        var target = findSource(route);
-        if (target) target.click();
-      }, 0);
-    }
-  }, { once: true });
-</script>
-<!-- 离线版不注册 Service Worker、不请求正式链接。 -->
+<script defer src="assets/r1/r1-core.js?v=1218"></script>
+<script defer src="assets/r1/r1-ui.js?v=1218"></script>
+<script defer src="assets/twin/twin-core.js?v=1218"></script>
+<script defer src="assets/twin/twin-ui.js?v=1218"></script>
+<script defer src="assets/twin/twin3d.js?v=1218"></script>
+<script defer src="assets/slot/slot-core.js?v=1218"></script>
+<script defer src="assets/slot/slot-ui.js?v=1218"></script>
+<script defer src="assets/knowledge.min.js?v=1218"></script>
+<script defer src="assets/products.min.js?v=1218"></script>
+<script defer src="assets/peers.min.js?v=1218"></script>
+<script defer src="assets/peers-companies.min.js?v=1218"></script>
+<script defer src="assets/peers-more.min.js?v=1218"></script>
+<script defer src="assets/calculators.min.js?v=1218"></script>
+<script defer src="assets/calculators-pro.min.js?v=1218"></script>
+<script defer src="assets/calculators-lab.min.js?v=1218"></script>
+<script defer src="assets/solvent-props.min.js?v=1218"></script>
+<script defer src="assets/defects.min.js?v=1218"></script>
+<script defer src="assets/xlsx-lite.min.js?v=1218"></script>
+<script defer src="assets/search.min.js?v=1218"></script>
+<script defer src="assets/version.min.js?v=1218"></script>
+<script defer src="assets/chemicals.min.js?v=1218"></script>
+<script defer src="assets/public-materials.js?v=1218"></script>
+<script defer src="assets/solvent-identity.js?v=1218"></script>
+<script defer src="assets/material-library.js?v=1218"></script>
+<script defer src="assets/app.min.js?v=1218"></script>
+<script defer src="assets/calc-cockpit-link.js?v=1218"></script>
+<script defer src="assets/route-model.js?v=1218"></script>
+<script defer src="assets/offline-enhance.js?v=1218"></script>
+<script defer src="assets/desk-shell.js?v=1218"></script>
 </body>
 </html>
-
-
-
-
