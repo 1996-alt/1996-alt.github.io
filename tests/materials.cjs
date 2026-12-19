@@ -1,0 +1,138 @@
+'use strict';
+const assert=require('node:assert/strict');
+const w=require('./load-materials.cjs')();
+const {rows,find}=w.MaterialLibrary;
+const {choices,transfer,payload}=w.MaterialTools;
+const tools=Object.fromEntries(w.CALCS.map(t=>[t.id,t]));
+const defaults=id=>Object.fromEntries(tools[id].fields.map(f=>[f.k,f.def]));
+const run=(id,v)=>tools[id].calc({...defaults(id),...v});
+const result=(id,v,k)=>run(id,v).rows.find(row=>row.k===k).v;
+const close=(x,y,eps=1e-7)=>assert.ok(Math.abs(Number(x)-y)<=eps,x+' ≠ '+y);
+const secure=url=>assert.equal(new URL(url).protocol,'https:');
+const unique=new Set();
+let count=0;
+for (const r of rows){
+  if(r.cas){
+    const digits=r.cas.replaceAll('-','').split('').reverse().map(Number);
+    assert.equal(digits.slice(1).reduce((sum,d,i)=>sum+(i+1)*d,0)%10,digits[0],r.cas);
+    assert.ok(!unique.has(r.cas));
+    unique.add(r.cas);
+    assert.equal(find(r.cas)[0],r);
+  }
+  assert.ok(r.limit&&r.name&&r.source&&r.use);
+  secure(r.url);
+  for (const [key,tuple] of Object.entries(r.props||{})){
+    assert.ok(w.MATERIAL_FIELDS[key],key);
+    const [value,condition,source,url]=tuple;
+    assert.ok(tuple.length===4&&value!==null&&value!==''&&condition&&source,r.name+' '+key);
+    assert.ok(typeof value==='string'||Number.isFinite(value));
+    secure(url);
+    ++count;
+  }
+}
+assert.equal(rows.length,60);
+assert.equal(count,630);
+assert.equal(find('BA').length,2);
+assert.equal(find('PMA').length,1);
+assert.equal(find('PM')[0].cas,'107-98-2');
+assert.equal(find('DPMA')[0].rho,.974);
+assert.equal(find('DPMA')[0].props.rho[1],'25 ℃');
+assert.equal(find('PMA')[0].props.rhoAlt[0],.963);
+assert.equal(find('EEP')[0].props.bp[0],'165–172');
+assert.equal(find('EEP')[0].dry,false);
+assert.equal(find('NMP')[0].hv,448.4);
+assert.equal(find('NMP')[0].bp,203.85);
+assert.equal(find('nBA',w.SOLVENTS)[0].lel,1.2);
+assert.equal(find('nBA',w.SOLVENTS)[0].props.lelAlt[0],1.7);
+assert.equal(w.SOLVENTS.filter(s=>s.dry).length,28);
+assert.equal(w.SOLVENTS.filter(s=>s.safety).length,32);
+assert.equal(w.SOLVENTS.filter(s=>s.lhv).length,28);
+assert.equal(w.SOLVENTS.filter(s=>s.props.kb).length,3);
+for(const s of w.SOLVENTS.slice(0,14)){
+  for (const k of ['rho','ev','bp','vis','st','eps','vp','hsp','mw','mp','cp']) assert.ok(s.props[k],s.name+' '+k);
+  if(s.id!=='water') for(const k of ['fp','lel','uel','lhv']) assert.ok(s.props[k]);
+  assert.ok(s.props.hv||s.props.hvRef);
+}
+for (const p of w.CHEM_PRODUCTS){
+  if(p.related) for(const cas of p.related)assert.ok(unique.has(cas));
+  else {secure(p.url);assert.ok(p.kv.length&&p.limit&&p.source);}
+  if(p.eew)assert.ok(p.kv.find(([k])=>k==='环氧当量')[1].includes(p.eew.join('–')));
+}
+assert.equal(w.CHEM_PRODUCTS.filter(r=>r.grade).length,58);
+assert.equal(w.HARDENERS.length,8);
+assert.equal(w.CHEM_MONOMERS.filter(r=>r.props.tg).length,16);
+assert.ok(!choices.some(c=>c.r.cas==='112-55-0'&&c.tool==='tg'));
+let links=0;
+for(const c of choices){
+  secure(c.url);
+  const tool=tools[c.tool],v=payload(c);
+  for(const [k,value] of Object.entries(v)){
+    const f=tool.fields.find(f=>f.k===k);
+    assert.ok(f,c.r.name+' '+c.tool+' '+k);
+    if(f.type==='select')assert.ok(f.options.some(([option])=>String(option)===String(value)),k);
+    if(f.when)assert.ok(f.when({...defaults(c.tool),...v}),c.tool+' '+k);
+  }
+  if(c.r.eew&&c.tool==='epoxy'){
+    assert.equal(v.eew,'');
+    assert.throws(()=>run(c.tool,v));
+    v.eew=c.r.eew[0];
+  }
+  const output=run(c.tool,v);
+  assert.ok(output.rows.length>0);
+  assert.doesNotMatch(JSON.stringify(output.rows),/NaN|Infinity|undefined/);
+  ++links;
+}
+for (const s of w.SOLVENTS){
+  assert.ok(s.rho>0&&s.mw>0&&s.rer>0);
+  const id=s.id;
+  if(s.dry){
+    const p=tools.drying.presets.map[id];
+    assert.ok(Number.isFinite(p.bp)&&p.cp>0&&p.hv>0);
+    const heat=result('drying',{...p,preset:id,mass:3600,web:0,loss:0,tin:20},'总热负荷（含损失）');
+    close(heat,p.cp*(p.bp-20)+p.hv,.0051);
+  }else assert.equal(tools.drying.presets.map[id],undefined);
+  if(!s.safety)continue;
+  const mass=s.lel*s.mw/2.445;
+  const data=run('solvmix',{rows:'2',s1:id,p1:50,s2:id,p2:50});
+  close(data.mixture.rho,s.rho);
+  close(data.mixture.lelMix,s.lel);
+  close(data.mixture.mwComb,s.mw);
+  close(result('oven',{solv:id,basis:'amb'},'LEL 质量浓度'),mass,.0051);
+  close(result('rto',{solv:String(w.SOLVENTS.indexOf(s))},'LEL 质量浓度'),mass,.0051);
+  const res=run('residual',{solvent:id,wet:100,speed:10,width:1000,solid:50});
+  assert.equal(+res.rows.find(x=>x.k==='25% LEL 参考风量').v,Math.ceil(30000/.25/mass));
+}
+const input={rows:'2',s1:'tol',s2:'ea',p1:92.1384,p2:88.1051};
+const mix=run('solvmix',input).mixture;
+close(mix.lelMix,2/(1/1.1+1/2));
+close(mix.rho,(92.1384+88.1051)/(92.1384/.8669+88.1051/.9006));
+const out=Object.fromEntries(transfer(mix).map(a=>[a.tool,a.values]));
+close(out.solid.rhoS,mix.rho);
+const v={...defaults('oven'),...out.oven,basis:'amb',pct:.25};
+assert.equal(result('rto',out.rto,'LEL 质量浓度'),result('oven',v,'LEL 质量浓度'));
+const {io}=tools.oven;
+const sheet=io.exportGrid(v).grid;
+const meta=sheet.find(row=>row[0]==='风量参数 v3');
+meta[6]=JSON.stringify(JSON.parse(meta[6]).reverse());
+const restored=io.parseGrid(sheet).values;
+for(const k of Object.keys(out.oven))assert.equal(restored[k],v[k]);
+meta.splice(0,meta.length,'风量参数 v2','amb',.25,1,'mix',0,1,2,3,4,5,0,6);
+const old=io.parseGrid(sheet).values;
+const valid=w.SOLVENTS.filter(s=>s.safety);
+for(const [i,id] of ['ea','mek','npa','cyc','tol','bac'].entries()){
+  assert.equal(old['mp'+valid.findIndex(s=>s.id===id)],i+1);
+}
+meta[11]=1;
+assert.throws(()=>io.parseGrid(sheet));
+const wetMix=run('solvmix',{...input,s2:'water'}).mixture;
+assert.equal(transfer(wetMix).length,1);
+assert.equal(transfer(wetMix)[0].tool,'solid');
+assert.throws(()=>run('drying',{hv:0}));
+assert.throws(()=>run('units',{kind:'nco',val:0}));
+close(result('units',{kind:'kg',val:9.67,rho:.967},'体积'),10);
+close(result('units',{kind:'liter',val:10,rho:.967},'质量'),9.67);
+close(result('units',{kind:'mol',val:132.1577,mw:132.1577},'物质的量'),1);
+close(result('units',{kind:'nco',val:21},'NCO 当量'),200);
+close(result('epoxy',{basis:'eew',eew:190,ahew:60},'固化剂 phr'),31.58);
+assert.equal(new Set(choices.map(c=>c.tool)).size,18);
+console.log('物性校验通过。'+count+' 个来源字段，'+links+' 个材料带入选项，18 项工具，混合跨页与新旧表往返通过。');

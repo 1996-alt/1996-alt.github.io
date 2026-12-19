@@ -6,17 +6,18 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>涂布工艺助手 · 公开版</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23007aff'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E6%B6%82%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/style.min.css?v=1218">
+<link rel="stylesheet" href="assets/style.min.css?v=1219">
 
-<link rel="stylesheet" href="assets/offline-enhance.css?v=1218">
-<link rel="stylesheet" href="assets/slot/slot.css?v=1218">
-<link rel="stylesheet" href="assets/twin/twin3d.css?v=1218">
-<link rel="stylesheet" href="assets/ios-theme.css?v=1218">
+<link rel="stylesheet" href="assets/offline-enhance.css?v=1219">
+<link rel="stylesheet" href="assets/slot/slot.css?v=1219">
+<link rel="stylesheet" href="assets/twin/twin3d.css?v=1219">
+<link rel="stylesheet" href="assets/ios-theme.css?v=1219">
 <meta name="theme-color" content="#007aff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="涂布工艺助手">
+<link rel="stylesheet" href="assets/materials.css?v=1219">
 </head>
 <body>
 <div id="legacyControls" hidden>
@@ -121,6 +122,7 @@
       <div class="calc-main">
         <div class="calc-head"><h2 id="calcTitle"></h2><p id="calcDesc"></p></div>
         <p id="basisNote" class="route-note" hidden>排风默认按 13% LFL、0 ℃、22.4 L/mol 折算。RTO 与图表采用 25 ℃、24.45 L/mol，默认对照比例为 25% LEL。请按实际气相组成和工况复核，勿混用。</p>
+        <div id="materialLink" hidden></div>
         <div class="calc-io" id="calcIo" hidden></div>
         <div class="calc-form" id="calcForm"></div>
         <div class="calc-actions">
@@ -139,32 +141,19 @@
     <div class="card chart-card">
       <h2>单一溶剂浓度对比</h2>
       <p>图和表采用同一组物性。对照比例仅用于估算，实际控制值需按适用规范、现场工况与实测气相组成复核。</p>
-      <iframe id="chartFrame" src="charts/solvent-lel.html?v=1218" title="25% LEL 折算浓度对比图" loading="lazy"></iframe>
+      <iframe allowfullscreen id="chartFrame" src="charts/solvent-lel.html?v=1219" title="25% LEL 折算浓度对比图" loading="lazy"></iframe>
     </div>
 
     <div class="card">
-      <h2>溶剂选型 · 10 项核心指标</h2>
-      <p>选溶剂不只是看沸点。下面 10 项是配胶、涂布、干燥、防爆与来料核对时真正要落在工艺卡上的量；前 6 项决定能不能涂好，后 4 项决定能不能稳定地量产。</p>
-      <div id="propMeta" class="prop-meta"></div>
-    </div>
-
-    <div class="card">
-      <h2>10 项核心物性速查表</h2>
-      <p>20~25 ℃ 公开物性手册常见典型值，仅用于选型排序与配方初算。相对挥发速率以醋酸正丁酯 = 1.0 为基准；表可左右滑动查看全部指标。</p>
-      <p class="prop-note">此表为 14 种基础溶剂的同列对照。更多有温度条件和来源的物性见 <a href="index.html?view=chem&amp;sec=solvent">溶剂与材料</a>。</p>
+      <h2>溶剂物性对照</h2>
+      <p>切换指标组，点材料名查看完整出处。数值下方是试验条件。挥发速率以乙酸正丁酯为 1，KB 仅对适用烃类列值。不同方法的溶解度参数不能直接等同。</p>
+      <div id="propMeta" class="mat-controls"></div>
       <div class="table-wrap" id="propTable"></div>
-      <p class="prop-note">δ 为希尔德布兰德总溶解度参数，判相容请用汉森三分量（δD / δP / δH）与实测溶清试验；KB 值只适用于烃类，跨族不可横比。「不适用」表示该项对此类溶剂无常规口径，不是缺数据。防爆分区、职业接触限值、残留与客户验收一律以当批 SDS / CoA / TDS 为准。</p>
+      <p>未查到适用数值的项目显示为横线。汽化热保留来源温度。低位热值区分手册值、厂商预测和换算值。换算时从标准液相燃烧焓绝对值扣除生成水的汽化热，再除以摩尔质量。<a href="https://webbook.nist.gov/cgi/cbook.cgi?Name=water&amp;cTC=on&amp;cTG=on" target="_blank" rel="noreferrer">NIST 水的气液生成焓差为 44.004 kJ/mol</a>。</p>
     </div>
-
-    <div class="card">
-      <h2>次要指标 · 检测 / 出货报告里偶尔出现</h2>
-      <p>这几项不参与日常选型，但来料鉴别、溶剂回收与安全评价会用到，收到 CoA 时顺手核对即可。</p>
-      <div class="table-wrap" id="propMinor"></div>
-    </div>
-
     <div class="card">
       <h2>爆炸下限与参考浓度</h2>
-      <p>按 25 ℃、1 atm、24.45 L/mol 折算气体质量浓度。已对照 NIOSH 的 <a href="https://www.cdc.gov/niosh/npg/npgd0619.html" target="_blank" rel="noreferrer">甲苯</a>、<a href="https://www.cdc.gov/niosh/npg/npgd0260.html" target="_blank" rel="noreferrer">乙酸乙酯</a> 和 <a href="https://www.cdc.gov/niosh/npg/npgd0072.html" target="_blank" rel="noreferrer">乙酸正丁酯</a> 爆炸下限。其他旧表值尚未逐项溯源，热物性为近似值，勿用于安全设计。</p>
+      <p>质量浓度按 25 ℃、1 atm 和 24.45 L/mol 折算。爆炸极限的试验温度另列，数值未经温度校正。乙酸正丁酯按 ICSC 取 1.2 vol%，NIOSH 列 1.7 vol%。只供估算，不能用作安全设计或放行依据。</p>
       <div class="table-wrap" id="solventTable"></div>
     </div>
   </section>
@@ -194,34 +183,44 @@
 </footer>
 <div class="toast" id="toast" role="status"></div>
 
-<script defer src="assets/r1/r1-core.js?v=1218"></script>
-<script defer src="assets/r1/r1-ui.js?v=1218"></script>
-<script defer src="assets/twin/twin-core.js?v=1218"></script>
-<script defer src="assets/twin/twin-ui.js?v=1218"></script>
-<script defer src="assets/twin/twin3d.js?v=1218"></script>
-<script defer src="assets/slot/slot-core.js?v=1218"></script>
-<script defer src="assets/slot/slot-ui.js?v=1218"></script>
-<script defer src="assets/knowledge.min.js?v=1218"></script>
-<script defer src="assets/products.min.js?v=1218"></script>
-<script defer src="assets/peers.min.js?v=1218"></script>
-<script defer src="assets/peers-companies.min.js?v=1218"></script>
-<script defer src="assets/peers-more.min.js?v=1218"></script>
-<script defer src="assets/calculators.min.js?v=1218"></script>
-<script defer src="assets/calculators-pro.min.js?v=1218"></script>
-<script defer src="assets/calculators-lab.min.js?v=1218"></script>
-<script defer src="assets/solvent-props.min.js?v=1218"></script>
-<script defer src="assets/defects.min.js?v=1218"></script>
-<script defer src="assets/xlsx-lite.min.js?v=1218"></script>
-<script defer src="assets/search.min.js?v=1218"></script>
-<script defer src="assets/version.min.js?v=1218"></script>
-<script defer src="assets/chemicals.min.js?v=1218"></script>
-<script defer src="assets/public-materials.js?v=1218"></script>
-<script defer src="assets/solvent-identity.js?v=1218"></script>
-<script defer src="assets/material-library.js?v=1218"></script>
-<script defer src="assets/app.min.js?v=1218"></script>
-<script defer src="assets/calc-cockpit-link.js?v=1218"></script>
-<script defer src="assets/route-model.js?v=1218"></script>
-<script defer src="assets/offline-enhance.js?v=1218"></script>
-<script defer src="assets/desk-shell.js?v=1218"></script>
+<script defer src="assets/public-materials.js?v=1219"></script>
+<script defer src="assets/solvent-identity.js?v=1219"></script>
+<script defer src="assets/solvent-physical.js?v=1219"></script>
+<script defer src="assets/solvent-core.js?v=1219"></script>
+<script defer src="assets/solvent-extended.js?v=1219"></script>
+<script defer src="assets/solvent-props.min.js?v=1219"></script>
+<script defer src="assets/chemicals.min.js?v=1219"></script>
+<script defer src="assets/film-refs.js?v=1219"></script>
+<script defer src="assets/grades-a.js?v=1219"></script>
+<script defer src="assets/grades-b.js?v=1219"></script>
+<script defer src="assets/grades-c.js?v=1219"></script>
+<script defer src="assets/grades-d.js?v=1219"></script>
+<script defer src="assets/amine-refs.js?v=1219"></script>
+<script defer src="assets/products.min.js?v=1219"></script>
+<script defer src="assets/r1/r1-core.js?v=1219"></script>
+<script defer src="assets/r1/r1-ui.js?v=1219"></script>
+<script defer src="assets/twin/twin-core.js?v=1219"></script>
+<script defer src="assets/twin/twin-ui.js?v=1219"></script>
+<script defer src="assets/twin/twin3d.js?v=1219"></script>
+<script defer src="assets/slot/slot-core.js?v=1219"></script>
+<script defer src="assets/slot/slot-ui.js?v=1219"></script>
+<script defer src="assets/knowledge.min.js?v=1219"></script>
+<script defer src="assets/peers.min.js?v=1219"></script>
+<script defer src="assets/peers-companies.min.js?v=1219"></script>
+<script defer src="assets/peers-more.min.js?v=1219"></script>
+<script defer src="assets/calculators.min.js?v=1219"></script>
+<script defer src="assets/calculators-pro.min.js?v=1219"></script>
+<script defer src="assets/calculators-lab.min.js?v=1219"></script>
+<script defer src="assets/defects.min.js?v=1219"></script>
+<script defer src="assets/xlsx-lite.min.js?v=1219"></script>
+<script defer src="assets/search.min.js?v=1219"></script>
+<script defer src="assets/version.min.js?v=1219"></script>
+<script defer src="assets/material-library.js?v=1219"></script>
+<script defer src="assets/material-tools.js?v=1219"></script>
+<script defer src="assets/app.min.js?v=1219"></script>
+<script defer src="assets/calc-cockpit-link.js?v=1219"></script>
+<script defer src="assets/route-model.js?v=1219"></script>
+<script defer src="assets/offline-enhance.js?v=1219"></script>
+<script defer src="assets/desk-shell.js?v=1219"></script>
 </body>
 </html>

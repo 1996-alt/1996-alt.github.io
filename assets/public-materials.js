@@ -115,44 +115,68 @@ window.PUBLIC_MATERIALS = [
     "name": "醇酯十二成膜助剂",
     "alias": "Texanol / 十二碳醇酯 / 2,2,4-三甲基-1,3-戊二醇单异丁酸酯 / Ester alcohol",
     "cas": "25265-77-4",
-    "properties": "沸点 254 ℃（760 mmHg），20 ℃ 黏度 13.5 mPa·s，水中溶解度 0.1%。",
+    "properties": "沸点 254 ℃（760 mmHg）。20 ℃ 密度 0.95 g/cm³，黏度 13.5 mPa·s。在水中的溶解度为 0.1%，水在本品中的溶解度为 3.0%（均为 20 ℃）。",
     "use": "帮助乳胶漆低温成膜，也可在卷材涂料中延缓挥发。",
-    "limit": "水溶性低。与缔合型增稠剂并用时，可能增强增稠效果，需复核流变表现。",
+    "limit": "与缔合型增稠剂并用可能增强增稠效果。厂商简介和物性表中 20 ℃ 蒸气压不同，暂不带入计算。",
     "source": "Eastman · Texanol Ester Alcohol 技术数据表",
-    "url": "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000148"
+    "url": "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000148",
+    "props": {
+      "lel": [0.6, "公开汇编，温度未列，使用前核对供货 SDS", "South Coast AQMD · 2012 AQMP 环境报告表 4.4-2", "https://www.aqmd.gov/docs/default-source/clean-air-plans/air-quality-management-plans/2012-air-quality-management-plan/final-2012-aqmp-%28february-2013%29/final-ceqa-eir/2012-program-environmental-impact-report-ch-4-4.pdf#page=12"],
+      "mw": [216.3, "摩尔质量", "Eastman · Texanol Ester Alcohol 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000148"],
+      "rho": [0.95, "20 ℃，质量/体积", "Eastman · Texanol Ester Alcohol 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000148"],
+      "vis": [13.5, "20 ℃", "Eastman · Texanol Ester Alcohol 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000148"],
+      "st": [28.9, "20 ℃", "Eastman · Texanol Ester Alcohol 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000148"],
+      "bp": [254, "760 mmHg", "Eastman · Texanol Ester Alcohol 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000148"],
+      "fp": [120, "Cleveland 开杯", "Eastman · Texanol Ester Alcohol 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000148"],
+      "ev": [0.002, "乙酸正丁酯 = 1", "Eastman · Texanol Ester Alcohol 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000148"],
+      "mp": [-50, "凝固点", "Eastman · Texanol Ester Alcohol 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000148"],
+      "hsp": [19, "Hansen 总参数", "Eastman · Texanol Ester Alcohol 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000148"]
+    }
   },
   {
     "kind": "助剂",
     "name": "非氯型附着力促进剂 550-1",
     "alias": "AP 550-1 / Adhesion Promoter 550-1 / 二甲苯型",
     "cas": "",
-    "properties": "二甲苯溶液，供货固体质量分数 25%，沸程 137–144 ℃（厂商未列压力）。",
+    "properties": "二甲苯溶液，供货固体质量分数 25%，沸程 137–144 ℃（厂商未列压力），闭杯闪点 27 ℃。",
     "use": "用于聚丙烯（PP）和热塑性聚烯烃（TPO）基材，改善聚氨酯等涂层的附着。",
     "limit": "低温储存可能发生凝胶化。此处仅列二甲苯型，其他溶剂型需对应各自牌号。",
     "source": "Eastman · Adhesion Promoter 550-1 (25% in Xylene) 技术数据表",
-    "url": "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71045602"
+    "url": "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71045602",
+    "props": {
+      "solid": [25, "供货态，二甲苯型质量固含", "Eastman · Adhesion Promoter 550-1 (25% in Xylene) 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71045602"],
+      "bp": ["137–144", "沸程，压力未列", "Eastman · Adhesion Promoter 550-1 (25% in Xylene) 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71045602"],
+      "fp": [27, "Pensky-Martens 闭杯", "Eastman · Adhesion Promoter 550-1 (25% in Xylene) 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71045602"]
+    }
   },
   {
     "kind": "助剂",
     "name": "氯化聚烯烃附着力促进剂 515-2 40A",
     "alias": "Advantis 515-2 40A / CPO / Adhesion Promoter",
     "cas": "",
-    "properties": "供货形态为 40% 芳烃溶剂型产品，溶液相对密度 0.944（25 ℃/25 ℃）。",
+    "properties": "Aromatic 100 芳烃溶液，标称固含 40%，25 ℃/25 ℃ 溶液相对密度 0.944，Tag 闭杯闪点 41 ℃，Gardner 色号 7。",
     "use": "用于聚丙烯基材的印刷油墨、工业涂料和防护涂料，帮助透明涂膜附着。",
-    "limit": "低温储存可能发生凝胶化。相对密度数据仅对应供货溶液，固体树脂另有数据。",
+    "limit": "低温储存可能发生凝胶化。溶液相对密度与固体树脂相对密度（25 ℃/25 ℃ 为 1.04–1.09）均不能直接作质量密度。",
     "source": "Eastman · Advantis 515-2 40A 技术数据表",
-    "url": "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?pn=eastman-advantis-515-2-40a-adhesion-promoter&product=71125916"
+    "url": "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71125916",
+    "props": {
+      "solid": [40, "供货态，Aromatic 100 型标称固含", "Eastman · Advantis 515-2 40A 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71125916"],
+      "fp": [41, "Tag 闭杯", "Eastman · Advantis 515-2 40A 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71125916"]
+    }
   },
   {
     "kind": "树脂",
     "name": "氯化聚烯烃树脂 730-1",
     "alias": "CP 730-1 / CPO / Chlorinated Polyolefin 730-1",
     "cas": "",
-    "properties": "100% 固体颗粒，软化点高于 100 ℃，氯含量 20.5%–23.5%。",
+    "properties": "100% 固体颗粒，软化点高于 100 ℃，氯含量 20.5%–23.5%。原厂注明未单列条件的测试环境为 23 ℃、相对湿度 50%。",
     "use": "作为附着力底涂的树脂组分，帮助色漆和面漆附着在 PP、TPO 塑料上。",
     "limit": "几乎不溶于水。此处为固体级数据，不能沿用到同牌号的溶液级产品。",
     "source": "Eastman · Chlorinated Polyolefin 730-1 (100% Solids) 技术数据表",
-    "url": "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71045705"
+    "url": "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71045705",
+    "props": {
+      "solid": [100, "原厂标称 100% 固体级颗粒", "Eastman · Chlorinated Polyolefin 730-1 (100% Solids) 技术数据表", "https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71045705"]
+    }
   },
   {
     "kind": "溶剂",
@@ -192,10 +216,13 @@ window.PUBLIC_MATERIALS = [
     "name": "水性润湿分散剂 DISPERBYK-190",
     "alias": "BYK 190 / Wetting and dispersing additive",
     "cas": "",
-    "properties": "商品级润湿分散添加剂，厂商标注为无溶剂、无 VOC 型。",
+    "properties": "聚醚改性苯乙烯马来酸酐共聚物水溶液，20 ℃ 密度 1.06 g/cm³，不挥发分 40%，酸值 10 mg KOH/g，胺值 1 mg KOH/g。",
     "use": "用于水性涂料、印刷油墨和胶黏剂的颜料分散，也可用于无树脂色浆。",
-    "limit": "需按颜料、树脂和水相条件验证分散稳定性。商品名不代表单一纯物质。",
-    "source": "BYK · DISPERBYK-190 产品指南",
-    "url": "https://www.byk.com/en/products/additive-guide/disperbyk-190"
+    "limit": "厂商标注 VOC 低于 1500 ppm。水是载体，不挥发分未列测定条件，不自动换作质量固含。",
+    "source": "BYK · DISPERBYK-190 技术数据表",
+    "url": "https://www.byk.com/ja/service/downloads/technical-data-sheets?ai%5Bb_rbdownload%5D=download&ai%5Bb_rbmedia%5D=432#page=1",
+    "props": {
+      "rho": [1.06, "20 ℃，供货液", "BYK · DISPERBYK-190 技术数据表", "https://www.byk.com/ja/service/downloads/technical-data-sheets?ai%5Bb_rbdownload%5D=download&ai%5Bb_rbmedia%5D=432#page=1"]
+    }
   }
 ];

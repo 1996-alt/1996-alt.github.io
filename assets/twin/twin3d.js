@@ -32,7 +32,7 @@
   host.appendChild(panel);
 
   function cockpitSrcWithParentCk() {
-    var base = 'twin/coating-line-cockpit.html?v=1218';
+    var base = 'twin/coating-line-cockpit.html?v=1219';
     try {
       var sp = new URL(location.href).searchParams;
       var parts = [];
@@ -54,7 +54,7 @@
     setParams: function (qs) {
       var frame = document.getElementById('t3dCockpit');
       if (!frame) return false;
-      var base = 'twin/coating-line-cockpit.html?v=1218';
+      var base = 'twin/coating-line-cockpit.html?v=1219';
       var q = qs ? String(qs).replace(/^\?/, '') : '';
       var next = q ? (base + '#' + q) : base;
       try {

@@ -1,4 +1,3 @@
-// 仅核对物质名称和 CAS 号，原库物性数据保持独立。
 window.SOLVENT_IDENTITY = {
   "甲苯": {
     "cas": "108-88-3",
@@ -55,6 +54,7 @@ window.SOLVENT_IDENTITY = {
     "source": "NIST · Cyclohexanone",
     "url": "https://webbook.nist.gov/cgi/cbook.cgi?ID=C108941&Units=SI"
   },
+  "丙二醇甲醚醋酸酯": {"cas":"108-65-6","source":"NIST · PGMEA","url":"https://webbook.nist.gov/cgi/cbook.cgi?ID=C108656&Units=SI"},
   "NMP": {
     "cas": "872-50-4",
     "source": "NIST · N-Methyl-2-pyrrolidone",

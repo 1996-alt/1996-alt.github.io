@@ -100,17 +100,15 @@ close(linked.flow_cc_min,1500);
 close(linked.phi_v,.32);
 checkLine.material.solids_wt=1;
 assert.ok(ctx.CoatingKernel.solve(checkLine).stations.every(x=>Number.isFinite(x.v_max_m_min)));
-const env = {window:{}};
-for(const file of ['calculators.min','calculators-pro.min','calculators-lab.min','solvent-props.min','chemicals.min','products.min','public-materials','solvent-identity','material-library'])
-  vm.runInNewContext(read('assets/'+file+'.js'),env);
+const env={window:require('./load-materials.cjs')()};
 const w=env.window, lib=w.MaterialLibrary;
 assert.equal(new Set(w.CALCS.map(t=>t.id)).size,34);
-assert.equal(w.CHEM_PRODUCTS.length,61);
-assert.equal(lib.rows.length,42);
+assert.equal(w.CHEM_PRODUCTS.length,66);
+assert.equal(lib.rows.length,60);
 const solvents=lib.rows.filter(item=>item.kind==='溶剂');
-assert.equal(solvents.length,27);
-assert.equal(new Set(solvents.map(m=>m.cas)).size,27);
-for(const m of [...solvents,...w.PUBLIC_MATERIALS]) {
+assert.equal(solvents.length,33);
+assert.equal(new Set(solvents.map(m=>m.cas)).size,33);
+for(const m of lib.rows.filter(r=>!['原料','膜材'].includes(r.kind))) {
   assert.ok(m.name && m.use && m.limit && m.properties && m.source && m.url.startsWith('https://'));
   if(m.kind==='溶剂') assert.ok(m.cas);
   if(!m.cas) continue;

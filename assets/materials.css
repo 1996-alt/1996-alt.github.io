@@ -1,0 +1,51 @@
+/* 物性与计算器共用的小屏布局 */
+.mat-grid{align-items:start}
+.mat-grid:has(>article:only-child){grid-template-columns:minmax(0,1fr)}
+.mat-item{min-width:0}
+.mat-item p{line-height:1.65}
+.mat-item .mat-data{font-variant-numeric:tabular-nums}
+.mat-details{border-top:1px solid var(--line);margin:4px 0 6px}
+.mat-details summary{cursor:pointer;padding:12px 0 8px;font-weight:600;color:#145991}
+.mat-details[open]{margin-bottom:14px}
+.prop-line{display:grid;grid-template-columns:1fr auto;gap:4px 10px;border-bottom:1px solid var(--line);padding:10px 0;align-items:baseline}
+.prop-line small,.prop-line a{grid-column:1/-1;line-height:1.5}
+.prop-line a,.mat-files a,.mat-notes a{color:#1263a5;font-size:13px}
+.mat-files{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;overflow-wrap:anywhere}
+.mat-actions,.mat-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0;min-width:0}
+.mat-actions select,.mat-controls input,.mat-controls select{min-width:0;max-width:100%;flex:1 1 145px;font:inherit;border:1px solid #c3d2e0;background:#fff;color:#223b55;border-radius:9px;padding:9px;font-size:14px;min-height:42px;text-overflow:ellipsis}
+.mat-actions select[aria-label="写入物料行"]{flex:0 0 96px}
+.mat-actions button{white-space:nowrap;min-height:42px;padding:9px 12px;border:none;border-radius:9px;background:#1261bf;color:white;font-size:14px;font-weight:550;cursor:pointer}
+.mat-actions button:disabled{background:#697e97;cursor:default}
+.mat-files button,.mat-table button,.mat-notes button{cursor:pointer;border:none;background:none;padding:0;text-align:left;font:inherit;font-weight:600;color:#135ea5}
+.mat-table th:first-child{position:sticky;left:0;background:#f6f9fc;z-index:1;max-width:155px;min-width:110px;white-space:normal}
+.mat-table td{vertical-align:top;min-width:118px;white-space:normal}
+.mat-table a{text-decoration:none;font-weight:600;font-variant-numeric:tabular-nums}
+.mat-table small{white-space:normal;display:block;min-width:90px;max-width:195px;font-size:12px;line-height:1.45;color:#52667a;margin-top:6px}
+.mat-controls{margin:15px 0}
+.mat-controls select,.mat-controls input{max-width:260px}
+.mat-notes p,.mat-warning{color:#425468;font-size:13px;line-height:1.6;margin:8px 0;overflow-wrap:anywhere}
+.mat-warning{background:#fff6db;padding:10px 14px;border-radius:9px}
+#materialLink{padding:12px 14px;margin:14px 0;border:1px solid #d7e6f6;background:#f5f9ff;border-radius:13px}
+#materialLink .mat-actions{margin:0}
+#materialLink .mat-notes p:first-child{margin-top:2px}
+#materialLink .mat-notes p:last-child{margin-bottom:2px}
+#materialLink .mat-actions+.mat-notes:not(:empty){margin-top:10px}
+#calcTitle,#chemTitle{scroll-margin-top:100px}
+.calc-main,.tds-card,.calc-form .field{min-width:0}
+.tds-name,.tds-kv dd,.tds-pts{overflow-wrap:anywhere}
+.tds-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+@media(min-width:880px){
+  .mat-grid:has(>article:only-child) .prop-line{grid-template-columns:150px 140px 1fr minmax(140px,23%)}
+  .mat-grid:has(>article:only-child) .prop-line small,.mat-grid:has(>article:only-child) .prop-line a{grid-column:auto}
+  .mat-grid:has(>article:only-child) .prop-line a+a{grid-column:4}
+}
+@media(max-width:680px){
+  .mat-actions select,.mat-controls select,.mat-controls input{font-size:16px}
+  #calcTitle,#chemTitle{scroll-margin-top:126px}
+  .mat-table th:first-child{min-width:92px;max-width:112px}
+  .mat-table button{overflow-wrap:anywhere}
+  .mat-controls select,.mat-controls input{max-width:100%}
+  .mat-actions button{flex:0 0 auto}
+  .mat-actions select{flex:1 1 110px}
+  .tds-list,.mat-grid{grid-template-columns:minmax(0,1fr)}
+}

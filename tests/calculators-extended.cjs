@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const env = vm.createContext({ window: { CALCS: [] } });
+const env = vm.createContext({ window: require('./load-materials.cjs')({CALCS:[]},'data') });
 for (const name of ['pro', 'lab']) {
   const file = path.join(__dirname, '..', 'assets', 'calculators-' + name + '.min.js');
   vm.runInContext(fs.readFileSync(file, 'utf8'), env, { filename: file });
@@ -40,7 +40,7 @@ for (const id of ids) {
   }
 }
 const one = run('solvmix', { rows: 2, s1: 'ea', s2: 'ea', p3: NaN });
-near(read(one, '混合液密度', 'g/cm³'), 0.9);
+near(read(one, '混合液密度', 'g/cm³'), 0.9006);
 near(read(one, '混合 LEL（Le Chatelier）', 'vol%'), 2);
 near(read(one, '乙酸乙酯 EA 质量占比', '%'), 100);
 const mixed = run('solvmix', { rows: '2', s1: 'tol', p1: 92.14, s2: 'ea', p2: 88.11 });
@@ -92,9 +92,9 @@ near(read(residual, '留膜溶剂速率', 'kg/h'), 3);
 near(read(residual, '溶剂去除速率', 'kg/h'), 27);
 near(read(residual, '排风 VOC 浓度', 'g/m³'), 2.7);
 near(read(residual, '全部挥发排风浓度', 'g/m³'), 3);
-const air13 = Math.ceil(30000 / (.13 * 20 * 88.11 / 24.45));
+const air13 = Math.ceil(30000 / (.13 * 20 * 88.1051 / 24.45));
 for (const ppm of [0, 100000, 1000000]) {
-  near(read(run('residual', { ...res, ppm }), '13% LFL 更严风量', 'm³/h'), air13);
+  near(read(run('residual', { ...res, ppm }), '13% LFL 参考风量', 'm³/h'), air13);
 }
 assert.throws(() => run('residual', { ...res, solid: 80, ppm: 300000 }));
 assert.throws(() => run('residual', { solvent: 'water' }));

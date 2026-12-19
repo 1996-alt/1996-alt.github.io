@@ -632,6 +632,7 @@ var CoatingKernel = (function () {
 
   function simulateDrying(v, mat, zones, hDry, s0, nNodes, dtMax) {
     nNodes = nNodes || 16; dtMax = dtMax || 0.5;
+    if (!(v > 0 && Number.isFinite(v))) throw new Error('干燥模型线速必须为正数');
     var dz = hDry / (nNodes - 1);
     var s = new Array(nNodes).fill(s0);
     var detail = [], evapTotal = 0;
@@ -709,10 +710,12 @@ var CoatingKernel = (function () {
     if (ms.s0 === 0) return { vO: cfg.oven.v_max_mechanical_m_min/60, detail: [], totalLen: totalLen };
     var key = ovenSignature(cfg, ms);
     if (OVEN_CACHE[key]) return OVEN_CACHE[key];
-    var vO = Math.min(cfg.oven.v_max_mechanical_m_min / 60, vMaxOven(cfg.material, zones, ms.hDry, ms.s0, cfg.product.residual_target));
+    const upper = cfg.oven.v_max_mechanical_m_min / 60;
+    if (!(upper > 0 && Number.isFinite(upper))) throw new Error('烘箱机械线速上限须为正数');
+    var vO = vMaxOven(cfg.material, zones, ms.hDry, ms.s0, cfg.product.residual_target, Math.min(0.005, upper), upper);
     var val = {
       vO: vO,
-      detail: simulateDrying(vO * 0.999, cfg.material, zones, ms.hDry, ms.s0, 16, 0.5).detail,
+      detail: vO > 0 ? simulateDrying(vO, cfg.material, zones, ms.hDry, ms.s0).detail : [],
       totalLen: totalLen
     };
     if (OVEN_CACHE_N > 200) { OVEN_CACHE = Object.create(null); OVEN_CACHE_N = 0; }
@@ -721,18 +724,20 @@ var CoatingKernel = (function () {
   }
   function residualAt(v, mat, zones, hDry, s0) {
     if (s0===0) return 0;
-    var r = simulateDrying(v, mat, zones, hDry, s0, 12, 1.0);
-    return r.s.reduce(function (a, b) { return a + b; }, 0) / r.s.length / s0;
+    var r = simulateDrying(v, mat, zones, hDry, s0);
+    var residual = r.s.reduce(function (a, b) { return a + b; }, 0) / r.s.length / s0;
+    if (!Number.isFinite(residual)) throw new Error('残余比例计算无效，请核对扩散与传质参数');
+    return residual;
   }
   function vMaxOven(mat, zones, hDry, s0, target, lo, hi) {
-    lo = lo === undefined ? 0.005 : lo; hi = hi === undefined ? 2.5 : hi;
+    if (!Number.isFinite(target) || target <= 0 || target > 1) throw new Error('残余目标须为大于 0、至多为 1 的初始溶剂比例');
     if (residualAt(hi, mat, zones, hDry, s0) <= target) return hi;
-    if (residualAt(lo, mat, zones, hDry, s0) >= target) return lo;
+    if (residualAt(lo, mat, zones, hDry, s0) > target) return 0;
     for (var i = 0; i < 40; i++) {
       var mid = 0.5 * (lo + hi);
       if (residualAt(mid, mat, zones, hDry, s0) > target) hi = mid; else lo = mid;
     }
-    return 0.5 * (lo + hi);
+    return lo; // 仅返回已通过残余目标校验的线速
   }
   function residualFor(cfg, v_m_min) {
     var c = clone(cfg), ms = materialState(c);
@@ -740,35 +745,62 @@ var CoatingKernel = (function () {
   }
   function calibrateDRef(cfg, v_m_min, measured, lo, hi) {
     lo = lo === undefined ? -17 : lo; hi = hi === undefined ? -5 : hi;
-    if (!(measured > 0 && measured <= 1)) throw new Error('残留溶剂比必须落在 (0, 1]');
-    if (v_m_min <= 0) throw new Error('线速必须大于 0');
-    if (measured < 0.005) return {
-      D_ref: cfg.material.D_ref, at_boundary: true,
-      note: '实测残留接近零，对扩散系数不敏感，无法有效反标；请提供干燥中途取样或更高线速下的数据'
-    };
+    function reject(note) {
+      return { ok: false, D_ref: cfg.material.D_ref, at_boundary: true, note: note };
+    }
+    if (cfg.line.route !== 'solvent' || !(materialState(cfg).s0 > 0)) {
+      return reject('无初始溶剂，不能反标扩散系数');
+    }
+    if (!Number.isFinite(measured) || measured <= 0 || measured > 1) throw new Error('残余溶剂占初始溶剂的比例须大于 0 且不超过 1');
+    if (!Number.isFinite(v_m_min) || v_m_min <= 0) throw new Error('线速必须为正数');
+    if (!(Number.isFinite(lo) && Number.isFinite(hi) && lo < hi)) throw new Error('扩散系数搜索范围无效');
+    if (measured < 0.005) return reject('残余溶剂低于初始量的 0.5%，无法可靠反标');
     var c = clone(cfg);
     function gap(logD) {
       c.material.D_ref = Math.pow(10, logD);
       return residualFor(c, v_m_min) - measured;
     }
     var flo = gap(lo), fhi = gap(hi);
-    if (flo <= 0) return { D_ref: Math.pow(10, lo), at_boundary: true, note: '实测残留低于模型最小 D 的预测值' };
-    if (fhi >= 0) return { D_ref: Math.pow(10, hi), at_boundary: true, note: '实测残留高于模型最大 D 的预测值' };
+    if (flo <= 0) return reject('实测残余比例达到或高于模型预测上限');
+    if (fhi >= 0) return reject('实测残余比例达到或低于模型预测下限');
     for (var i = 0; i < 60; i++) {
       var mid = 0.5 * (lo + hi);
       if (gap(mid) > 0) lo = mid; else hi = mid;
     }
     var d = Math.pow(10, 0.5 * (lo + hi));
     c.material.D_ref = d;
+    const predicted = residualFor(c, v_m_min);
+    if (!(d > 0 && Number.isFinite(d)) || Math.abs(predicted - measured) > 1e-6) {
+      return reject('反标结果未收敛，请核对实测条件');
+    }
     return {
-      D_ref: d, at_boundary: false, residual_predicted: residualFor(c, v_m_min),
+      ok: true, D_ref: d, at_boundary: false, residual_predicted: predicted,
       residual_measured: measured, v_m_min: v_m_min,
       note: '已用实测残留反标 D_ref；该值仅对相近温度曲线与膜厚有效'
     };
   }
 
+  // 界面和批量输入共用这一入口。全部校验通过后才保存模型估计值。
+  function applyCalibration(c, v, pct) {
+    var cal = calibrateDRef(c, v, pct / 100);
+    if (!cal.ok) throw new Error(cal.note);
+    c.provenance = c.provenance || {};
+    c.user_inputs = c.user_inputs || {};
+    c.material.D_ref = cal.D_ref;
+    c.product.calib_v_m_min = v;
+    c.provenance['material.D_ref'] = 'predicted';
+    c.provenance['material.k_m_ref'] = 'predicted';
+    c.user_inputs['D_eff 反标'] = {v_m_min: v, residual_pct: pct, D_ref: cal.D_ref, at_boundary: false};
+    c.user_inputs.D_eff_calibration_note = cal.note + '。传质系数未独立标定，结果与当前风速条件耦合。';
+    return cal;
+  }
+
   function requiredLineSpeed(cfg) {
     var W = cfg.line.useful_width_mm / 1000;
+    if (![W, cfg.line.coating_width_mm, cfg.product.target_capacity_m2_per_month, cfg.calendar.days_per_month].every(x => Number.isFinite(x) && x > 0) ||
+        ![cfg.calendar.uptime, cfg.calendar.yield_rate].every(x => Number.isFinite(x) && x > 0 && x <= 1)) {
+      throw new Error('幅宽、产能与生产天数须为正，开机率与良率须大于 0 且不超过 1');
+    }
     var daily = cfg.product.target_capacity_m2_per_month / cfg.calendar.days_per_month;
     var avail = 1440 * cfg.calendar.uptime * cfg.calendar.yield_rate;
     return { v: daily / (W * avail), daily: daily };
@@ -790,9 +822,10 @@ var CoatingKernel = (function () {
 
     var totalSupply = cfg.supply.kg_per_bucket / cfg.supply.cycle_h_per_bucket * cfg.supply.buckets;
     var kgPerM2 = ms.hWet * M.slurry_density;
-    var ratePerV = W * 60 * C.uptime * C.yield_rate * kgPerM2;
-    out.push(st('供胶/配胶', '组织', totalSupply / ratePerV, '单桶速率=桶重/周期，N 桶并联',
-      ['supply.kg_per_bucket', 'supply.cycle_h_per_bucket', 'material.slurry_density', 'material.solids_wt'],
+    // 分切损耗和不良品也已消耗湿液。供料按实际涂布宽，合格面积按有效宽和良率。
+    var ratePerV = Wc * 60 * C.uptime * kgPerM2;
+    out.push(st('供胶/配胶', '组织', totalSupply / ratePerV, '供料速率 ÷（实际涂布宽 × 60 × 开机率 × 单位面积湿液质量）',
+      ['supply.kg_per_bucket', 'supply.cycle_h_per_bucket', 'supply.buckets', 'line.coating_width_mm', 'calendar.uptime', 'material.slurry_density', 'material.solids_wt'],
       ['增配供胶桶', '缩短配胶周期', '提高固含以降低湿胶单耗'],
       { supply_rate_kg_h: totalSupply, kg_per_m2: kgPerM2 }));
 
@@ -896,7 +929,8 @@ var CoatingKernel = (function () {
       out.push(st('烘箱干燥', '工艺', vO * 60, '残留溶剂达标所需停留时间',
         ['material.D_ref', 'material.k_m_ref', 'oven.zones.L_m', 'oven.u_rated_m_s'],
         ['提高循环风频率', '提高温区温度', '延长烘箱', '提高固含'],
-        { total_length_m: totalLen, residence_s: totalLen / vO, detail: detail }));
+        { total_length_m: totalLen, residence_s: vO > 0 ? totalLen / vO : null, detail: detail,
+          infeasible_reason: vO > 0 ? '' : '残余目标不可达，计算范围内最低线速仍未满足要求' }));
     } else {
       var peak = Math.max.apply(null, zones.map(function (z) { return z.T_C; }));
       out.push(st('烘箱加热段', '工艺', peak <= cfg.oven.T_max_allow_C ? cfg.oven.v_max_mechanical_m_min : 0,
@@ -922,7 +956,7 @@ var CoatingKernel = (function () {
       s.is_binding = Math.abs(s.v_max_m_min - vLine) < 1e-9;
       s.confidence = worst(s.depends.map(function (d) { return prov(c, d); }));
       s.confidence_label = LEVEL_LABEL[s.confidence];
-      s.recommendable = s.confidence !== 'insufficient';
+      s.recommendable = s.confidence !== 'insufficient' && !s.infeasible_reason;
       if (!s.recommendable) {
         s.blocking_params = s.depends.filter(function (d) { return prov(c, d) === 'insufficient'; });
       }
@@ -936,7 +970,7 @@ var CoatingKernel = (function () {
       route: c.line.route, curing_mode: (c.curing || {}).mode || 'none',
       phi_v: ms.phi, h_wet_um: ms.hWet * 1e6, h_dry_um: ms.hDry * 1e6,
       flow_cc_min: Q * 1e6 * 60, v_required_m_min: req.v, daily_target_m2: req.daily,
-      daily_actual_m2: areaPerDay(req.v, c.line.useful_width_mm / 1000, c.calendar.uptime, c.calendar.yield_rate),
+      daily_actual_m2: areaPerDay(Math.min(req.v, vLine), c.line.useful_width_mm / 1000, c.calendar.uptime, c.calendar.yield_rate),
       stations: stations,
       bottleneck: {
         station: binding.station, type: binding.bottleneck_type,
@@ -976,17 +1010,6 @@ var CoatingKernel = (function () {
       c.oven.u_rated_m_s = Number(fan.u_rated_m_s);
       accept('oven.u_rated_m_s', '风机标定(Hz,m/s)', fan);
     }
-    var rc = inputs.residual_calib || {};
-    if (rc.residual_pct && rc.v_m_min) {
-      var cal = calibrateDRef(c, Number(rc.v_m_min), Number(rc.residual_pct) / 100);
-      c.material.D_ref = cal.D_ref;
-      accept('material.D_ref', 'D_eff 反标', {
-        v_m_min: rc.v_m_min, residual_pct: rc.residual_pct,
-        D_ref: cal.D_ref, at_boundary: cal.at_boundary
-      });
-      c.provenance['material.k_m_ref'] = 'predicted';
-      c.user_inputs['D_eff_calibration_note'] = cal.note + '；k_m 未独立标定，反标结果与当前风速条件耦合';
-    }
     if (inputs.knife_k) {
       if (!(inputs.knife_k > 0 && inputs.knife_k <= 1)) throw new Error('刮刀转移系数必须落在 (0,1]');
       c.coater.transfer_factor = Number(inputs.knife_k);
@@ -1015,6 +1038,10 @@ var CoatingKernel = (function () {
     }
     if (inputs.route === 'solvent' || inputs.route === 'solvent_free') {
       c.line.route = inputs.route; accept('line.route', '工艺路线', inputs.route);
+    }
+    var rc = inputs.residual_calib;
+    if (rc && (rc.residual_pct != null || rc.v_m_min != null)) {
+      applyCalibration(c, Number(rc.v_m_min), Number(rc.residual_pct));
     }
     return c;
   }
@@ -1109,9 +1136,9 @@ var CoatingKernel = (function () {
   function dryProfileAt(cfg, v_m_min) {
     if (cfg.line.route !== 'solvent') return [];
     var ms = materialState(cfg), zones = zonesOf(cfg), v = Number(v_m_min);
-    if (!(v > 0)) return [];
+    if (!(v > 0 && Number.isFinite(v)) || !ms.s0) return [];
     try {
-      return simulateDrying(v, cfg.material, zones, ms.hDry, ms.s0, 16, 0.5).detail;
+      return simulateDrying(v / 60, cfg.material, zones, ms.hDry, ms.s0).detail;
     } catch (e) { return []; }
   }
 
@@ -1169,7 +1196,7 @@ var CoatingKernel = (function () {
 
   return {
     clone: clone, prov: prov, solve: solve, optimize: optimize,
-    applyUserInputs: applyUserInputs, calibrateDRef: calibrateDRef,
+    applyUserInputs: applyUserInputs, calibrateDRef: calibrateDRef, applyCalibration: applyCalibration,
     residualFor: residualFor, areaPerDay: areaPerDay,
     ladder: ladder, dSensitivity: dSensitivity,
     dryProfileAt: dryProfileAt, sensitivity: sensitivity,
@@ -1234,6 +1261,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
   }
   function stationWarnings(s, r) {
     var w = [];
+    if (s.infeasible_reason) w.push(s.infeasible_reason);
     if (s.gap_ok === false) w.push('间隙余量 ' + fmt(s.gap_margin_um, 1) + ' μm（负余量）');
     if (s.dp_ok === false) w.push('压降 ' + fmt(s.dp_bar, 2) + ' bar 越界，建议垫片 ' + fmt(s.shim_range_um[0], 0) + '–' + fmt(s.shim_range_um[1], 0) + ' μm');
     if (s.strain_ok === false) w.push('张力应变 ' + (s.strain * 100).toFixed(3) + '% 超限');
@@ -1282,10 +1310,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
     h += metric('整线可达上限', fmt(r.v_line_max_m_min), 'm/min',
       'min(v_max,i) · 产能损失 ' + fmt(r.capacity_loss_pct, 1) + '%', r.v_line_max_m_min <= 0 ? 'red' : 'green', '▣');
     h += metric('目标达成率', fmt(reach, 1) + '%', '',
-      reach >= 100 ? '目标可达' : '尚缺 ' + fmt(r.v_required_m_min - r.v_line_max_m_min) + ' m/min', 'plain', '◈');
+      Math.round(r.daily_actual_m2).toLocaleString() + ' ㎡/天 · ' + (reach >= 100 ? '目标可达' : '目标不可达'), 'plain', '◈');
     h += metric('当前瓶颈工位', r.bottleneck.station, '',
       esc(r.bottleneck.type) + ' · ' + fmt(r.bottleneck.v_max_m_min) + ' m/min', 'amber', '▲');
-    h += metric('供胶流量 / 齿轮泵', fmt(r.flow_cc_min, 0), 'mL/min',
+    h += metric('目标供胶流量 / 齿轮泵', fmt(r.flow_cc_min, 0), 'mL/min',
       fmt(coat ? coat.pump_rpm : null, 0) + ' rpm · ' + fmt(sup ? sup.supply_rate_kg_h : null, 1) + ' kg/h', 'purple', '◉');
     h += metric('不足项 / 硬约束告警', r.provenance_summary.insufficient + ' / ' + hardErrs, '项',
       '可推荐 ' + rec + '/' + r.stations.length + ' 工位 · 已输入 ' + r.provenance_summary.verified, hardErrs > 0 ? 'red' : 'amber', '⚑');
@@ -1413,7 +1441,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
     $('ct_margins').innerHTML = r.stations.map(function (s) {
       var pct = Math.max(0, Math.min(100, (s.headroom_pct + 20) / 320 * 100));
       var col = !s.recommendable ? '#64748b' : (s.headroom_pct < 0 ? '#f87171' : s.headroom_pct < 40 ? '#fbbf24' : '#34d399');
-      var tag = !s.recommendable ? '<span class="ct-tag bad">数据不足</span>'
+      var tag = s.infeasible_reason ? '<span class="ct-tag hot">不可达</span>' : !s.recommendable ? '<span class="ct-tag bad">数据不足</span>'
         : (s.headroom_pct < 0 ? '<span class="ct-tag hot">超限</span>' : '<span class="ct-tag ok">可推荐</span>');
       return '<div class="ct-mrow"><span title="' + esc(s.station) + '" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(s.station) + '</span>' +
         '<div class="ct-mtrack"><i style="width:' + pct.toFixed(1) + '%;background:' + col + '"></i></div>' +
@@ -1446,11 +1474,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
   }
 
   function renderOven(r, cfg) {
-    var vEval = OVEN_MODE === 'vreq' ? r.v_required_m_min : ((findStation(r, /^烘箱/) || {}).v_max_m_min || r.v_required_m_min);
-    var rows = cfg.line.route === 'solvent' ? (OVEN_MODE === 'vreq' ? K.dryProfileAt(cfg, vEval) : (r.dry_detail || [])) : [];
+    const oven = findStation(r, /^烘箱/);
+    const vEval = OVEN_MODE === 'vreq' ? r.v_required_m_min : (oven ? oven.v_max_m_min : 0);
+    var rows = oven && cfg.line.route === 'solvent' ? (OVEN_MODE === 'vreq' ? K.dryProfileAt(cfg, vEval) : (r.dry_detail || [])) : [];
     if (!rows.length) {
-      $('ct_oven').innerHTML = '<text x="280" y="95" text-anchor="middle" fill="#64748b" style="font-size:12px">当前工艺路线不产生溶剂挥发负荷（无溶剂反应型）</text>';
-      $('ct_oven_note').textContent = '溶剂型路线下显示一维扩散模型的分段温度与残留轨迹。';
+      const reason = oven && oven.infeasible_reason || (!oven ? '烘箱工位已停用' : '本工况无初始溶剂，未计算挥发负荷');
+      $('ct_oven').innerHTML = '<text x="280" y="95" text-anchor="middle" fill="#64748b" style="font-size:12px">' + esc(reason) + '</text>';
+      $('ct_oven_note').textContent = '残余比例为出口溶剂质量除以初始溶剂质量。';
       return;
     }
     var W = 560, L = 36, R = 40, B = 142, T = 18, n = rows.length, bw = (W - L - R) / n;
@@ -1475,7 +1505,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
     $('ct_oven').innerHTML = S.join('');
     var totalT = rows.reduce(function (a, d) { return a + d.t_s; }, 0);
     var endRes = rows[rows.length - 1].residual_ratio * 100;
-    $('ct_oven_note').textContent = '按 ' + fmt(vEval) + ' m/min（停留 ' + fmt(totalT, 1) + ' s，出口残留 ' + fmt(endRes, 2) + '%）；D_eff 未标定时只作趋势判断。';
+    $('ct_oven_note').textContent = '按 ' + fmt(vEval) + ' m/min（停留 ' + fmt(totalT, 1) + ' s，出口溶剂为初始量的 ' + fmt(endRes, 2) + '%）。' + (oven.infeasible_reason || 'D_eff 未标定时只作趋势判断。');
   }
 
   /* ================= 弹性敏感度 & 寻优方案表 ================= */
@@ -1516,7 +1546,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
   function renderStations(r) {
     $('ct_station_rows').innerHTML = r.stations.map(function (s) {
       var warns = stationWarnings(s, r);
-      var basis = s.recommendable ? esc(s.basis || '')
+      var basis = (s.recommendable || s.infeasible_reason) ? esc(s.basis || '')
         : '<span style="color:#fbbf24">待补：' + esc((s.blocking_params || []).join('、') || '现场标定数据') + '</span>';
       if (warns.length) {
         basis += '<div style="color:#fca5a5;margin-top:2px">⚠ ' + esc(warns.join('；')) + '</div>';
@@ -1554,9 +1584,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
       ['生产目标', '预计产能损失', fmt(r.capacity_loss_pct, 1), '%', '模型预测', '目标高于上限的比例'],
       ['供胶参数', '等效体积固含', fmt(r.phi_v * 100, 1), '%', P('material.solids_wt'), '质量固含与密度换算'],
       ['供胶参数', '湿膜厚度', fmt(r.h_wet_um, 1), 'μm', '理论计算', 'h_wet=h_dry/φ_v'],
-      ['供胶参数', '胶水流量', fmt(r.flow_cc_min, 0), 'mL/min', '理论计算', 'Q(mL/min)=W(m)·V(m/min)·H(μm)'],
+      ['生产目标', '预计合格日产量', fmt(r.daily_actual_m2, 1), '㎡/天', '模型预测', '取目标与瓶颈较低线速，按有效宽度、开机率和良率折算'],
+      ['供胶参数', '目标胶水流量', fmt(r.flow_cc_min, 0), 'mL/min', '理论计算', 'Q(mL/min)=W(m)·V(m/min)·H(μm)'],
       ['供胶参数', '齿轮泵转速', fmt(coat.pump_rpm, 0), 'rpm', '理论计算', 'N=Q/(D·η_v)'],
-      ['供胶参数', '供胶能力上限', fmt(sup.v_max_m_min), 'm/min', P('supply.cycle_h_per_bucket'), '桶重/周期×桶数'],
+      ['供胶参数', '供胶能力上限', fmt(sup.v_max_m_min), 'm/min', P('supply.cycle_h_per_bucket'), '桶重×桶数÷周期，再除以实际涂布宽、60、开机率和单位面积湿液质量'],
       ['涂布参数', '涂布方式', cfg.coater.type === 'comma_knife' ? '逗号刮刀' : '狭缝模头', '', '模型输入', '示例参数'],
       ['涂布参数', '刮刀间隙', cfg.coater.gap_um, 'μm', P('coater.gap_um'), '示例参数'],
       ['涂布参数', '间隙可容湿膜', fmt(coat.h_wet_capacity_um, 1), 'μm', P('coater.transfer_factor'), 'h_cap=k·(g−t_web)'],
@@ -1673,10 +1704,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
       line('可存放面积', numCtl('cure_m2', cfg.cure.chamber_capacity_m2, 500, '㎡')) +
       '<div class="ct-ctl-note">45℃×41 h 熟化决定离线在制品库存与交付节拍。</div>', false, ['cure.chamber_capacity_m2']));
     h.push(ctlCard('④ 残留溶剂实测 → 反标 D_eff',
-      line('实测残留', numCtl('res_pct', cfg.user_inputs && cfg.user_inputs['D_eff 反标'] ? cfg.user_inputs['D_eff 反标'].residual_pct : '', 0.01, '%')) +
+      line('实测残余 / 初始溶剂', numCtl('res_pct', cfg.user_inputs && cfg.user_inputs['D_eff 反标'] ? cfg.user_inputs['D_eff 反标'].residual_pct : '', 0.01, '%')) +
       line('对应线速', numCtl('res_v', cfg.product.calib_v_m_min || 30, 0.5, 'm/min')) +
       '<div class="ct-btns"><button type="button" class="ct-pill" data-act="calib">执行反标并重算</button></div>' +
-      '<div class="ct-ctl-note" id="ct_calib_note">' + esc((cfg.user_inputs || {})['D_eff_calibration_note'] || '尚未反标；近零残留对扩散系数不敏感，需更高线速或中途取样。') + '</div>', false, ['material.D_ref', 'material.k_m_ref']));
+      '<div class="ct-ctl-note" id="ct_calib_note">' + esc((cfg.user_inputs || {})['D_eff_calibration_note'] || '实测值按初始溶剂的百分比输入。例如残余 3% 时填 3。无初始溶剂或近零残余无法可靠反标。') + '</div>', false, ['material.D_ref', 'material.k_m_ref']));
     h.push(ctlCard('⑤ 刮刀转移系数 k',
       line('k', rangeCtl('knife', cfg.coater.transfer_factor, 0.3, 1, 0.01, '')) +
       '<div class="ct-ctl-note">示例使用逗号刮刀；k 决定「间隙可容湿膜」判据。</div>', false, ['coater.transfer_factor']));
@@ -1714,9 +1745,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
       line('湿液密度', numCtl('wet_rho', cfg.material.slurry_density / 1000, 0.01, 'g/cm³')) +
       line('干膜表观密度', numCtl('dry_rho', cfg.material.rho_s / 1000, 0.01, 'g/cm³')) +
       line('胶水粘度', numCtl('visc', cfg.material.viscosity_pas, 0.1, 'Pa·s')) +
-      line('残留目标', numCtl('res_target', cfg.product.residual_target, 0.005, '')) +
+      line('目标残余 / 初始溶剂', numCtl('res_target', cfg.product.residual_target, 0.005, '0–1')) +
       line('熟化周期', numCtl('cure_h', cfg.cure.cycle_h, 1, 'h')) +
-      '<div class="ct-ctl-note">溶剂型按质量固含与干湿密度换算湿厚。无溶剂示例忽略固化收缩，湿厚等于干厚。</div>', false, ['coater.gap_um', 'material.solids_wt']));
+      '<div class="ct-ctl-note">目标按初始溶剂的质量比例填写，须大于 0 且不超过 1。例如 3% 填 0.03。溶剂型按质量固含与干湿密度换算湿厚。无溶剂示例忽略固化收缩，湿厚等于干厚。</div>', false, ['coater.gap_um', 'material.solids_wt']));
 
     /* 折叠高级约束卡片 */
     h.push(foldCard('基材与分段张力约束',
@@ -1850,7 +1881,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
       case 'web_um': if (!validNum(el, v, 0, null, '基材厚度')) return false; CFG.line.web_thickness_um = v; break;
       case 'web_gpa': if (!validNum(el, v, 0, null, '弹性模量')) return false; CFG.unwind.web_E_Pa = v * 1e9; mark(['unwind.web_E_Pa']); break;
       case 'strain_pct': if (!validNum(el, v, 0, 100, '许用应变(%)')) return false; CFG.unwind.strain_limit = v / 100; mark(['unwind.strain_limit']); break;
-      case 'res_v': if (v > 0) CFG.product.calib_v_m_min = v; break;
+      case 'res_v':
       case 'res_pct': break;
     }
     return true;
@@ -1870,27 +1901,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
   function doCalib(quiet) {
     var pct = num($('ct_controls').querySelector('[data-ctl="res_pct"]').value);
     var v = num($('ct_controls').querySelector('[data-ctl="res_v"]').value);
-    if (!pct || !v || pct <= 0 || pct > 100 || v <= 0) {
-      if (!quiet) status('请填写合法的实测残留（0~100%）与线速（>0）后再反标。');
+    try {
+      K.applyCalibration(CFG, v, pct);
+    } catch (error) {
+      const warning = '反标未生效，原扩散系数已保留。' + error.message;
+      if ($('ct_calib_note')) $('ct_calib_note').textContent = warning;
+      status(warning);
       return false;
     }
-    var cal = K.calibrateDRef(CFG, v, pct / 100);
-    CFG.material.D_ref = cal.D_ref;
-    CFG.provenance['material.D_ref'] = 'verified';
-    CFG.provenance['material.k_m_ref'] = 'predicted';
-    record('D_eff 反标', { v_m_min: v, residual_pct: pct, D_ref: cal.D_ref, at_boundary: cal.at_boundary });
-    record('D_eff_calibration_note', cal.note + '；k_m 未独立标定，反标结果与当前风速条件耦合');
-    if ($('ct_calib_note')) $('ct_calib_note').textContent = CFG.user_inputs['D_eff_calibration_note'];
-    recalc();
-    if (!quiet) status('反标完成：D_ref=' + CFG.material.D_ref.toExponential(3) + ' m²/s' +
-      (cal.at_boundary ? '（边界值，反标不敏感）' : ''));
+    if ($('ct_calib_note')) $('ct_calib_note').textContent = CFG.user_inputs.D_eff_calibration_note;
+    if (!quiet) {
+      recalc();
+      status('已按实测值拟合 D_ref = ' + CFG.material.D_ref.toExponential(3) + ' m²/s。');
+    }
     return true;
   }
 
   function commitAll() {
     var box = $('ct_controls');
     var val = function (id) { var e = box.querySelector('[data-ctl="' + id + '"]'); return e ? num(e.value) : null; };
-    if (!applyZones()) return;
+    const previous = CFG;
+    CFG = K.clone(previous);
+    if (!applyZones()) { CFG = previous; return; }
     if (val('fan_hz') > 0) CFG.oven.hz_rated = val('fan_hz');
     if (val('fan_u') > 0) CFG.oven.u_rated_m_s = val('fan_u');
     mark(['oven.u_rated_m_s']); record('风机标定(Hz,m/s)', [CFG.oven.hz_rated, CFG.oven.u_rated_m_s]);
@@ -1926,7 +1958,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
     var rt = box.querySelector('[data-ctl="route"]');
     if (rt) { CFG.line.route = rt.value; mark(['line.route']); }
     if (val('cap_num') > 0) { CFG.product.target_capacity_m2_per_month = val('cap_num'); mark(['product.target_capacity_m2_per_month']); }
-    doCalib(true);
+    if (val('res_pct') !== null && !doCalib(true)) { CFG = previous; return; }
     safeSet(KEY_INPUT, JSON.stringify({ inputs: CFG.user_inputs || {}, provenance: CFG.provenance || {}, cfg: CFG }));
     syncControls();
     recalc();
@@ -1948,10 +1980,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
     renderOptPlans(CFG, r);
     renderStations(r);
     buildCard(CFG, r);
-    if (r.provenance_summary.insufficient > 0) {
+    const invalid = r.stations.find(s => s.infeasible_reason);
+    if (invalid) {
+      status(invalid.infeasible_reason + '。');
+    } else if (r.provenance_summary.insufficient > 0) {
       status('稳态试机完成：' + r.provenance_summary.insufficient + ' 项参数数据不足，相关工位拒绝推荐确定设定值。');
     } else {
-      status('稳态试机完成：全部参数已具备可信度，瓶颈 ' + r.bottleneck.station + '。');
+      status('稳态估算完成，瓶颈 ' + r.bottleneck.station + '。');
     }
   }
 

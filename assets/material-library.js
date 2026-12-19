@@ -1,91 +1,163 @@
-/* 厂商物性按原有温度、压力和牌号展示，不参与安全计算的默认值选择。 */
 (() => {
   'use strict';
-  const aliases = {
-    '甲苯':'TOL / Toluene', '二甲苯':'XYL / Xylene', '乙酸乙酯':'EA / 醋酸乙酯',
-    '醋酸丁酯':'BA / nBA / 乙酸正丁酯', '丁酮 MEK':'2-丁酮 / 甲乙酮', '丙酮':'ACE / Acetone',
-    '异丙醇 IPA':'2-丙醇 / Isopropanol', '乙醇':'EtOH', '甲醇':'MeOH',
-    '正己烷':'n-Hexane', '环己酮':'Cyclohexanone', 'NMP':'N-甲基吡咯烷酮', '水':'H₂O'
-  };
-  const base = window.SOLVENT_PROPS.map(s => {
-    if (s.n === '丙二醇甲醚醋酸酯') {
-      return {kind:'溶剂',name:s.n,alias:'PMA / PGMEA / 丙二醇甲醚乙酸酯',cas:'108-65-6',
-        properties:'20 ℃ 密度 0.967 g/cm³，25 ℃ 密度 0.963 g/cm³。760 mmHg 沸点 146 ℃，相对挥发速率 0.33（乙酸正丁酯为 1）。',
-        use:'涂料用醚酯溶剂，可比较溶解性与挥发特性。',limit:'本站密度对照表采用 20 ℃ 数据。PM、PMA、DPMA 分别对应不同材料。',
-        source:'Dow · DOWANOL™ PMA 技术数据表',url:'https://www.dow.com/documents/110/110-00588-01-dowanol-pma.pdf?iframe=true#page=1'};
-    }
-    const ref = window.SOLVENT_IDENTITY[s.n];
-    return {kind:'溶剂', name:s.n,alias:aliases[s.n] || '', cas:ref.cas,
-      properties:'原表密度 ' + s.rho + ' g/cm³（20 ℃），相对挥发速率 ' + s.ev + '（乙酸正丁酯为 1）。',
-      use:'对照溶剂的密度和挥发特性。', limit:(s.n==='二甲苯'?'此处为混合异构体。':'')+'下方链接用于核对物质身份。旧表物性尚未逐项溯源，请按牌号与测试条件复核。',source:ref.source,url:ref.url};
-  });
-  const monomers = (window.CHEM_MONOMERS || []).map(m => ({
-    kind:'原料', name:m.n, alias:m.en, cas:m.cas, properties:'原表密度 ' + m.rho + ' g/cm³，沸点 ' + m.bp,
-    use:m.role,limit:'旧版索引，仅供辨识。请对照供应商最新资料。',source:m.src
+  const fields = window.MATERIAL_FIELDS;
+  const raw = window.CHEM_MONOMERS.map(m=>({
+    kind:'原料',name:m.n,alias:(m.cas==='141-32-2'?'BA / ':'')+m.en,cas:m.cas,use:m.role,props:m.props,
+    limit:m.limit,source:m.props.mw[2],url:m.props.mw[3]
   }));
-  const films = window.CHEM_FILM_TYPES.map(m => ({
-    kind:'膜材',name:m.t,alias:m.glue,cas:'',properties:m.build + '。典型厚度或依据为' + m.total + '。',
-    use:m.use,limit:'结构与厚度仅供区分类型。请按具体产品资料核对适用条件。',source:'站内膜材分类'
+  const films = window.FILM_REFS.map((m,i)=>({
+    ...m,kind:'膜材',name:window.CHEM_FILM_TYPES[i].t,alias:m.grade,cas:'',properties:m.build+'。'+m.total+'。'
   }));
-  const rows = [...window.PUBLIC_MATERIALS, ...base, ...monomers, ...films];
-  const norm = text => String(text || '').trim().toLowerCase().replace(/[\s-]+/g,'');
-  function find(query) {
-    const q = norm(query);
-    if (!q) return rows;
-    const direct = rows.filter(r => r.alias.split('/').some(a => norm(a) === q) || norm(r.name) === q || norm(r.cas) === q);
-    if (direct.length) return direct;
-    return rows.filter(r => [r.name,r.kind,r.alias,r.cas,r.use,r.source].some(t => norm(t).includes(q)));
+  const rows = [...window.SOLVENTS,...window.PUBLIC_MATERIALS.filter(r=>r.kind!=='溶剂'),...raw,...films];
+  const norm = t => String(t||'').toLowerCase().replace(/[\s\-‐‑–]/g,'');
+  function find(query,list=rows) {
+    const q=norm(query);
+    if(!q) return list;
+    const direct=list.filter(r=>[r.name,r.cas,...r.alias.split('/')].some(x=>norm(x)===q));
+    if(direct.length) return direct;
+    return list.filter(r=>[r.name,r.kind,r.alias,r.cas,r.use,r.source,r.limit,...Object.values(r.props||{}).map(a=>a[2])].some(x=>norm(x).includes(q)));
   }
-  const add = (parent, tag, value, cls) => {
-    const e = document.createElement(tag);
-    e.textContent = value;
-    if (cls) e.className = cls;
-    parent.appendChild(e);
+  const $=id=>document.getElementById(id);
+  function add(host,tag,t,cls){
+    const e=document.createElement(tag);
+    if(t!=null) e.textContent=t;
+    if(cls) e.className=cls;
+    host.appendChild(e);
     return e;
-  };
-  function render(S, rerender, renderTds, panel) {
-    const $ = id => document.getElementById(id);
-    const nav = $('chemNav');
-    const categories = {all:'全部材料',solvent:'溶剂',additive:'助剂',resin:'树脂',raw:'原料',film:'膜材',__tds:'牌号 TDS'};
-    const section = Object.hasOwn(categories, S.chemSec) ? S.chemSec : 'all';
-    const subset = (list, key) => key === 'all' ? list : list.filter(m => m.kind === categories[key]);
+  }
+  function link(host,text,url){
+    const a=add(host,'a',text+' ↗');
+    a.href=url; a.target='_blank'; a.rel='noopener noreferrer'; a.referrerPolicy='no-referrer';
+    return a;
+  }
+  function show(r){
+    window.MaterialTools.show(r);
+  }
+  function gradeLinks(card,p){
+    const files=add(card,'div','','mat-files');
+    if(p.url) link(files,p.source,p.url);
+    for(const cas of p.related||[]){
+      const r=rows.find(x=>x.cas===cas);
+      const b=add(files,'button',r.name+' · 物性与计算');
+      b.type='button'; b.onclick=()=>show(r);
+    }
+    window.MaterialTools.actions(card,p);
+  }
+  function details(card,r,open){
+    const d=add(card,'details',null,'mat-details');
+    d.open=open;
+    add(d,'summary','物性、条件与出处 · '+Object.keys(r.props).length+' 项');
+    function fill(){
+      if(d.childElementCount>1) return;
+      if(r.kind==='溶剂'){
+        const gaps=[];
+        if(!r.dry)gaps.push('缺少可配套的单值沸点、液相比热或近沸点汽化热，未设干燥预设');
+        if(!r.lhv&&r.id!=='water')gaps.push('无可靠低位热值，跳过释热估算');
+        if(gaps.length)add(d,'p',gaps.join('。')+'。','mat-warning');
+      }
+      for(const [key,[title,unit]] of Object.entries(fields)){
+        const data=r.props[key];
+        if(!data) continue;
+        const [v,cond,source,url]=data;
+        const line=add(d,'div',null,'prop-line');
+        add(line,'span',title);
+        add(line,'b',v+' '+unit);
+        add(line,'small',cond);
+        link(line,source,url);
+        if(key==='lhv'&&cond.includes('44.004')) link(line,'NIST · 水的气液生成焓','https://webbook.nist.gov/cgi/cbook.cgi?Name=water&cTC=on&cTG=on');
+      }
+    }
+    if(open) fill();
+    d.ontoggle=()=>{if(d.open)fill();};
+  }
+  function summary(r){
+    if(!r.props||!['原料','溶剂'].includes(r.kind)) return r.properties;
+    return ['rho','bp','ev','tg','lel'].filter(k=>r.props[k]).map(k=>{
+      const [v,c]=r.props[k];
+      const title=k==='bp'?(typeof v==='string'?(c.includes('仅初馏')?'初馏点':'沸程'):'沸点'):fields[k][0];
+      return title+' '+v+' '+fields[k][1]+(['ev','tg'].includes(k)||c===title?'':'（'+c+'）');
+    }).join(' · ');
+  }
+  function render(S,rerender,renderTds,panel){
+    const nav=$('chemNav');
+    const categories={all:'全部材料',solvent:'溶剂',raw:'原料',additive:'助剂',resin:'树脂',film:'膜材',__tds:'牌号 TDS'};
+    const section=Object.hasOwn(categories,S.chemSec)?S.chemSec:'all';
+    const subset=k=>k==='all'?rows:rows.filter(m=>m.kind===categories[k]);
     nav.replaceChildren();
-    for (const [key,name] of Object.entries(categories)) {
-      const btn = add(nav,'button','',key === section ? 'active' : '');
-      btn.type='button';
-      btn.setAttribute('aria-pressed', String(key === section));
-      add(btn, 'span', name);
-      add(btn, 'em', key === '__tds' ? window.CHEM_PRODUCTS.length : subset(rows,key).length);
-      btn.onclick = () => {
-        S.chemSec = key;
-        S.chemQ = $('chemQ').value = '';
+    for(const [key,title] of Object.entries(categories)){
+      const b=add(nav,'button','',section===key?'active':'');
+      b.type='button'; b.setAttribute('aria-pressed',String(key===section));
+      add(b,'span',title); add(b,'em',key==='__tds'?window.CHEM_PRODUCTS.length:subset(key).length);
+      b.onclick=()=>{
+        S.chemSec=key; S.chemQ=$('chemQ').value='';
+        history.replaceState(null,'','?view=chem&sec='+key);
         rerender();
       };
     }
-    $('chemQ').placeholder = section === '__tds' ? '查牌号、厂商或用途' : '名称、CAS、缩写或用途';
-    if (section === '__tds') { renderTds(panel); return; }
-    $('chemTitle').textContent = '溶剂与材料';
-    $('chemDesc').textContent = '物性为对应牌号和测试条件下的参考值。仅有部分物性的材料只供查询。';
-    const hits = subset(find(S.chemQ), section);
-    $('chemCount').textContent = '匹配 ' + hits.length + ' 条';
-    const grid = add(panel,'div','', 'mat-grid');
-    for (const r of hits) {
-      const card = add(grid,'article','','mat-item');
-      add(card,'small',r.kind + (r.cas ? '　CAS ' + r.cas : ''));
+    $('chemQ').placeholder=section==='__tds'?'牌号、厂商或 CAS':'名称、CAS、缩写或用途';
+    if(section==='__tds'){ renderTds(panel); return; }
+    $('chemTitle').textContent=section==='all'?'溶剂与材料':categories[section]+'库';
+    $('chemDesc').textContent='展开物性查看每项出处，选择工具带入对应字段。商品数据仅适用于所列牌号。';
+    const hits=find(S.chemQ,subset(section));
+    $('chemCount').textContent='匹配 '+hits.length+' 条';
+    if(norm(S.chemQ)==='ba') add(panel,'p','BA 可能指乙酸正丁酯或丙烯酸正丁酯，请按 CAS 确认。','mat-warning');
+    const grid=add(panel,'div','','mat-grid');
+    for(const r of hits){
+      const card=add(grid,'article','','mat-item');
+      add(card,'small',r.kind+(r.cas?'　CAS '+r.cas:''));
       add(card,'h3',r.name);
       add(card,'p',r.alias,'mat-alias');
-      add(card,'p',r.properties,'mat-data');
-      add(card,'p',r.use);
-      add(card,'p',r.limit,'mat-limit');
-      if (r.url) {
-        const link = add(card,'a',r.source + ' ↗');
-        link.href = r.url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.referrerPolicy = 'no-referrer';
-      } else add(card, 'small', r.source);
+      add(card,'p',summary(r),'mat-data');
+      if(r.use!=='用于比较溶解、挥发与干燥特性。')add(card,'p',r.use);
+      if(r.limit!=='同一物质的不同牌号和温度可能有差异。')add(card,'p',r.limit,'mat-limit');
+      if(hits.length===1) window.MaterialTools.actions(card,r);
+      if(r.props) details(card,r,hits.length===1);
+      if(r.kind!=='溶剂'&&r.kind!=='原料') link(add(card,'div',null,'mat-files'),r.source,r.url);
+      if(hits.length!==1)window.MaterialTools.actions(card,r);
     }
-    if (!hits.length) add(grid, 'p', '没有匹配项。请切换到全部材料或牌号 TDS，或改用通用名称。', 'muted');
+    if(!hits.length){
+      add(grid,'p','没有匹配项，可换用通用名称或查找牌号。','muted');
+      add(grid,'button','在牌号库中查找','ghost').onclick=()=>{S.chemSec='__tds'; S.tdsMfr=S.tdsCat='全部'; rerender();};
+    }
   }
-  window.MaterialLibrary = { rows, find, render };
+  function tables(){
+    const sets={'常用物性':['rho','ev','bp','vis','st','mw'],'相容与相变':['hsp','eps','kb','mp','vp'],'燃烧特性':['fp','lel','uel','ait'],'干燥与热值':['cp','bpThermal','bpPure','hv','hvRef','lhv']};
+    const bar=$('propMeta');
+    const group=add(bar,'select'); group.setAttribute('aria-label','选择对照指标');
+    Object.keys(sets).forEach(t=>add(group,'option',t));
+    const input=add(bar,'input'); input.type='search'; input.placeholder='名称、缩写或 CAS'; input.setAttribute('aria-label','筛选对照表');
+    const quantity=add(bar,'small');
+    function draw(){
+      const items=find(input.value,window.SOLVENTS);
+      quantity.textContent=items.length+' 种';
+      for(const key of ['propTable','solventTable']){
+        const host=$(key);host.replaceChildren();
+        const isGas=key==='solventTable';
+        const cols=isGas?['mw','lel','mass','quarter']:sets[group.value];
+        const table=add(host,'table',null,'mat-table');
+        const tr=add(add(table,'thead'),'tr');
+        add(tr,'th','溶剂');
+        for(const k of cols) add(tr,'th',({mass:'LEL g/m³',quarter:'25% LEL g/m³'})[k]||fields[k].join(' '));
+        const body=add(table,'tbody');
+        for(const s of items){
+          const row=add(body,'tr');
+          add(add(row,'th'),'button',s.n).onclick=()=>show(s);
+          for(const k of cols){
+            const td=add(row,'td');
+            if(['mass','quarter'].includes(k)){
+              td.textContent=s.safety?((k==='mass'?1:0.25)*s.lel*s.mw/2.445).toFixed(2):'—';
+              continue;
+            }
+            const d=k==='bpThermal'&&s.dry?(s.props.bpThermal||s.props.bpPure||s.props.bp):s.props[k];
+            if(!d){td.textContent=k==='lel'&&s.id==='water'?'不适用':'—'; continue;}
+            link(td,String(d[0]),d[3]);
+            add(td,'small',d[1]+(k==='lel'&&s.props.lelAlt?'，另见 NIOSH 1.7':''));
+          }
+        }
+      }
+    }
+    group.onchange=input.oninput=draw;
+    draw();
+  }
+  window.MaterialLibrary={rows,find,render,gradeLinks,tables,link,add};
 })();

@@ -1,11 +1,7 @@
 'use strict';
 // 运行 node tests/calculators-core.cjs。只用示例向量，不操作浏览器或联网。
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const path = require('node:path');
-const window = {};
-vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../assets/calculators.min.js'),'utf8'), {window});
+const window = require('./load-materials.cjs')({},'core');
 const tools = new Map(window.CALCS.map(c => [c.id, c]));
 assert.equal(tools.size, 23);
 const baseline = id => Object.fromEntries(tools.get(id).fields.map(f => [f.k, f.def]));
@@ -73,8 +69,8 @@ expect('slotwetpump','需求流量 Q',750,{coverage:50},'mL/min（cc/min）');
 const oven = {solv:'custom',basis:'amb',mw:100,lfl:0.01,pct:0.25,safety:1,rows:'1',ow1:1,ov1:10,og1:100,os1:0.5};
 const rto = {customMode:'custom',mw:100,lel:1,limit:25,mass:30,exhaust:2934};
 expect('oven','溶剂排量合计 S',30,oven,'kg/h');
-expect('oven','安全排风量 Q0',2934,oven,'m³/h');
-expect('oven','安全排风量 Q0',2688,{...oven,basis:'stp'},'Nm³/h');
+expect('oven','参考排风量 Q0',2934,oven,'m³/h');
+expect('oven','参考排风量 Q0',2688,{...oven,basis:'stp'},'Nm³/h');
 expect('rto','控制线对应风量',2934,rto,'m³/h');
 expect('rto','当前占 LEL 比例',25,rto,'%LEL');
 assert.match(result('rto','判定',rto),/达到/);
@@ -85,7 +81,7 @@ for (const solv of ['mix','custom','ea']) {
   const v = {...oven,solv,safety:1.22,pct:0.135,designQ:3100,mp0:2};
   const restored = roundTrip('oven',v);
   for (const k of ['solv','safety','basis','pct','designQ']) assert.equal(restored[k],v[k]);
-  assert.equal(result('oven','安全排风量 Q0',restored),result('oven','安全排风量 Q0',v));
+  assert.equal(result('oven','参考排风量 Q0',restored),result('oven','参考排风量 Q0',v));
 }
 expect('anilox','湿膜厚度',6,{mode:'vol',vol:10,transfer:60},'µm');
 expect('anilox','网穴容积',1.55,{mode:'bcm',bcm:1},'cm³/m²');
@@ -108,7 +104,7 @@ reject('units',{kind:'speed',val:-1});
 expect('epoxy','固化剂 phr',20,{basis:'eew',eew:200,ahew:40});
 expect('epoxy','固化剂 phr',20,{basis:'ev',ev:0.5,ahew:40});
 expect('tg','共聚物 Tg',-54,{w1:100},'℃');
-expect('tg','软单体 w₁',100,{mode:'inverse',target:-54},'%');
+expect('tg','单体 1 w₁',100,{mode:'inverse',target:-54},'%');
 reject('tg',{mode:'inverse',target:120});
 expect('bleed','加压后剩余流动时间',30,{tpress:50},'min');
 assert.equal(result('bleed','相对溢胶指数',{tpress:50}),'不适用');

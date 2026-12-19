@@ -17,6 +17,12 @@
     '#r1Workbench .r1-pane{display:none}',
     '#r1Workbench .r1-pane.on{display:block}',
     '#r1Workbench .r1-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px}',
+    '#r1Workbench .r1-mix{min-width:0;padding:10px;margin:0 0 12px;border:1px solid #cfdfda;border-radius:10px}',
+    '#r1Workbench .r1-mix legend{color:#155c54;font-size:13px;font-weight:600}',
+    '#r1Workbench .r1-mix .r1-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr))}',
+    '#r1Workbench .r1-mix :is(label,input,select){min-width:0}',
+    '#r1Workbench .r1-mix [hidden]{display:none}',
+    '#r1Workbench .r1-mix .r1-sub{margin:0;line-height:1.6;overflow-wrap:anywhere}',
     '#r1Workbench label{display:flex;flex-direction:column;font-size:12px;color:#456;gap:4px}',
     '#r1Workbench input,#r1Workbench textarea,#r1Workbench select{border:1px solid #cbd8d4;border-radius:6px;padding:6px;font-size:13px;background:#fff;color:#123}',
     '#r1Workbench textarea{width:100%;min-height:64px;font-family:ui-monospace,Consolas,monospace}',
@@ -33,6 +39,22 @@
   var style = document.createElement('style');
   style.textContent = STYLE.replaceAll('#r1Workbench', '#' + host.id);
   document.head.appendChild(style);
+
+  function mixRow(index, mass) {
+    const k = 'm' + index;
+    const mode = index === 3
+      ? '<label>组分类别<select id="m3f"><option value="yes">可燃溶剂</option><option value="no">水</option></select></label>'
+      : '';
+    return '<fieldset class="r1-mix"><legend>组分 ' + index + '</legend><div class="r1-grid">' +
+      '<label>溶剂库<select id="' + k + 's"><option value="">手动填写</option></select></label>' +
+      mode +
+      '<label>名称<input id="' + k + 'n"></label>' +
+      '<label>质量份<input id="' + k + 'm" type="number" min="0" step="any" value="' + mass + '"></label>' +
+      '<label>密度 g/cm³<input id="' + k + 'r" type="number" min="0" step="any"></label>' +
+      '<label id="' + k + 'Molar">摩尔质量 g/mol<input id="' + k + 'mw" type="number" min="0" step="any"></label>' +
+      '<label id="' + k + 'Limit">LEL vol%<input id="' + k + 'l" type="number" min="0" max="100" step="any"></label>' +
+      '</div><div class="r1-sub" aria-live="polite" id="' + k + 'Info"></div></fieldset>';
+  }
 
   host.innerHTML = [
     '<h2>工艺换算与记录</h2>',
@@ -61,24 +83,8 @@
     '</div><button class="r1-run" id="resRun">计算停留时间</button><div class="r1-out" id="resOut"></div></div>',
 
     '<div class="r1-pane" id="p-mix">',
-    '<div class="r1-grid">',
-    '<label>组分1 名称<input id="m1n" value="乙酸乙酯"></label>',
-    '<label>质量份<input id="m1m" type="number" value="50"></label>',
-    '<label>密度 g/cm³<input id="m1r" type="number" step="0.001" value="0.9"></label>',
-    '<label>摩尔质量 g/mol<input id="m1mw" type="number" step="any" value="88.11"></label>',
-    '<label>LEL vol%<input id="m1l" type="number" step="0.1" value="2"></label>',
-    '<label>组分2 名称<input id="m2n" value="甲苯"></label>',
-    '<label>质量份<input id="m2m" type="number" value="30"></label>',
-    '<label>密度 g/cm³<input id="m2r" type="number" step="0.001" value="0.867"></label>',
-    '<label>摩尔质量 g/mol<input id="m2mw" type="number" step="any" value="92.14"></label>',
-    '<label>LEL vol%<input id="m2l" type="number" step="0.1" value="1.1"></label>',
-    '<label>组分3 名称<input id="m3n" value="水"></label>',
-    '<label>质量份<input id="m3m" type="number" value="20"></label>',
-    '<label>密度 g/cm³<input id="m3r" type="number" step="0.001" value="1"></label>',
-    '<label>可燃？<select id="m3f"><option value="no">否（水）</option><option value="yes">是</option></select></label>',
-    '<label hidden id="m3Molar">摩尔质量 g/mol<input id="m3mw" type="number" step="any" disabled></label>',
-    '<label hidden id="m3Limit">LEL vol%<input id="m3l" type="number" step="any" disabled></label>',
-    '</div><p class="r1-sub">质量份按全部挥发折算可燃蒸气摩尔分数。组分名称仅作标签，更换物质时请同时更新物性。<a rel="noreferrer" target="_blank" href="https://www.energy.gov/documents/doe-hdbk-1224-2024pdf#page=126">查阅计算依据</a></p><button class="r1-run" id="mixRun">计算混合 LEL</button><div class="r1-out" id="mixOut"></div></div>',
+    mixRow(1, 50), mixRow(2, 30), mixRow(3, 20),
+    '<p class="r1-sub">按质量份和全部挥发假设估算，液体体积按可加近似。不同温度下的 LEL 不可直接用于同一工况判定。质量份填 0 可排除本行。<a rel="noreferrer" target="_blank" href="https://www.energy.gov/documents/doe-hdbk-1224-2024pdf#page=126">查阅计算依据</a></p><button class="r1-run" id="mixRun">计算混合 LEL</button><div class="r1-out" id="mixOut"></div></div>',
 
     '<div class="r1-pane" id="p-rheo">',
     '<div class="r1-grid">',
@@ -152,24 +158,81 @@
       out('resOut', r.formula + '\n' + r.note);
     } catch (e) { out('resOut', '错误：' + e.message, true); }
   });
-  function thirdFields() {
-    var inert = $('m3f').value === 'no';
-    $('m3Molar').hidden = $('m3Limit').hidden = $('m3mw').disabled = $('m3l').disabled = inert;
-    $('m3n').readOnly = inert;
-    if (inert) { $('m3n').value = '水'; $('m3r').value = '1'; }
-    else if ($('m3n').value === '水') { $('m3n').value = $('m3r').value = $('m3mw').value = $('m3l').value = ''; }
+  function bindMixSolvents() {
+    const solvents = Array.isArray(window.SOLVENTS) ? window.SOLVENTS : [];
+    ['ea', 'tol', 'water'].forEach(function (initial, index) {
+      const k = 'm' + (index + 1);
+      const select = $(k + 's'), info = $(k + 'Info');
+      const options = solvents.filter(s => s.id === 'water' ? index === 2 : s.safety);
+      for (const s of options) {
+        const item = document.createElement('option');
+        item.value = s.id;
+        item.textContent = s.name + (s.cas ? ' · ' + s.cas : '');
+        select.appendChild(item);
+      }
+      function clearProperties() {
+        for (const key of ['r', 'mw', 'l']) $(k + key).value = '';
+      }
+      function choose(id) {
+        const s = options.find(v => v.id === id);
+        const water = index === 2 && id === 'water';
+        out('mixOut', '');
+        select.value = s ? s.id : '';
+        clearProperties();
+        $(k + 'n').value = s ? s.name : water ? '水' : '';
+        if (index === 2) {
+          $('m3f').value = water ? 'no' : 'yes';
+          $('m3n').readOnly = water;
+          $('m3Molar').hidden = $('m3Limit').hidden = water;
+          $('m3mw').disabled = $('m3l').disabled = water;
+        }
+        if (!s) {
+          info.textContent = water ? '水只计入混合密度，请核实并填写密度。' : '请按当批 SDS 核实各项物性。';
+          return;
+        }
+        const positive = x => Number.isFinite(x) && x > 0 ? x : '';
+        $(k + 'r').value = positive(s.rho);
+        $(k + 'mw').value = positive(s.mw);
+        $(k + 'l').value = water ? '' : positive(s.lel);
+        const rho = positive(s.rho) ? '密度 ' + s.rho + ' g/cm³（' + (s.props?.rho?.[1] || '温度未注明') + '）' : '缺少密度，请手填';
+        info.textContent = [s.lelNote, rho, water ? '摩尔质量 ' + s.mw + ' g/mol，水只参与密度估算' : ''].filter(Boolean).join(' · ');
+        const ref = s.props?.[water ? 'rho' : 'lel'];
+        if (ref && /^https:\/\//.test(ref[3])) {
+          const link = document.createElement('a');
+          link.href = ref[3];
+          link.textContent = ' ' + ref[2];
+          link.target = '_blank';
+          link.rel = 'noreferrer';
+          info.appendChild(link);
+        }
+      }
+      select.addEventListener('change', () => choose(select.value));
+      if (index === 2) $('m3f').addEventListener('change', function () {
+        choose(this.value === 'no' ? 'water' : '');
+      });
+      for (const key of ['n', 'r', 'mw', 'l']) {
+        $(k + key).addEventListener('input', function () {
+          select.value = '';
+          if (key === 'n') clearProperties();
+          info.textContent = index === 2 && $('m3f').value === 'no'
+            ? '水的密度已手动修改，水只参与密度估算。'
+            : '手动数据，请按同一物质和适用条件核对密度、摩尔质量和 LEL。';
+          out('mixOut', '');
+        });
+      }
+      choose(initial);
+    });
   }
-  $('m3f').addEventListener('change',thirdFields);
-  thirdFields();
+  if (document.readyState !== 'complete' && !window.SOLVENTS?.some(s => s.safety)) {
+    document.addEventListener('DOMContentLoaded', bindMixSolvents, {once: true});
+  } else {
+    bindMixSolvents();
+  }
   host.addEventListener('input', function(e) {
     const pane = e.target.closest('.r1-pane');
     if (!pane || pane.id === 'p-rec') return;
     const result = pane.querySelector('.r1-out');
     if (result) result.textContent = '';
-    if (/^m[12]n$/.test(e.target.id)) {
-      const k=e.target.id.slice(0,2);
-      ['r','mw','l'].forEach(suffix => $(k+suffix).value = '');
-    }
   });
   $('mixRun').addEventListener('click', function () {
     try {
@@ -179,8 +242,11 @@
         { name: $('m3n').value, mass: num('m3m'), density: num('m3r'), mw: num('m3mw'), lel: 0, flammable: $('m3f').value === 'no' ? false : true }
       ];
       if (comps[2].flammable) comps[2].lel = num('m3l');
+      comps.forEach(function (c, i) {
+        if (c.mass > 0 && !c.name.trim()) throw new Error('请填写组分 ' + (i + 1) + ' 的名称');
+      });
       var r = R1.mixLEL({ components: comps });
-      out('mixOut', '混合密度 = ' + r.mixedDensity.toFixed(4) + ' g/cm³\n混合 LEL = ' + r.lelMixVolPct.toFixed(4) + ' vol%\n25% LEL = ' + r.lel25VolPct.toFixed(4) + ' vol%\n可燃组分 = ' + r.flammableNames.join(' + ') + '\n剔除可燃分母 = ' + (r.excludedFromDenominator.join(',') || '无') + '\n' + r.note);
+      out('mixOut', '混合密度 = ' + r.mixedDensity.toFixed(4) + ' g/cm³\n混合 LEL = ' + r.lelMixVolPct.toFixed(4) + ' vol%\n25% LEL = ' + r.lel25VolPct.toFixed(4) + ' vol%\n可燃组分 = ' + r.flammableNames.join(' + ') + '\n未计入可燃蒸气的组分 = ' + (r.excludedFromDenominator.join(',') || '无') + '\n' + r.note);
     } catch (e) { out('mixOut', '错误：' + e.message, true); }
   });
   $('rhRun').addEventListener('click', function () {

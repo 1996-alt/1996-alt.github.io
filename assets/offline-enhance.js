@@ -146,7 +146,7 @@
           data.localStorage[k] = value.split(',').filter(id=>window.CALCS.some(c=>c.id===id)).slice(0,6).join(',');
         } else if (k === 'tdsSel') {
           const selected = JSON.parse(value);
-          data.localStorage[k] = JSON.stringify(selected.filter(id=>window.CHEM_PRODUCTS.some(p=>p.name===id)).slice(0,4));
+          data.localStorage[k] = JSON.stringify(selected.filter(id=>window.CHEM_PRODUCTS.some(p=>p.name===id||p.legacy===id)).slice(0,4));
         } else data.localStorage[k] = value;
       }
       var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -179,7 +179,7 @@
         }
         const raw = JSON.parse(obj.localStorage[key]);
         if (!raw || typeof raw !== 'object') throw new Error('备份内容格式错误，已停止还原');
-        if (key === 'tdsSel') obj.localStorage[key]=JSON.stringify(raw.filter(id=>window.CHEM_PRODUCTS.some(p=>p.name===id)).slice(0,4));
+        if (key === 'tdsSel') obj.localStorage[key]=JSON.stringify(raw.filter(id=>window.CHEM_PRODUCTS.some(p=>p.name===id||p.legacy===id)).slice(0,4));
         if (key === 'r1.processRecords.v1' && (!Array.isArray(raw) || raw.some(r=>!r || typeof r.time!=='string'))) throw new Error('工艺记录格式有误');
         if (key === CoatingRoute.KEY) {
           if (!CoatingRoute.validContext(raw.context) || !raw.context.route?.trim() || !Number.isFinite(Date.parse(raw.generated_at))) throw new Error('备份中的路线无效');
