@@ -30,8 +30,8 @@ for (const r of rows){
     ++count;
   }
 }
-assert.equal(rows.length,81);
-assert.equal(count,827);
+assert.equal(rows.length,164);
+assert.equal(count,830);
 assert.equal(find('BA').length,2);
 assert.equal(find('PMA').length,1);
 assert.equal(find('PM')[0].cas,'107-98-2');
@@ -58,8 +58,8 @@ for (const p of w.CHEM_PRODUCTS){
   else {secure(p.url);assert.ok(p.kv.length&&p.limit&&p.source);}
   if(p.eew)assert.ok(p.kv.find(([k])=>k==='环氧当量')[1].includes(p.eew.join('–')));
 }
-assert.equal(w.CHEM_PRODUCTS.filter(r=>r.grade).length,58);
-assert.equal(w.HARDENERS.length,8);
+assert.equal(w.CHEM_PRODUCTS.filter(r=>r.grade).length,98);
+assert.equal(w.HARDENERS.length,15);
 assert.equal(w.CHEM_MONOMERS.filter(r=>r.props.tg).length,26);
 assert.ok(!choices.some(c=>c.r.cas==='112-55-0'&&c.tool==='tg'));
 let links=0;
@@ -71,6 +71,11 @@ for(const c of choices){
     assert.ok(f,c.r.name+' '+c.tool+' '+k);
     if(f.type==='select')assert.ok(f.options.some(([option])=>String(option)===String(value)),k);
     if(f.when)assert.ok(f.when({...defaults(c.tool),...v}),c.tool+' '+k);
+  }
+  if(c.r.ncoRange&&c.tool==='pu'){
+    assert.equal(v.nco,'');
+    assert.throws(()=>run('pu',v));
+    v.nco=c.r.ncoRange[0];
   }
   if(c.r.eew&&c.tool==='epoxy'){
     assert.equal(v.eew,'');
@@ -188,7 +193,10 @@ for(const mode of ['known','estimate']){
 }
 assert.equal(run('solvmix',{...dpEep,s2:'water',heatMode:'estimate'}).mixture.lhv,null);
 // 新增材料逐项核验预设、参考值和带入字段，不以有效成分推断固含。
-const pick=(q,id)=>choices.filter(c=>c.r===find(q)[0]&&c.tool===id).map(c=>payload(c));
+function pick(q,id){
+  const r=find(q)[0];
+  return choices.filter(c=>c.r===r&&c.tool===id).map(c=>payload(c));
+}
 for(const [q,rho,bp,cp,hv,h] of [
   ['正庚烷',.68,98.35,2.2419,317.1,44560],['THF',.89,65.85,1.7211,413.4,32311],
   ['DMF',.944,153,2.0297,578,24456],['PG',1.032,186.85,2.4956,683.4,21643],
@@ -216,9 +224,10 @@ close(result('tg',{...pick('GMA','tg')[0],...pick('IBOMA','tg')[1],w1:50},'共�
 for(const [grade,rho] of [['BYK-333',1.04],['DISPERBYK-180',1.08],['BYK-028',1.045],['DISPERBYK-110',1.025]]){
   const r=find(grade)[0];
   assert.equal(r.kind,'助剂');
-  assert.equal(choices.filter(c=>c.r===r).length,2);
+  assert.equal(choices.filter(c=>c.r===r&&c.tool==='units').length,2);
+  assert.ok(!choices.some(c=>c.r===r&&['glue','glueuse','solid'].includes(c.tool)));
   close(result('units',{...pick(grade,'units')[1],val:10},'质量'),rho*10);
 }
-assert.equal(links,794);
-assert.equal(new Set(choices.map(c=>c.tool)).size,18);
-console.log('物性校验通过。'+count+' 个来源字段，'+links+' 个材料带入选项，18 项工具，混合跨页与新旧表往返通过。');
+assert.equal(links,1121);
+assert.equal(new Set(choices.map(c=>c.tool)).size,20);
+console.log('物性校验通过。'+count+' 个来源字段，'+links+' 个材料带入选项，20 项工具，混合跨页与新旧表往返通过。');

@@ -51,3 +51,9 @@
   .mat-actions select{flex:1 1 110px}
   .tds-list,.mat-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+.mat-details .tds-kv{margin:8px 0;grid-template-columns:minmax(76px,25%) minmax(0,1fr);font-size:14px}
+.mat-details .tds-kv dt,.mat-details .tds-kv dd{overflow-wrap:anywhere;line-height:1.55}
+.mat-details .tds-kv dd{margin-left:0}
+#materialLink .mat-refs{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
+#materialLink .mat-refs a{font-size:13px;color:#1263a5}

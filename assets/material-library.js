@@ -8,14 +8,21 @@
   const films = window.FILM_REFS.map((m,i)=>({
     ...m,kind:'膜材',name:window.CHEM_FILM_TYPES[i].t,alias:m.grade,cas:'',properties:m.build+'。'+m.total+'。'
   }));
-  const rows = [...window.SOLVENTS,...window.PUBLIC_MATERIALS.filter(r=>r.kind!=='溶剂'),...raw,...films];
-  const norm = t => String(t||'').toLowerCase().replace(/[\s\-‐‑–]/g,'');
+  const indexed=window.CHEM_PRODUCTS.filter(r=>r.kind);
+  for(const p of indexed){
+    p.properties=p.kv.slice(0,3).map(([key,val])=>key+' '+val).join(' · ');
+  }
+  const rows = [...window.SOLVENTS,...window.PUBLIC_MATERIALS.filter(r=>r.kind!=='溶剂'),...raw,...films,...indexed];
+  const norm = t => String(t||'').toLowerCase().replace(/[\s\-‐‑–®™]/g,'');
   function find(query,list=rows) {
     const q=norm(query);
     if(!q) return list;
+    const byKind=list.filter(r=>norm(r.kind)===q);
+    if(byKind.length)return byKind;
     const direct=list.filter(r=>[r.name,r.cas,...(r.alias||'').split('/')].some(x=>norm(x)===q));
     if(direct.length) return direct;
-    return list.filter(r=>[r.name,r.kind,r.alias,r.cas,r.grade,r.legacy,r.mfr,r.use,r.source,r.limit,r.dryLabel,r.heatAudit,...Object.values(r.props||{}).map(a=>a[2])].some(x=>norm(x).includes(q)));
+    if(['ahew','eew','nco','oh','pu','pud'].includes(q))return list.filter(r=>r.tags?.toLowerCase().split(' ').includes(q));
+    return list.filter(r=>[r.name,r.kind,r.alias,r.cas,r.tags,r.cat,r.grade,r.grade?null:r.legacy,r.mfr,r.use,r.source,r.limit,r.dryLabel,r.heatAudit,...(r.kv||[]).map(a=>a[0]),...Object.values(r.props||{}).map(a=>a[2])].some(x=>norm(x).includes(q)));
   }
   const $=id=>document.getElementById(id);
   function add(host,tag,t,cls){
@@ -36,6 +43,7 @@
   function gradeLinks(card,p){
     const files=add(card,'div','','mat-files');
     if(p.url) link(files,p.source,p.url);
+    for(const [title,url] of p.refs||[])link(files,title,url);
     for(const cas of p.related||[]){
       const r=rows.find(x=>x.cas===cas);
       const b=add(files,'button',r.name+' · 物性与计算');
@@ -74,6 +82,25 @@
     if(open) fill();
     d.ontoggle=()=>{if(d.open)fill();};
   }
+  function specifications(card,r,open){
+    const d=add(card,'details',null,'mat-details');
+    d.open=open;
+    add(d,'summary','牌号物性与出处 · '+r.kv.length+' 项');
+    function fill(){
+      if(d.childElementCount>1)return;
+      const dl=add(d,'dl',null,'tds-kv');
+      for(const [label,value] of r.kv){
+        add(dl,'dt',label);add(dl,'dd',value);
+      }
+      const files=add(d,'div',null,'mat-files');
+      link(files,r.source,r.url);
+      for(const [title,url] of r.refs||[])link(files,title,url);
+      const button=add(files,'button','查看 TDS 与对比');
+      button.type='button';button.onclick=()=>show(r);
+    }
+    if(open)fill();
+    d.ontoggle=()=>{if(d.open)fill();};
+  }
   function summary(r){
     if(!r.props||!['原料','溶剂'].includes(r.kind)) return r.properties;
     return ['rho','bp','ev','tg','lel'].filter(k=>r.props[k]).map(k=>{
@@ -84,7 +111,7 @@
   }
   function render(S,rerender,renderTds,panel){
     const nav=$('chemNav');
-    const categories={all:'全部材料',solvent:'溶剂',raw:'原料',additive:'助剂',resin:'树脂',film:'膜材',__tds:'牌号 TDS'};
+    const categories={all:'全部材料',solvent:'溶剂',raw:'原料',resin:'树脂',hardener:'固化剂',additive:'助剂',film:'膜材',__tds:'牌号 TDS'};
     const section=Object.hasOwn(categories,S.chemSec)?S.chemSec:'all';
     const subset=k=>k==='all'?rows:rows.filter(m=>m.kind===categories[k]);
     nav.replaceChildren();
@@ -110,13 +137,14 @@
       const card=add(grid,'article','','mat-item');
       add(card,'small',r.kind+(r.cas?'　CAS '+r.cas:''));
       add(card,'h3',r.name);
-      add(card,'p',r.alias,'mat-alias');
-      add(card,'p',summary(r),'mat-data');
-      if(r.use!=='用于比较溶解、挥发与干燥特性。')add(card,'p',r.use);
+      add(card,'p',r.kv?r.mfr+' · '+r.cat:r.alias,'mat-alias');
+      if(!r.kv||hits.length!==1)add(card,'p',summary(r),'mat-data');
+      if(r.use!==r.cat&&r.use!=='用于比较溶解、挥发与干燥特性。')add(card,'p',r.use);
       if(r.limit!=='同一物质的不同牌号和温度可能有差异。')add(card,'p',r.limit,'mat-limit');
       if(hits.length===1) window.MaterialTools.actions(card,r);
       if(r.props) details(card,r,hits.length===1);
-      if(r.kind!=='溶剂'&&r.kind!=='原料') link(add(card,'div',null,'mat-files'),r.source,r.url);
+      if(r.kv)specifications(card,r,hits.length===1);
+      else if(r.kind!=='溶剂'&&r.kind!=='原料') link(add(card,'div',null,'mat-files'),r.source,r.url);
       if(hits.length!==1)window.MaterialTools.actions(card,r);
     }
     if(!hits.length){
