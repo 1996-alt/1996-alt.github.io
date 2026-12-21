@@ -16,15 +16,15 @@ function pick(q,tool,key){
   return payload(choices.find(c=>c.r===r&&c.tool===tool&&(!key||key in c.values)));
 }
 const additions=w.CHEM_PRODUCTS.filter(p=>String(p.id).startsWith('coat-'));
-assert.equal(additions.length,122);
-assert.equal(new Set(w.CHEM_PRODUCTS.map(p=>p.id)).size,188);
+assert.equal(additions.length,232);
+assert.equal(new Set(w.CHEM_PRODUCTS.map(p=>p.id)).size,298);
 assert.equal(new Set(w.HARDENERS.map(h=>h.id)).size,15);
-assert.equal(new Set(rows.map(p=>p.name)).size,251);
-for(const [name,total,added] of [['树脂',79,58],['填料',46,41],['固化剂',26,11],['助剂',28,12]]){
+assert.equal(new Set(rows.map(p=>p.name)).size,361);
+for(const [name,total,added] of [['树脂',79,58],['填料',75,70],['颜料',64,56],['固化剂',26,11],['助剂',53,37]]){
   assert.equal(find(name).length,total);
   assert.equal(additions.filter(p=>p.kind===name).length,added);
 }
-assert.equal(w.CHEM_PRODUCTS.filter(p=>p.grade).reduce((n,p)=>n+p.kv.length,0),673);
+assert.equal(w.CHEM_PRODUCTS.filter(p=>p.grade).reduce((n,p)=>n+p.kv.length,0),1107);
 for(const p of additions){
   assert.equal(find(p.name)[0],p);
   assert.ok(rows.includes(p));
@@ -35,7 +35,7 @@ for(const p of additions){
   for(const url of [p.url,...(p.refs||[]).map(([k,u])=>u)]){
     const ref=new URL(url);
     assert.equal(ref.protocol,'https:');
-    assert.match(ref.hostname,/\.(covestro|basf|huntsman|evonik|arkema|byk|sokenchem|synthomer|chemours|3m|huberadvancedmaterials)\.com$|^www\.(yschem\.co\.jp|hoffmann-mineral\.de)$/);
+    assert.match(ref.hostname,/\.(covestro|basf|huntsman|evonik|arkema|byk|sokenchem|synthomer|chemours|3m|huberadvancedmaterials|heubach|golchhapigments|hpfminerals)\.com$|^orioncarbons\.com$|^www\.(yschem\.co\.jp|hoffmann-mineral\.de)$/);
   }
 }
 assert.equal(find('NCO').length,8);
@@ -91,4 +91,4 @@ close(pick('Joncryl 74-A','aniloxmesh').wetRho,1.03);
 close(value('solid',pick('Joncryl 74-A','solid'),'原液体积'),97.09);
 assert.equal(pick('GY250','epoxy').eew,'');
 close(value('epoxy',{...pick('ARADUR 42','epoxy'),basis:'eew',eew:200},'固化剂 phr'),21);
-console.log('122 个扩展牌号及来源、49 组 OH/NCO 交叉核算、含量正反算、环氧当量和带入边界通过。');
+console.log('232 个扩展材料条目及来源、49 组 OH/NCO 交叉核算、含量正反算、环氧当量和带入边界通过。');

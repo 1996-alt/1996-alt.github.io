@@ -14,7 +14,7 @@ function pick(name,id,basis,row){
 }
 const close=(x,y)=>assert.ok(Math.abs(x-y)<1e-6*Math.max(Math.abs(y),1),x+' vs '+y);
 const bounds=(name,basis,v)=>run('bounds',{...pick(name,'bounds',basis),...v});
-assert.equal(find('填料').length,46);
+assert.equal(find('填料').length,75);
 assert.equal(find('增黏树脂').length,16);
 assert.equal(find('64536-06-7')[0].name,'YS Resin TO125');
 assert.equal(find('64265-57-2')[0].name,'PZ-28');
@@ -39,7 +39,7 @@ close(bounds('TO125','soft')[0],248);
 close(bounds('TO125','soft')[1],266);
 assert.equal(pick('ETERAC 7085','solid').c0,'');
 assert.equal(pick('ETERAC 7085','solid').rho0,'');
-assert.equal(pick('ETERAC 7085','units').val,'');
+assert.equal(choices.find(c=>c.r.id===4&&c.values.kind==='visc').values.val,'');
 close(pick('SK Dyne 1273DT','glueuse').gf1,.435);
 close(pick('SK Dyne 1273DT','units').val,8800);
 close(pick('REGALREZ 1094','units').rho,.99);

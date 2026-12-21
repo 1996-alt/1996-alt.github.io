@@ -13,8 +13,8 @@
       const x=v[f.k];
       if(f.type==='select'){
         if(!f.options.some(([key])=>key===x))throw new Error('请选择'+f.label);
-      }else if(!Number.isFinite(x)||x<=0||(f.max!=null&&x>f.max)){
-        throw new Error(f.label+'须大于 0'+(f.max==null?'':'，且不超过 '+f.max)+'。');
+      }else if(!Number.isFinite(x)||(f.zero?x<0:x<=0)||(f.max!=null&&x>f.max)){
+        throw new Error(f.label+(f.zero?'须为非负数':'须大于 0')+(f.max==null?'':'，且不超过 '+f.max)+'。');
       }
     }
   }
@@ -71,9 +71,9 @@
     keywords:'黏度 粘度 密度 软化点 氮丙啶 当量 区间 换算',
     desc:'从材料库带入规格上下限，按所选单位换算。质量换体积、含量换当量时，上限和下限的对应关系颠倒。',
     fields:[
-      sel('basis','输入指标和单位',[['vis','动力黏度 · mPa·s 或 cP'],['rho','密度 · g/cm³'],['group','官能团含量 · meq/g'],['soft','树脂软化点 · ℃']]),
+      sel('basis','输入指标和单位',[['vis','动力黏度 · mPa·s 或 cP'],['rho','密度 · g/cm³'],['group','官能团含量 · meq/g'],['soft','树脂软化点 · ℃'],['melt','熔程 · ℃'],['oxide','氧化物质量分数 · %']]),
       field('low','下限','见指标',100),field('high','上限','见指标',300),
-      field('mass','物料质量','kg',1,null,v=>v.basis==='rho')
+      field('mass','物料质量','kg',1,undefined,v=>['rho','oxide'].includes(v.basis))
     ],
     calc(v){
       checked(bounds,v);
@@ -84,8 +84,12 @@
       if(basis==='vis'){pair('动力黏度',a/1000,b/1000,'Pa·s');pair('黏度',a/100,b/100,'P');}
       if(basis==='rho')pair('体积',m/b,m/a,'L');
       if(basis==='group')pair('官能团当量',1000/b,1000/a,'g/eq');
-      if(basis==='soft'){pair('软化点',a*1.8+32,b*1.8+32,'℉');pair('绝对温度',a+273.15,b+273.15,'K');}
-      return {rows,formula:{vis:'1 Pa·s = 1000 mPa·s = 1000 cP = 10 P',rho:'体积（L）= 质量（kg）÷ 密度（g/cm³）',group:'当量（g/eq）= 1000 ÷ 含量（meq/g）',soft:'℉ = ℃ × 1.8 + 32，K = ℃ + 273.15'}[basis],
+      if(basis==='oxide'){
+        if(b>100)throw new Error('氧化物质量分数不能超过 100%。');
+        pair('氧化物质量',m*a/100,m*b/100,'kg');
+      }
+      if(basis==='soft'||basis==='melt'){pair(basis==='soft'?'软化点':'熔程',a*1.8+32,b*1.8+32,'℉');pair('绝对温度',a+273.15,b+273.15,'K');}
+      return {rows,formula:{vis:'1 Pa·s = 1000 mPa·s = 1000 cP = 10 P',rho:'体积（L）= 质量（kg）÷ 密度（g/cm³）',group:'当量（g/eq）= 1000 ÷ 含量（meq/g）',oxide:'氧化物质量 = 样品质量 × 氧化物质量分数',melt:'℉ = ℃ × 1.8 + 32，K = ℃ + 273.15',soft:'℉ = ℃ × 1.8 + 32，K = ℃ + 273.15'}[basis],
         note:'仅换算给定条件下的区间。切换指标后请重新选择材料或输入上下限。官能团当量不能直接作为胺氢当量，软化点不能用作加工温度。'};
     }
   };
@@ -124,5 +128,53 @@
         note:'若基础胶含其他不挥发组分，需扣除后再填聚合物质量分数。包装质量与实测固含需分别核实。'};
     }
   };
-  window.CALCS.push(pu,component,bounds,pvc,tack);
+  const absorption={
+    id:'oil',group:'化学品',sign:'OAN',name:'吸油量换算 · 颜料与填料',
+    keywords:'颜料 炭黑 填料 吸油值 试验用油 OAN',
+    desc:'按干粉样品质量等比例换算试验吸油量。单值时上下限填相同数字。质量和体积口径分别计算。',
+    refs:[['ISO 787-5 · 颜填料吸油量定义','https://www.iso.org/obp/ui?_escaped_fragment_=iso%3Astd%3Aiso%3A787%3A-5%3Aed-2%3Av1%3Aen'],['Orion · 炭黑 OAN 单位及方法','https://orioncarbons.com/wp-content/uploads/2023/04/16_03_23_td_0112_farbrusstabelle_emea_web_1.pdf#page=4']],
+    fields:[sel('basis','原表口径',[['mass','质量 · g/100 g'],['vol','体积 · mL/100 g']]),
+      field('low','吸油值下限','见口径',20),field('high','吸油值上限','见口径',20),field('mass','干粉样品质量','g',50)],
+    calc(v){
+      checked(absorption,v);
+      if(v.low>v.high)throw new Error('吸油值下限不能大于上限。');
+      const unit=v.basis==='vol'?'mL':'g';
+      const rows=v.low===v.high?[row('试验吸油量',v.mass*v.low/100,unit,true)]:
+        [row('试验吸油量下限',v.mass*v.low/100,unit,true),row('试验吸油量上限',v.mass*v.high/100,unit,true)];
+      return {rows,formula:'试验吸油量 = 干粉质量（g）× 每 100 g 的吸油值 ÷ 100',
+        note:'仅在原试验口径下成立。不同试验用油与方法之间不可直接比较。此数值不代表树脂、溶剂或分散剂的实际用量。'};
+    }
+  };
+  const acidity={
+    id:'acid',group:'化学品',sign:'AV',name:'酸值换算 · KOH 当量',
+    keywords:'树脂 酸值 酸价 mg KOH/g 酸当量',
+    desc:'按标注酸值的同一质量基准折算等效 KOH 质量。若酸值按干基报告，只输入样品的干基质量。',
+    refs:[['Metrohm · 酸值与质量基准','https://www.metrohm.com/en/applications/application-notes/aa-t-001-100/an-t-164.html']],
+    fields:[{...field('av','酸值','mg KOH/g',10),zero:true},field('mass','对应样品质量','g',100)],
+    calc(v){
+      checked(acidity,v);
+      const mg=v.av*v.mass;
+      return {rows:[row('等效 KOH 质量',mg,'mg',true),row('等效 KOH 质量折算',mg/1000,'g')],
+        formula:'等效 KOH 质量（mg）= 酸值（mg KOH/g）× 同基准样品质量（g）',
+        note:'按输入值折算，仅用于酸值对照。报告零值受检测限影响，不能据此确定实际中和剂用量。'};
+    }
+  };
+  const batch={
+    id:'batch',group:'化学品',sign:'NV',name:'批次物性换算 · 固含与密度',
+    keywords:'压敏胶 质量固含 不挥发分 实测 批次 湿重 干重 粘度 黏度',
+    desc:'使用同一份样品的初始净重、初始体积与干燥后净重。已扣除容器质量。默认数字仅为算例。',
+    fields:[field('wet','初始净重','g',100),field('dry','干燥后净重','g',40),field('vol','初始体积','mL',100),
+      sel('mode','补充实测动力黏度',[['off','未测'],['on','已测，换算单位']]),
+      field('vis','动力黏度','mPa·s','',undefined,v=>v.mode==='on')],
+    calc(v){
+      checked(batch,v);
+      if(v.dry>v.wet)throw new Error('干燥后净重超过初始净重，请核对称量及试验适用性。');
+      const solid=v.dry/v.wet*100,rho=v.wet/v.vol;
+      const rows=[row('不挥发分',solid,'%',true),row('样品密度',rho,'g/cm³',true)];
+      if(v.mode==='on')rows.push(row('动力黏度',v.vis/1000,'Pa·s'));
+      return {rows,batch:{solid,rho},formula:'不挥发分 = 干燥后净重 ÷ 初始净重 × 100%。密度 = 初始净重 ÷ 初始体积。',
+        note:'请核实温度、干燥终点与试验方法。仅当不挥发分可近似实际质量固含时才带入。湿液密度不能作为干膜密度。实测数据仅用于当前页面。'};
+    }
+  };
+  window.CALCS.push(pu,component,bounds,pvc,tack,absorption,acidity,batch);
 })();

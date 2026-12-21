@@ -17,6 +17,7 @@
   function find(query,list=rows) {
     const q=norm(query).replace(/增黏/g,'增粘').replace(/粘度/g,'黏度');
     if(!q) return list;
+    if(q==='颜料')return list.filter(r=>r.kind==='颜料'||r.pigment);
     const byKind=list.filter(r=>norm(r.kind)===q);
     if(byKind.length)return byKind;
     const direct=list.filter(r=>[r.name,r.cas,...(r.alias||'').split('/')].some(x=>norm(x)===q));
@@ -111,9 +112,9 @@
   }
   function render(S,rerender,renderTds,panel){
     const nav=$('chemNav');
-    const categories={all:'全部材料',solvent:'溶剂',raw:'原料',resin:'树脂',hardener:'固化剂',additive:'助剂',filler:'填料',film:'膜材',__tds:'牌号 TDS'};
+    const categories={all:'全部材料',solvent:'溶剂',raw:'原料',resin:'树脂',hardener:'固化剂',additive:'助剂',pigment:'颜料',filler:'填料',film:'膜材',__tds:'牌号 TDS'};
     const section=Object.hasOwn(categories,S.chemSec)?S.chemSec:'all';
-    const subset=k=>k==='all'?rows:rows.filter(m=>m.kind===categories[k]);
+    const subset=k=>k==='all'?rows:rows.filter(m=>m.kind===categories[k]||k==='pigment'&&m.pigment);
     nav.replaceChildren();
     for(const [key,title] of Object.entries(categories)){
       const b=add(nav,'button','',section===key?'active':'');
@@ -135,7 +136,7 @@
     const grid=add(panel,'div','','mat-grid');
     for(const r of hits){
       const card=add(grid,'article','','mat-item');
-      add(card,'small',r.kind+(r.cas?'　CAS '+r.cas:''));
+      add(card,'small',(r.pigment?'颜料 / 填料':r.kind)+(r.cas?'　CAS '+r.cas:''));
       add(card,'h3',r.name);
       add(card,'p',r.kv?r.mfr+' · '+r.cat:r.alias,'mat-alias');
       if(!r.kv||hits.length!==1)add(card,'p',summary(r),'mat-data');

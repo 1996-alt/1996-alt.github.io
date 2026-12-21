@@ -19,14 +19,14 @@
     const context=k=>prop(k)?.[1]||r.kv?.find(([t])=>t.includes(k==='rho'?'密度':'黏度'))?.[1]||'所列牌号';
     const rho=pick(r,'rho'),vis=pick(r,'vis'),mw=pick(r,'mw'),tg=pick(r,'tg'),solid=pick(r,'solid');
     const activePct=pick(r,'active'),nv=pick(r,'nv');
-    const volumeInfo=r.kv?'密度 '+context('rho'):'密度 '+rho+' g/cm³ · '+context('rho');
+    const volumeInfo=r.kv?(r.series?'系列密度 ':'密度 ')+context('rho'):'密度 '+rho+' g/cm³ · '+context('rho');
     if(Number.isFinite(rho)&&rho>0){
       put('units','kg → L',{kind:'kg',rho},volumeInfo,'rho');
       put('units','L → kg',{kind:'liter',rho},volumeInfo,'rho');
     }
     if(Number.isFinite(mw)&&mw>0) put('units','g → mol',{kind:'mol',mw},'摩尔质量 '+mw+' g/mol'+(r.pureCas?'，仅按纯组分质量计，需先折算纯度。':''),'mw');
     if(Number.isFinite(vis)&&vis>0) put('units','黏度',{kind:'visc',val:vis},vis+' mPa·s · '+context('vis'),'vis');
-    for(const [basis,key,label,unit] of [['vis','vis','黏度','mPa·s'],['rho','rho','密度','g/cm³'],['group','group','氮丙啶基含量','meq/g'],['soft','soft','软化点','℃']]){
+    for(const [basis,key,label,unit] of [['vis','vis','黏度','mPa·s'],['rho','rho','密度','g/cm³'],['group','group','氮丙啶基含量','meq/g'],['soft','soft','软化点','℃'],['melt','melt','熔程','℃']]){
       const interval=r[key+'Range'];
       if(!interval)continue;
       const [low,high]=interval;
@@ -34,17 +34,39 @@
       put('bounds',label,{basis,low,high},label+' '+low+'–'+high+' '+unit+'。原表 '+original+'。'+r.limit,key);
     }
     if(r.cat==='增粘树脂'&&rho>0)put('glue','干基树脂实体',{n1:r.name,c1:'solid',rs1:rho},volumeInfo+'。仅用于纯干树脂净重，溶液另计。');
+    if(r.oxideRange)put('bounds',r.oxide+' 含量',{basis:'oxide',low:r.oxideRange[0],high:r.oxideRange[1]},r.oxide+' 含量 '+r.oxideRange.join('–')+'%，仅用于氧化物质量。');
+    if(r.waxTemp)put('units','蜡相熔点',{kind:'temp',val:r.waxTemp},'蜡相熔点 '+r.waxTemp+' ℃，仅作温标换算。');
+    if(r.ohNumber)put('pu','供货态羟值',{basis:'wetNo',ohNo:r.ohNumber},'羟值 '+r.ohNumber+' mg KOH/g，仅计本组分羟基当量。不能由此推断反应程度或推荐固化配比。',null,'polyol');
+    if(r.dryAdd){
+      put('glue','干基粉体',{n1:r.name,c1:'solid',rs1:rho},volumeInfo+'。仅限已扣除挥发物的干粉。');
+      put('glueuse','干基助剂',{gc1:'',gn1:r.name,gk1:'add',gf1:1},'按干基净重全部留膜估算。');
+    }
+    if(r.oil){
+      const [low,high]=r.oil;
+      const label=r.volumeOil?'体积吸油值':'质量吸油量';
+      const desc=r.kv.find(([k])=>k.startsWith('吸油'))[1];
+      put('oil',label,{basis:r.volumeOil?'vol':'mass',low,high},desc+'。'+r.limit);
+    }
+    const acid=pick(r,'acid');
+    if(Number.isFinite(acid))put('acid','酸值',{av:acid},acid+' mg KOH/g，按对应材料标注的质量基准。','acid');
+    if(r.manualAcid)put('acid','填写批次酸值',{av:''},r.limit);
+    if(r.manualAcid||r.manualPsa){
+      for(const [kind,label] of [['kg','kg → L'],['liter','L → kg']])
+        put('units',label+' · 填密度',{kind,rho:''},'需填入对应温度下实测密度。'+r.limit);
+    }
+    if(r.manualPsa)put('batch','填写称量与体积',{wet:'',dry:'',vol:'',mode:'off'},r.limit+' 仅按本次输入计算。');
     if(r.soft)put('units','软化点',{kind:'temp',val:r.soft},'软化点 '+r.kv.find(([k])=>k==='软化点')[1]+'。仅作温标换算。');
     if(r.pack)put('tack','每袋净重',{pkg:'bag',pack:r.pack,pct:''},'每袋 '+r.pack+' kg。需填写实测固含，包装规格不代表树脂纯度。','pack');
     if(r.manualPsa){
       put('solid','填写批次固含与密度',{c0:'',rho0:''},'固含和密度均需实测。'+r.limit);
       put('units','填写批次黏度',{kind:'visc',val:''},'需填写实测动力黏度（mPa·s）。'+r.limit);
     }
-    if(r.kind==='填料'){
+    if(['填料','颜料'].includes(r.kind)){
+      const dryLabel='干基'+r.kind;
       const valid=rho>0&&Number.isFinite(rho);
       put('pvc',valid?'颗粒密度':'填写颗粒密度',{rho1:valid?rho:''},valid?volumeInfo+'。'+r.limit:'未给出可用颗粒密度，请手填，勿用振实密度。');
-      if(valid)put('glue','干基填料',{n1:r.name,c1:'solid',rs1:rho},volumeInfo+'。仅计干粉质量，另扣水分。');
-      put('glueuse','干基填料',{gc1:'',gn1:r.name,gk1:'fill',gf1:1},'按干粉净重全部留膜，须先扣除水分和挥发分。');
+      if(valid)put('glue',dryLabel,{n1:r.name,c1:'solid',rs1:rho},volumeInfo+'。仅计干粉质量，另扣水分。');
+      put('glueuse',dryLabel,{gc1:'',gn1:r.name,gk1:'fill',gf1:1},'按干粉净重全部留膜，须先扣除水分和挥发分。');
     }
     if(r.dryRho)put('pvc','干粘结料密度',{dryRho:r.dryRho},'单独成膜的体积密度约 '+r.dryRho+' g/cm³。粘结料按干重计。');
     if(r.kind==='溶剂'){
@@ -128,6 +150,10 @@
       field('rs'+row).value='';
     active=active.filter(a=>a.channel!==channel);
     const refs={...values};
+    if(c.tool==='batch'){
+      field('vis').value='';
+      delete refs.mode;
+    }
     if(c.tool==='units'&&['kg','liter','mol','len'].includes(values.kind)) delete refs.val;
     active.push({c,values:refs,channel,row});
     api.apply(values);
@@ -145,6 +171,38 @@
       out.push({tool:'rto',label:'带入 RTO',values:{customMode:'custom',mw:m.mwComb,lel:m.lelMix,lhv:m.lhv||0},info:'按全部挥发假设估算气相组成。'+(m.model?'低位热值按质量加权，含模型估算，仅供筛算。':m.lhv?'低位热值按质量加权。':'组分热值不完整，未计算释热。')});
     }
     return out.map(x=>({...x,names}));
+  }
+  function batchTargets({solid,rho}){
+    const out=[];
+    for(const id of ['coat','pump','solid','anilox','aniloxmesh','slot','cost','order']){
+      if(id==='solid'&&solid===100)continue;
+      const map=id==='solid'?{c0:solid,rho0:rho}:{solid,[id==='aniloxmesh'?'wetRho':'rho']:rho};
+      const values=Object.fromEntries(Object.entries(map).filter(([k])=>tools[id].fields.some(f=>f.k===k)));
+      if(!Object.entries(values).every(([k,x])=>{
+        const f=tools[id].fields.find(f=>f.k===k);
+        return Number.isFinite(x)&&x>0&&x>=(f.min??0)&&x<=(f.max??Infinity);
+      }))continue;
+      if(tools[id].fields.some(f=>f.k==='dryRho'))values.dryRho='';
+      out.push({tool:id,values});
+    }
+    return out;
+  }
+  function batchLinks(parent,batch){
+    const bar=add(parent,'div',null,'mat-actions mat-transfer');
+    const targets=batchTargets(batch);
+    if(!targets.length)add(bar,'p','当前数据超出目标计算工具的范围，请核实输入。','mat-warning');
+    for(const t of targets){
+      const btn=add(bar,'button','带入'+tools[t.tool].name.split(' · ')[0]);
+      btn.type='button';
+      btn.onclick=()=>{
+        api.open(t.tool);
+        const info='以本次不挥发分 '+Number(batch.solid.toPrecision(6))+'% 近似质量固含。'+
+          (Object.keys(t.values).some(k=>/^(rho0?|wetRho)$/.test(k))?'湿液密度 '+Number(batch.rho.toPrecision(6))+' g/cm³。':'')+
+          '其他工况请核实。';
+        mixNote={names:'手填批次样品',info,values:Object.fromEntries(Object.entries(t.values).filter(([,v])=>v!==''))};
+        api.apply(t.values);
+      };
+    }
   }
   function resultLinks(parent,m){
     const bar=add(parent,'div',null,'mat-actions mat-transfer');
@@ -166,8 +224,8 @@
     const box=add(card,'div',null,'mat-actions');
     const select=add(box,'select');
     select.setAttribute('aria-label',r.name+' 的计算工具');
-    const order=['solvmix','tg','epoxy','pu','bounds','pvc','component','glue','drying','solid','oven','rto','residual','glueuse'];
-    const rank=c=>order.includes(c.tool)?order.indexOf(c.tool):100;
+    const order=['batch','solvmix','tg','epoxy','pu','bounds','component','oil','pvc','acid','glue','drying','solid','oven','rto','residual','glueuse'];
+    const rank=c=>c.tool==='pvc'&&c.values.rho1>0?2.5:order.includes(c.tool)?order.indexOf(c.tool):100;
     list.sort((a,b)=>rank(a)-rank(b));
     for(const c of list) add(select,'option',c.title);
     const b=add(box,'button','带入计算');
@@ -229,7 +287,7 @@
       const links=add(host,'div',null,'mat-refs');
       for(const [title,url] of calc.refs)link(links,title,url);
     }
-    if(calc.id==='bounds'){
+    if(['bounds','oil'].includes(calc.id)){
       field('basis').addEventListener('input',()=>{
         field('low').value=field('high').value='';
       },true);
@@ -316,7 +374,7 @@
       if(h)note(h.p,h.label+' · '+h.ahew+' g/eq',h.p.url);
     }
     if(calc.id==='units'&&v.kind==='nco') link(notes,'当量换算依据 · USDA','https://www.srs.fs.usda.gov/pubs/gtr/gtr_so104.pdf#page=90');
-    active=active.filter(({c,values,row})=>(!row||row<=+v.rows)&&Object.entries(values).every(([k,value])=>(value===''&&(c.r.manualPsa||c.tool==='pvc'||c.tool==='tack'))||(c.r.eew&&k==='eew')||(c.r.ncoRange&&k==='nco')||String(v[k])===String(value)));
+    active=active.filter(({c,values,row})=>(!row||row<=+v.rows)&&Object.entries(values).every(([k,value])=>(value===''&&(c.r.manualPsa||c.r.manualAcid||c.tool==='pvc'||c.tool==='tack'))||(c.r.eew&&k==='eew')||(c.r.ncoRange&&k==='nco')||String(v[k])===String(value)));
     for(const {c,row} of active){
       if(['oven','drying','rto','residual','solvmix'].includes(calc.id)||c.r.ahew&&calc.id==='epoxy')continue;
       let info=(row?'第 '+row+' 行 · ':calc.id==='tg'?c.label+' · ':'')+c.info;
@@ -332,5 +390,5 @@
     }
     if(!picker&&!seen.size&&!mixNote) add(notes,'p','自定义输入，请核对来源、单位和测试条件。');
   }
-  window.MaterialTools={choices,transfer,resultLinks,connect:x=>{api=x;},show:r=>api.show(r),actions,mount,reflect,payload};
+  window.MaterialTools={choices,transfer,batchTargets,batchLinks,resultLinks,connect:x=>{api=x;},show:r=>api.show(r),actions,mount,reflect,payload};
 })();
