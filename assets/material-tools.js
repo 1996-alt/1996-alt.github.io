@@ -161,13 +161,65 @@
   }
   let api,host,notes,active=[],picker,line,mixNote;
   const rowTools=['solvmix','glue','glueuse','pvc'];
-  function assign(c,fromCard){
+  function assign(c,fromCard,chosen){
     if(fromCard) api.open(c.tool);
+    if(c.tool==='glue'&&!chosen){
+      const dlg=add(document.body,'dialog',null,'pl-dialog');
+      dlg.onclose=()=>dlg.remove();
+      add(dlg,'strong','加入配方 · '+c.r.name);
+      add(dlg,'p',c.info);
+      const grid=add(dlg,'div',null,'pl-grid'),select=add(add(grid,'label','写入行'),'select');
+      select.setAttribute('aria-label','选择配方行');
+      const firstFree=Array.from({length:8},(_,i)=>i+1).find(i=>!field('n'+i).value&&!(+field('w'+i).value));
+      for(let i=1;i<=8;i++)add(select,'option',i+' · '+(field('n'+i).value||'未命名')+' / '+(field('w'+i).value||0)+' kg').value=i;
+      select.value=fromCard?String(firstFree||1):line.value;
+      const amount=add(add(grid,'label','投料 kg'),'input');
+      amount.type='number';amount.min=0;amount.step='any';amount.inputMode='decimal';
+      function refresh(){amount.value=+field('w'+select.value).value||'';}
+      select.onchange=refresh;refresh();
+      const warn=add(dlg,'p','仅覆盖所选行。若保留示例物料，示例投料也会参与计算。更换物料将清除该行旧单价和未核实物性。','mat-warning');
+      const plainDemo=Array.from({length:8},(_,j)=>j+1).every(i=>['n','w','s','c','r','rs','rv','price','species'].every(k=>String(tools.glue.presets.map.demo[k+i])===field(k+i).value));
+      if(plainDemo&&fromCard){
+        select.value=1;
+        amount.value='';
+      }
+      const fresh=plainDemo?add(add(dlg,'label',null,'pl-confirm'),'input'):null;
+      if(fresh){
+        fresh.type='checkbox';fresh.checked=fromCard;
+        fresh.parentElement.append('清除虚构示例行，从当前材料开始配方');
+      }
+      const bar=add(dlg,'div',null,'pl-bar');
+      const ok=add(bar,'button','确认写入','pl-primary');
+      ok.onclick=()=>{
+        if(!(Number.isFinite(+amount.value)&&+amount.value>0)){warn.textContent='请填写大于零的投料质量。';return;}
+        const i=Number(select.value);
+        if(fresh?.checked){
+          for(const [k,x] of Object.entries(tools.glue.presets.map.blank))if(/\d$/.test(k)||['preset','densityMode','measuredRho'].includes(k))field(k).value=x;
+          field('rows').value=String(i);
+        }
+        field('w'+i).value=amount.value;
+        dlg.close();assign(c,false,i);
+      };
+      add(bar,'button','取消').onclick=()=>dlg.close();
+      dlg.showModal();
+      return;
+    }
     if(mixNote&&Object.keys(mixNote.values).some(k=>k in c.values)) mixNote=null;
     const multi=rowTools.includes(c.tool)&&!(c.tool==='pvc'&&'dryRho' in c.values);
-    const row=multi?(fromCard||!line?Number(Object.keys(c.values)[0].slice(-1)):Number(line.value)):0;
+    const row=chosen||(multi?(fromCard||!line?Number(Object.keys(c.values)[0].slice(-1)):Number(line.value)):0);
     if(multi&&Number(field('rows').value)<row) field('rows').value=String(row);
     const values=payload(c,row);
+    if(c.tool==='glue'){
+      // 替换物料后，旧物料单价、密度和挥发组成不再适用。
+      const replacement=field('n'+row).value!==values['n'+row];
+      if(replacement){
+        field('price'+row).value='';
+        field('species'+row).value=c.r.kind==='溶剂'?c.r.id:'';
+        for(const key of ['rs','rv'])if(!(key+row in values))field(key+row).value='';
+        field('measuredRho').value='';
+        if(field('densityMode').value!=='mass'&&values['c'+row]!=='solid'&&values['c'+row]!=='vol')field('densityMode').value='mass';
+      }
+    }
     if(['oven','rto','solvmix'].includes(c.tool)) values.heatMode='known';
     if(c.tool==='units'&&['kg','liter','mol','len'].includes(values.kind)&&field('kind').value!==values.kind) values.val=1;
     if(!multi&&c.r.kind==='树脂'&&c.tool!=='units'&&c.tool!=='pvc'){
@@ -176,8 +228,6 @@
         if(k&&!(k in values)&&active.some(a=>k in a.values))field(k).value='';
     }
     const channel=multi?String(row):c.channel;
-    if(c.tool==='glue'&&!(('rs'+row) in values)&&active.some(a=>a.channel===channel&&('rs'+row) in a.values))
-      field('rs'+row).value='';
     active=active.filter(a=>a.channel!==channel);
     const refs={...values};
     if(c.r.water||c.tool==='batch')for(const k of Object.keys(refs))if(refs[k]==='')delete refs[k];
@@ -324,7 +374,7 @@
         if(line&&picker.selectedIndex){
           const key=Object.keys(list[Number(picker.value)].values)[0];
           line.disabled=calc.id==='pvc'&&key==='dryRho';
-          if(calc.id!=='pvc')line.value=key.slice(-1);
+          if(!['pvc','glue'].includes(calc.id))line.value=key.slice(-1);
         }
       };
       btn.onclick=()=>{if(picker.selectedIndex)assign(list[Number(picker.value)],false);};

@@ -25,3 +25,11 @@
 .pl-bar button:disabled{opacity:.5;cursor:not-allowed}
 .pl-confirm{display:flex;align-items:center;gap:8px;padding:8px 0}
 .pl-confirm input{width:18px;height:18px;accent-color:#1564a7}
+
+.pl-box svg{display:block;width:100%;max-width:620px;margin:10px auto;font:13px system-ui;fill:currentColor}
+.pl-box details>summary{cursor:pointer;font-weight:600;padding:10px 0}
+.pl-box a{display:inline-block;overflow-wrap:anywhere}
+#calcResult>.pl-bar{margin-bottom:12px}
+#defPanel .pl-box li{margin:6px 0}
+#defPanel .pl-box ul{padding-left:20px}
+#defPanel .pl-grid input{width:100%}
