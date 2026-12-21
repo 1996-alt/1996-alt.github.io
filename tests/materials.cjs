@@ -31,7 +31,7 @@ for (const r of rows){
   }
 }
 assert.equal(rows.length,60);
-assert.equal(count,630);
+assert.equal(count,653);
 assert.equal(find('BA').length,2);
 assert.equal(find('PMA').length,1);
 assert.equal(find('PM')[0].cas,'107-98-2');
@@ -39,14 +39,14 @@ assert.equal(find('DPMA')[0].rho,.974);
 assert.equal(find('DPMA')[0].props.rho[1],'25 ℃');
 assert.equal(find('PMA')[0].props.rhoAlt[0],.963);
 assert.equal(find('EEP')[0].props.bp[0],'165–172');
-assert.equal(find('EEP')[0].dry,false);
+assert.equal(find('EEP')[0].dry,true);
 assert.equal(find('NMP')[0].hv,448.4);
 assert.equal(find('NMP')[0].bp,203.85);
 assert.equal(find('nBA',w.SOLVENTS)[0].lel,1.2);
 assert.equal(find('nBA',w.SOLVENTS)[0].props.lelAlt[0],1.7);
-assert.equal(w.SOLVENTS.filter(s=>s.dry).length,28);
+assert.equal(w.SOLVENTS.filter(s=>s.dry).length,33);
 assert.equal(w.SOLVENTS.filter(s=>s.safety).length,32);
-assert.equal(w.SOLVENTS.filter(s=>s.lhv).length,28);
+assert.equal(w.SOLVENTS.filter(s=>s.lhv).length,30);
 assert.equal(w.SOLVENTS.filter(s=>s.props.kb).length,3);
 for(const s of w.SOLVENTS.slice(0,14)){
   for (const k of ['rho','ev','bp','vis','st','eps','vp','hsp','mw','mp','cp']) assert.ok(s.props[k],s.name+' '+k);
@@ -134,5 +134,59 @@ close(result('units',{kind:'liter',val:10,rho:.967},'质量'),9.67);
 close(result('units',{kind:'mol',val:132.1577,mw:132.1577},'物质的量'),1);
 close(result('units',{kind:'nco',val:21},'NCO 当量'),200);
 close(result('epoxy',{basis:'eew',eew:190,ahew:60},'固化剂 phr'),31.58);
+// 独立核算五组热负荷，保留原厂商品馏程。
+const row=cas=>w.SOLVENTS.find(s=>s.cas===cas);
+for (const [cas,bp,cp,hv,range] of [
+  ['1330-20-7',139.47,1.7299,336.8,'137–143'],
+  ['6881-94-3',212.85,2.1183,323.1,'210–220'],
+  ['590-01-2',145.5,1.92,303.9,'145–149'],
+  ['763-69-9',166,1.9602,299.2,'165–172'],
+  ['110-19-0',117.3,2.0671,309,'112–119']
+]){
+  const r=row(cas);
+  assert.equal(r.props.bp[0],range);
+  const c=choices.find(c=>c.tool==='drying'&&c.r===r);
+  const p=payload(c);
+  assert.deepEqual([p.bp,p.cp,p.hv],[bp,cp,hv]);
+  close(result('drying',{...p,tin:25,mass:100,web:0,loss:0},'总热负荷（含损失）'),(cp*(bp-25)+hv)/36,.0051);
+}
+for(const s of w.SOLVENTS)for(const [key,refs] of Object.entries(s.heatRefs)){
+  assert.ok(s.props[key]);
+  for(const [label,url] of refs){assert.ok(label);secure(url);}
+}
+const power='VOC 释热功率';
+for(const [cas,h,model] of [['2807-30-9',28100,false],['108-10-1',34746,false],['6881-94-3',27100,true],['763-69-9',25700,true]]){
+  const s=row(cas);
+  const rto={solv:String(w.SOLVENTS.indexOf(s)),mass:36,lhv:0};
+  const oven={solv:s.id,rows:'1',ow1:1,ov1:10,og1:100,os1:.4};
+  const opt={heatMode:'estimate'};
+  if(model){
+    assert.equal(s.lhv,null);
+    assert.equal(result('rto',rto,power),'未提供可比热值');
+    assert.equal(result('oven',oven,'估算低位热负荷'),'缺少可比低位热值');
+    assert.equal(result('rto',rto,'LEL 质量浓度'),result('rto',{...rto,...opt},'LEL 质量浓度'));
+  }else close(result('rto',rto,power),h/100,.051);
+  close(result('rto',{...rto,...opt},power),h/100,.051);
+  close(result('oven',{...oven,...opt},'估算低位热负荷'),h/100,.0051);
+  close(result('rto',{...rto,...opt,lhv:22000},power),220);
+}
+const dpEep={rows:'2',s1:row('6881-94-3').id,p1:25,s2:row('763-69-9').id,p2:75};
+for(const mode of ['known','estimate']){
+  const mix=run('solvmix',{...dpEep,heatMode:mode}).mixture;
+  const auto=mode==='estimate';
+  assert.equal(mix.lhv,auto?26050:null);
+  const dst=Object.fromEntries(transfer(mix).map(a=>[a.tool,a.values]));
+  assert.equal(dst.oven.heatMode,mode);
+  assert.equal(dst.rto.lhv,auto?26050:0);
+  assert.equal(result('rto',{...dst.rto,mass:36},power),auto?'260.5':'未提供可比热值');
+  const op={...defaults('oven'),...dst.oven};
+  const grid=io.exportGrid(op).grid;
+  const again=io.parseGrid(grid).values;
+  assert.equal(again.heatMode,mode);
+  assert.equal(result('oven',again,'估算低位热负荷'),result('oven',op,'估算低位热负荷'));
+  if(auto)close(result('oven',again,'采用低位热值'),26050);
+}
+assert.equal(run('solvmix',{...dpEep,s2:'water',heatMode:'estimate'}).mixture.lhv,null);
+assert.equal(links,640);
 assert.equal(new Set(choices.map(c=>c.tool)).size,18);
 console.log('物性校验通过。'+count+' 个来源字段，'+links+' 个材料带入选项，18 项工具，混合跨页与新旧表往返通过。');

@@ -33,10 +33,10 @@
       put('glueuse','溶剂名称与系数',{gc2:'',gn2:r.name,gk2:'sol',gf2:0},'按完全挥发计，固含系数为 0。','rho');
       if(r.safety){
         put('oven','主导溶剂',{solv:r.id},r.lelNote,'lel');
-        put('rto','LEL 与摩尔质量',{solv:String(window.SOLVENTS.indexOf(r)),customMode:'table',lhv:0},r.lelNote,'lel');
+        put('rto','LEL、摩尔质量与热值',{solv:String(window.SOLVENTS.indexOf(r)),customMode:'table',lhv:0},r.lelNote,'lel');
         put('residual','单一溶剂',{solvent:r.id},r.lelNote,'lel');
       }
-      if(r.dry) put('drying','比热、汽化热与沸点',{preset:r.id,bp:r.bp,cp:r.cp,hv:r.hv},'液相比热按定值估算。'+r.props.hv[1],'hv');
+      if(r.dry) put('drying','比热、汽化热与温度'+(r.dryLabel?'（'+r.dryLabel+'）':''),{preset:r.id,bp:r.bp,cp:r.cp,hv:r.hv},'液相比热按定值估算。'+r.props.hv[1],'hv');
     }
     if(Number.isFinite(tg)) for(const i of [1,2]) put('tg','单体 '+i,{['tg'+i]:tg},'均聚物 Tg '+tg+' ℃ · '+context('tg'),'tg');
     if(Number.isFinite(solid)&&solid>0){
@@ -70,6 +70,7 @@
     const row=multi?(fromCard||!line?Number(Object.keys(c.values)[0].slice(-1)):Number(line.value)):0;
     if(multi&&Number(field('rows').value)<row) field('rows').value=String(row);
     const values=payload(c,row);
+    if(['oven','rto','solvmix'].includes(c.tool)) values.heatMode='known';
     if(c.tool==='units'&&['kg','liter','mol'].includes(values.kind)&&!['kg','liter','mol'].includes(field('kind').value)) values.val=1;
     const channel=multi?String(row):c.channel;
     active=active.filter(a=>a.channel!==channel);
@@ -84,8 +85,8 @@
     const out=[{tool:'solid',label:'带入稀释剂密度',values:{rhoS:m.rho},info:'混合密度 '+Number(m.rho.toPrecision(6))+' g/cm³，按体积相加。'}];
     if(m.combOnly&&m.mwComb>0&&m.lelMix>0){
       const parts=Object.fromEntries(window.SOLVENTS.filter(s=>s.safety).map((s,i)=>['mp'+i,ingredients.get(s.cas)||0]));
-      out.push({tool:'oven',label:'带入烘箱排风',values:{solv:'mix',...parts}});
-      out.push({tool:'rto',label:'带入 RTO',values:{customMode:'custom',mw:m.mwComb,lel:m.lelMix,lhv:m.lhv||0},info:'按全部挥发假设估算气相组成。'+(m.lhv?'低位热值按质量加权。':'组分热值不完整，未计算释热。')});
+      out.push({tool:'oven',label:'带入烘箱排风',values:{solv:'mix',heatMode:m.model?'estimate':'known',...parts}});
+      out.push({tool:'rto',label:'带入 RTO',values:{customMode:'custom',mw:m.mwComb,lel:m.lelMix,lhv:m.lhv||0},info:'按全部挥发假设估算气相组成。'+(m.model?'低位热值按质量加权，含模型估算，仅供筛算。':m.lhv?'低位热值按质量加权。':'组分热值不完整，未计算释热。')});
     }
     return out.map(x=>({...x,names}));
   }
@@ -159,6 +160,11 @@
         }
       });
     }
+    if(['oven','rto','solvmix'].includes(calc.id)){
+      for(const f of calc.fields.filter(f=>/^(solv|customMode|rows|s[1-5])$/.test(f.k))){
+        field(f.k).addEventListener('input',()=>{field('heatMode').value='known';},true);
+      }
+    }
     if(calc.id==='rto') for(const k of ['solv','customMode']) field(k).addEventListener('input',()=>{
       if(field('lhv').value!=='0'){
         field('lhv').value='0';
@@ -182,12 +188,19 @@
       if(url) link(p,'来源',url);
     }
     const solvent=id=>window.SOLVENTS.find(r=>r.id===id);
+    function modelNote(s){
+      if(!s?.props.lhvModel)return;
+      const d=s.props.lhvModel;
+      note(s,'低位热值模型估算 '+d[0]+' kJ/kg · '+(v.heatMode==='estimate'?'已启用，仅供筛算。':'未启用。选择允许估算后才计算释热。'),d[3]);
+    }
     function showLel(s){
       if(!s) return;
+      if(calc.id==='oven')modelNote(s);
       note(s,s.lelNote+' · '+s.mw+' g/mol',s.props.lel?.[3]);
     }
     if(calc.id==='solvmix') for(let i=1;i<=Number(v.rows);i++){
       const s=solvent(v['s'+i]);
+      if(s&&Number(v['p'+i])>0) modelNote(s);
       if(s&&Number(v['p'+i])>0) note(s,s.rho+' g/cm³（'+s.props.rho[1]+'）· '+s.lelNote,s.props.lel?.[3]||s.props.rho[3]);
     }
     if(calc.id==='oven'){
@@ -198,11 +211,12 @@
     if(calc.id==='rto'&&v.customMode==='table'){
       const s=window.SOLVENTS[Number(v.solv)];
       showLel(s);
-      if(s&&Number(v.lhv)===0)note(s,s.lhv?s.lhv+' kJ/kg · '+s.props.lhv[1]:'无可比低位热值，跳过释热功率。',s.props.lhv?.[3]);
+      if(s?.props.lhvModel&&Number(v.lhv)===0)modelNote(s);
+      else if(s&&Number(v.lhv)===0)note(s,s.lhv?s.lhv+' kJ/kg · '+s.props.lhv[1]:'无可比低位热值，跳过释热功率。',s.props.lhv?.[3]);
     }
     if(calc.id==='drying'){
       const s=solvent(v.preset);
-      if(s)note(s,s.props.cp[1]+'。汽化热 '+s.props.hv[1]+'。',s.props.hv[3]);
+      if(s)note(s,(s.dryNote||'')+s.props.cp[1]+'。汽化热 '+s.props.hv[1]+'。',s.props.hv[3]);
     }
     if(calc.id==='epoxy'){
       const h=window.HARDENERS.find(h=>h.id===v.hardener);

@@ -51,8 +51,10 @@
       if(d.childElementCount>1) return;
       if(r.kind==='溶剂'){
         const gaps=[];
+        if(r.dryNote)gaps.push(r.dryNote.replace(/。$/,''));
         if(!r.dry)gaps.push('缺少可配套的单值沸点、液相比热或近沸点汽化热，未设干燥预设');
-        if(!r.lhv&&r.id!=='water')gaps.push('无可靠低位热值，跳过释热估算');
+        if(r.props.lhvModel)gaps.push('低位热值仅有模型估算，烘箱排风、混合溶剂和 RTO 需主动选择允许估算');
+        else if(!r.lhv&&r.id!=='water')gaps.push('无可靠低位热值，跳过释热估算');
         if(gaps.length)add(d,'p',gaps.join('。')+'。','mat-warning');
       }
       for(const [key,[title,unit]] of Object.entries(fields)){
@@ -64,6 +66,7 @@
         add(line,'b',v+' '+unit);
         add(line,'small',cond);
         link(line,source,url);
+        for(const [title,ref] of r.heatRefs?.[key]||[]) link(line,title,ref);
         if(key==='lhv'&&cond.includes('44.004')) link(line,'NIST · 水的气液生成焓','https://webbook.nist.gov/cgi/cbook.cgi?Name=water&cTC=on&cTG=on');
       }
     }
@@ -148,9 +151,9 @@
               td.textContent=s.safety?((k==='mass'?1:0.25)*s.lel*s.mw/2.445).toFixed(2):'—';
               continue;
             }
-            const d=k==='bpThermal'&&s.dry?(s.props.bpThermal||s.props.bpPure||s.props.bp):s.props[k];
+            const d=k==='bpThermal'&&s.dry?(s.props.bpThermal||s.props.bpPure||s.props.bp):k==='lhv'?(s.props.lhv||s.props.lhvModel):s.props[k];
             if(!d){td.textContent=k==='lel'&&s.id==='water'?'不适用':'—'; continue;}
-            link(td,String(d[0]),d[3]);
+            link(td,(k==='lhv'&&s.props.lhvModel?'可选估算 ':'')+d[0],d[3]);
             add(td,'small',d[1]+(k==='lel'&&s.props.lelAlt?'，另见 NIOSH 1.7':''));
           }
         }
