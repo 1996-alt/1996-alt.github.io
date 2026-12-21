@@ -6,12 +6,12 @@ window.extendFunctionalMaterials=function(list,add){
   for(const p of list)if(p.id===52||p.grade?.startsWith('Ti-Pure '))p.pigment=true;
   const ys=old(41),eter=old(4);
   ys.refs.push(['WO2019031227A1 · 样品酸值 0','https://patents.google.com/patent/WO2019031227A1/en'],['JP4325951B2 · 样品酸值 2','https://patents.google.com/patent/JP4325951B2/en']);
-  ys.kv.push(['酸值（专利样品）','0 mg KOH/g（WO2019031227A1）和 2 mg KOH/g（JP4325951B2）'],['树脂密度','未查到对应牌号的可核验值']);
+  ys.kv.push(['酸值（专利样品）','0 mg KOH/g（WO2019031227A1）和 2 mg KOH/g（JP4325951B2）'],['树脂密度','厂家目录未给实体密度。需注明温度和质量对应的实体体积']);
   ys.limit='两份专利的样品酸值不同，不能视为厂家规格或连续区间。酸值和密度请手填批次实测值。密度须用注明温度的树脂实体密度，不能用颗粒堆积密度或溶解度参数。适用体系为 TO 系列资料。';
   ys.manualAcid=true;
   eter.refs.push(['长兴材料 · 日文目录','https://www.eternal-group.com/JP/ProductPage?AttributeID=ATT2023060700046&CategoryID=PC2023060200001'],['长兴材料 · 繁体目录','https://www.eternal-group.com/ProductPage?AttributeID=ATT2023060700046&CategoryID=PC2023060200001']);
   eter.limit='长兴各语种产品目录均未列 7085 固含、密度及黏度。请按批次实测，记录固含测试条件、密度温度及黏度的温度、转子和转速，勿沿用 7055 或 70256T 数据。';
-  eter.kv.push(['固含 / 密度 / 黏度','未核实数值，计算时留空待填']);
+  eter.kv.push(['固含 / 密度 / 黏度','厂家目录仅列 PVC 胶带应用与可移性，三项待批次实测']);
   for(const p of [ys,eter])p.pts=[p.limit];
   for(const [grade,acid] of [['Foral 85-E',7],['FORAL 105-E',14],['Pentalyn H-E',15],['STAYBELITE Ester 10-E',8]])
     list.find(p=>p.grade===grade).acid=acid;

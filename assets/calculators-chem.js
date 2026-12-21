@@ -13,6 +13,8 @@
       const x=v[f.k];
       if(f.type==='select'){
         if(!f.options.some(([key])=>key===x))throw new Error('请选择'+f.label);
+      }else if(f.min<0){
+        if(!Number.isFinite(x)||x<=f.min)throw new Error('请核对'+f.label+'，应高于绝对零度。');
       }else if(!Number.isFinite(x)||(f.zero?x<0:x<=0)||(f.max!=null&&x>f.max)){
         throw new Error(f.label+(f.zero?'须为非负数':'须大于 0')+(f.max==null?'':'，且不超过 '+f.max)+'。');
       }
@@ -71,9 +73,9 @@
     keywords:'黏度 粘度 密度 软化点 氮丙啶 当量 区间 换算',
     desc:'从材料库带入规格上下限，按所选单位换算。质量换体积、含量换当量时，上限和下限的对应关系颠倒。',
     fields:[
-      sel('basis','输入指标和单位',[['vis','动力黏度 · mPa·s 或 cP'],['rho','密度 · g/cm³'],['group','官能团含量 · meq/g'],['soft','树脂软化点 · ℃'],['melt','熔程 · ℃'],['oxide','氧化物质量分数 · %']]),
+      sel('basis','输入指标和单位',[['vis','动力黏度 · mPa·s 或 cP'],['rho','密度 · g/cm³'],['group','官能团含量 · meq/g'],['soft','树脂软化点 · ℃'],['melt','熔程 · ℃'],['oxide','氧化物质量分数 · %'],['fraction','质量固含 · %']]),
       field('low','下限','见指标',100),field('high','上限','见指标',300),
-      field('mass','物料质量','kg',1,undefined,v=>['rho','oxide'].includes(v.basis))
+      field('mass','物料质量','kg',1,undefined,v=>['rho','oxide','fraction'].includes(v.basis))
     ],
     calc(v){
       checked(bounds,v);
@@ -84,12 +86,16 @@
       if(basis==='vis'){pair('动力黏度',a/1000,b/1000,'Pa·s');pair('黏度',a/100,b/100,'P');}
       if(basis==='rho')pair('体积',m/b,m/a,'L');
       if(basis==='group')pair('官能团当量',1000/b,1000/a,'g/eq');
+      if(basis==='fraction'){
+        if(b>100)throw new Error('质量固含不能超过 100%。');
+        pair('固体质量',m*a/100,m*b/100,'kg');
+      }
       if(basis==='oxide'){
         if(b>100)throw new Error('氧化物质量分数不能超过 100%。');
         pair('氧化物质量',m*a/100,m*b/100,'kg');
       }
       if(basis==='soft'||basis==='melt'){pair(basis==='soft'?'软化点':'熔程',a*1.8+32,b*1.8+32,'℉');pair('绝对温度',a+273.15,b+273.15,'K');}
-      return {rows,formula:{vis:'1 Pa·s = 1000 mPa·s = 1000 cP = 10 P',rho:'体积（L）= 质量（kg）÷ 密度（g/cm³）',group:'当量（g/eq）= 1000 ÷ 含量（meq/g）',oxide:'氧化物质量 = 样品质量 × 氧化物质量分数',melt:'℉ = ℃ × 1.8 + 32，K = ℃ + 273.15',soft:'℉ = ℃ × 1.8 + 32，K = ℃ + 273.15'}[basis],
+      return {rows,formula:{vis:'1 Pa·s = 1000 mPa·s = 1000 cP = 10 P',rho:'体积（L）= 质量（kg）÷ 密度（g/cm³）',group:'当量（g/eq）= 1000 ÷ 含量（meq/g）',fraction:'固体质量 = 商品质量 × 质量固含 ÷ 100',oxide:'氧化物质量 = 样品质量 × 氧化物质量分数',melt:'℉ = ℃ × 1.8 + 32，K = ℃ + 273.15',soft:'℉ = ℃ × 1.8 + 32，K = ℃ + 273.15'}[basis],
         note:'仅换算给定条件下的区间。切换指标后请重新选择材料或输入上下限。官能团当量不能直接作为胺氢当量，软化点不能用作加工温度。'};
     }
   };
@@ -162,12 +168,24 @@
   const batch={
     id:'batch',group:'化学品',sign:'NV',name:'批次物性换算 · 固含与密度',
     keywords:'压敏胶 质量固含 不挥发分 实测 批次 湿重 干重 粘度 黏度',
-    desc:'使用同一份样品的初始净重、初始体积与干燥后净重。已扣除容器质量。默认数字仅为算例。',
-    fields:[field('wet','初始净重','g',100),field('dry','干燥后净重','g',40),field('vol','初始体积','mL',100),
-      sel('mode','补充实测动力黏度',[['off','未测'],['on','已测，换算单位']]),
-      field('vis','动力黏度','mPa·s','',undefined,v=>v.mode==='on')],
+    desc:'净重均须扣除容器。液体按同份样品称量，固态树脂使用同温度下已测的实体体积。初始数字仅为算例。',
+    refs:[['ISO 3251 · 不挥发分','https://www.iso.org/standard/73848.html'],['ISO 2555 · 表观黏度','https://www.iso.org/standard/70023.html'],['ISO 1183-1 · 非泡沫塑料密度方法','https://www.iso.org/standard/85977.html']],
+    fields:[sel('sample','样品与项目',[['liquid','原液 · 不挥发分与密度'],['resin','固态树脂 · 实体密度']]),
+      field('wet','初始净重','g',100,undefined,v=>v.sample==='liquid'),field('dry','干燥后净重','g',40,undefined,v=>v.sample==='liquid'),
+      field('vol','初始体积','mL',100,undefined,v=>v.sample==='liquid'),
+      {...sel('mode','补充实测动力黏度',[['off','未测'],['on','已测，换算单位']]),when:v=>v.sample==='liquid'},
+      field('vis','动力黏度','mPa·s','',undefined,v=>v.sample==='liquid'&&v.mode==='on'),
+      field('net','树脂净重','g',10,undefined,v=>v.sample==='resin'),
+      field('volume','实测实体体积（排除粒间空隙）','cm³',10,undefined,v=>v.sample==='resin'),
+      {k:'temperature',label:'体积测量温度',unit:'℃',def:25,min:-273.15,when:v=>v.sample==='resin'}],
     calc(v){
       checked(batch,v);
+      if(v.sample==='resin'){
+        const rho=v.net/v.volume;
+        return {rows:[row('实体密度',rho,'g/cm³',true),row('测量温度',v.temperature,'℃')],measured:{rho,temp:v.temperature},
+          formula:'树脂实体密度 = 树脂净重 ÷ 实体体积。',
+          note:'不适用颗粒堆积体积、包装容积或溶液体积。结果属于当前样品，不能代表厂家规格。'};
+      }
       if(v.dry>v.wet)throw new Error('干燥后净重超过初始净重，请核对称量及试验适用性。');
       const solid=v.dry/v.wet*100,rho=v.wet/v.vol;
       const rows=[row('不挥发分',solid,'%',true),row('样品密度',rho,'g/cm³',true)];
@@ -243,5 +261,50 @@
         note:'适用于平滑、均匀、无反应的理想表面与平衡液滴。0° 为边界值，完全铺展不能据此确定实际黏附功。结果不能代替剥离强度。'};
     }
   };
-  window.CALCS.push(pu,component,bounds,pvc,tack,absorption,acidity,batch,uvlight,uveq,uvblend,wetting);
+  const watercoat={
+    id:'watercoat',group:'化学品',sign:'%w',name:'水性涂布量 · 固含上下限',
+    keywords:'乳液 压敏胶 水性树脂 涂布量 干重 湿重 干胶量 湿胶量 固含波动 不挥发分',
+    desc:'根据固含波动估算干、湿涂布量区间和单位时间用量。只有标称值时上下限相同。默认工况仅为算例。',
+    fields:[
+      sel('mode','已知条件',[['dry','目标干涂量 → 所需湿涂量'],['wet','实际湿涂量 → 预计干涂量']]),
+      field('low','质量固含下限','%',49,100),field('high','质量固含上限','%',51,100),
+      field('dry','目标干涂量','g/m²',20,undefined,v=>v.mode==='dry'),
+      field('wet','实际湿涂量','g/m²',40,undefined,v=>v.mode==='wet'),
+      field('width','有效涂宽','mm',1200),field('speed','线速','m/min',25)],
+    calc(v){
+      checked(watercoat,v);
+      if(v.high<v.low)throw new Error('固含下限不能超过上限。');
+      const a=v.low/100,b=v.high/100,area=v.width/1000*v.speed;
+      const rev=v.mode==='dry',wet=rev?[v.dry/b,v.dry/a]:[v.wet,v.wet],dry=rev?[v.dry,v.dry]:[v.wet*a,v.wet*b];
+      const loss=rev?wet.map(x=>x-v.dry):[v.wet-dry[1],v.wet-dry[0]];
+      const rows=[];
+      function pair(label,[l,h],unit,hi=false){
+        if(l===h)rows.push(row(label,l,unit,hi));
+        else rows.push(row(label+'下限',l,unit,hi),row(label+'上限',h,unit,hi));
+      }
+      pair(rev?'湿涂量':'干涂量',rev?wet:dry,'g/m²',true);
+      pair('湿液净用量',wet.map(x=>x*area/1000),'kg/min');
+      pair('理论脱除量',loss.map(x=>x*area*60/1000),'kg/h');
+      return {rows,formula:'干涂量 = 湿涂量 × 质量固含分数。给定干涂量时，固含越高，所需湿涂量越低。每分钟面积 = 有效涂宽（m）× 线速。',
+        note:'按单面连续无损失计算。要求固体全部留膜，挥发分全部脱除。脱除量包括水和其他挥发物，不能当作 VOC 或纯水蒸发量。'};
+    }
+  };
+  const mfft={
+    id:'mfft',group:'化学品',sign:'ΔT',name:'最低成膜温度 · 温差核对',
+    keywords:'水性树脂 MFFT 乳液 成膜窗口 温度 基材',
+    desc:'将成膜阶段实测的最低湿膜温度与同一分散体的最低成膜温度对照。不要填写烘箱空气设定温度。',
+    refs:[['ISO 2115 · 聚合物分散体最低成膜温度','https://www.iso.org/standard/6910.html']],
+    fields:[['low','最低成膜温度下限',19],['high','最低成膜温度上限',21],['actual','实测最低湿膜温度',25]]
+      .map(([k,label,def])=>({k,label,def,unit:'℃',min:-273.15})),
+    calc(v){
+      checked(mfft,v);
+      if(v.high<v.low)throw new Error('最低成膜温度下限不能超过上限。');
+      const lo=v.actual-v.high,hi=v.actual-v.low;
+      return {rows:lo===hi?[row('成膜温差',lo,'℃',true)]:[row('成膜温差下限',lo,'℃',true),row('成膜温差上限',hi,'℃',true)],
+        formula:'成膜温差 = 实测最低湿膜温度 − MFFT。温差下限对应最高 MFFT。',
+        note:(hi<0?'低于所列成膜温度范围。':lo<=0?'处在或接触成膜温度范围。':'高于所列成膜温度范围。')+
+          '只比较温度，不能据此判定成膜合格。加入助剂或混合乳液后应核对成品 MFFT。'};
+    }
+  };
+  window.CALCS.push(pu,component,bounds,pvc,tack,absorption,acidity,batch,uvlight,uveq,uvblend,wetting,watercoat,mfft);
 })();

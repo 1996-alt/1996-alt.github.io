@@ -227,16 +227,17 @@ window.extendUV=function(list,add){
   for(const [grade,desc,page,f,vis,temp,part,pct] of oligomers){
     const kv=liquid(f,null,vis,temp);
     const data={alias:grade.replace(/ \(LT\)$/,''),vis,uvF:f,...mixture(kv,part,pct)};
-    const conflict={'Photomer 5419':'700 mPa·s（25 ℃）','Photomer 6633':'105000 mPa·s（25 ℃）','Photomer 6648':'8000 mPa·s（60 ℃）'}[grade];
+    const conflict={'Photomer 5419':[700,25],'Photomer 6633':[105000,25],'Photomer 6648':[8000,60]}[grade];
     if(conflict){
-      kv[1][0]='7.1 手册黏度';
-      if(grade==='Photomer 6633')kv.push(['8 版手册黏度','100500 mPa·s（25 ℃）']);
-      kv.push(['产品页黏度',conflict]);
+      const web='https://igmresins.com/en/product/photomer_'+grade.split(' ')[1];
       delete data.vis;
       data.manualVis=true;
-      data.refs=[['IGM 产品页','https://igmresins.com/en/product/photomer_'+grade.split(' ')[1]],['IGM 8 版手册',guide8(page)]];
+      data.refs=[['IGM 产品页',web],['IGM 8 版手册',guide8(page)]];
+      data.visSources=[['产品页',...conflict,web],['8 版手册',grade==='Photomer 6633'?100500:vis,temp,guide8(page)],['7.1 版手册',vis,temp,igm(page)]];
+      kv.pop();
+      for(const [src,value,t] of data.visSources)kv.push([src+'黏度',value+' mPa·s（'+t+' ℃）']);
     }
     add('UV 树脂','UV 树脂与低聚物',grade,'IGM Resins',igm(page),
-      desc+(part?'，预混 '+part:'')+' · UV 光固化',kv,(conflict?'厂家资料不一致，黏度请按批次报告手填。':'')+'IGM 7.1 第 '+page+' 页。'+caution,data);
+      desc+(part?'，预混 '+part:'')+' · UV 光固化',kv,(conflict?'各版数值或温度不一致。默认手填实测值，选择来源仅作单位换算，不能跨温度替换。':'')+'IGM 7.1 第 '+page+' 页。'+caution,data);
   }
 };

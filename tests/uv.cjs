@@ -15,7 +15,7 @@ const uv=['光引发剂','活性稀释剂','UV树脂'].flatMap((q,i)=>{
   return records;
 });
 const links=choices.filter(c=>uv.includes(c.r));
-assert.equal(links.length,482);
+assert.equal(links.length,491);
 for(const r of uv){
   assert.equal(find(r.name)[0],r);
   const options=links.filter(c=>c.r===r);
@@ -65,4 +65,4 @@ near(run('wetting',{theta:180,gamma:35})[0],0);
 for(const [id,p] of [['uvlight',{nm:0}],['uvlight',{mode:'reverse',dose:0}],['wetting',{theta:181}],['wetting',{gamma:0}],['uveq',{mw:0}],['uveq',{func:-2}],['uvblend',{pct:101}],['uvblend',{pct:0}]]){
   assert.throws(()=>run(id,p));
 }
-console.log('UV 167 条材料、482 项带入、光谱和曝光隔离、双键当量、预混正反算、润湿及冲突保护通过。');
+console.log('UV 167 条材料、491 项带入、光谱和曝光隔离、双键当量、预混正反算、润湿及冲突保护通过。');

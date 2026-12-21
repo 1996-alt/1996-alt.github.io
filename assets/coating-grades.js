@@ -153,8 +153,9 @@
     window.extendSpecialties(list,add);
     window.extendFunctionalMaterials(list,add);
     window.extendUV(list,add);
+    window.extendWaterborne(list,add);
     for(const p of list.filter(p=>p.kind)){
-      p.tags=[p.ahew?'AHEW 胺氢当量':null,p.eew?'EEW 环氧当量':null,p.nco||p.ncoRange?'NCO 异氰酸酯 PU':null,p.oh?'多元醇 OH 羟基树脂 PU':null,p.active?'有效成分':null,
+      p.tags=[p.water,p.water&&p.use.includes('PUD')?'PUD 聚氨酯':null,p.dryNo?'OH 羟值':null,p.ahew?'AHEW 胺氢当量':null,p.eew?'EEW 环氧当量':null,p.nco||p.ncoRange?'NCO 异氰酸酯 PU':null,p.oh?'多元醇 OH 羟基树脂 PU':null,p.active?'有效成分':null,
         p.grade.startsWith('Dispercoll')?'PUD 聚氨酯':null, [22,23,26].includes(p.id)||p.cat==='聚氨酯固化剂'?'HDI':null,p.cat==='水性乳液'?'水性树脂':null].filter(Boolean).join(' ');
     }
   }

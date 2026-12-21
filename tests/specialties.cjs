@@ -48,7 +48,7 @@ close(bounds('acResin A 204 UV','vis')[1],50);
 close(bounds('Acronal V 215','vis')[0],.2);
 close(pick('Acronal 4034','coat').rho,1.03);
 close(pick('Acronal 4034','coat').dryRho,1.05);
-assert.equal(pick('Acronal 4255 X','coat').rho,undefined);
+assert.equal(pick('Acronal 4255 X','coat').rho,'');
 close(pick('Acronal 4255 X','coat').dryRho,1.04);
 const two={rows:'2',...pick('Ti-Pure R-960','pvc'),...pick('K20','pvc',null,2),...pick('Acronal 4034','pvc'),mass1:4,mass2:.20,binder:2.10};
 close(run('pvc',two)[0],100*2.02/4.02);
