@@ -102,7 +102,7 @@ checkLine.material.solids_wt=1;
 assert.ok(ctx.CoatingKernel.solve(checkLine).stations.every(x=>Number.isFinite(x.v_max_m_min)));
 const env={window:require('./load-materials.cjs')()};
 const w=env.window, lib=w.MaterialLibrary;
-assert.equal(new Set(w.CALCS.map(t=>t.id)).size,48);
+assert.equal(new Set(w.CALCS.map(t=>t.id)).size,49);
 assert.equal(w.CHEM_PRODUCTS.length,610);
 assert.equal(lib.rows.length,673);
 const solvents=lib.rows.filter(item=>item.kind==='溶剂');

@@ -279,9 +279,9 @@
     b.type='button';
     b.onclick=()=>assign(list[select.selectedIndex],true);
   }
-  function mount(calc){
+  function mount(calc,saved){
     host=byId('materialLink'); host.replaceChildren();
-    active=[]; line=picker=notes=mixNote=null;
+    active=saved?.active||[]; line=picker=notes=null; mixNote=saved?.mixNote||null;
     const list=choices.filter(c=>c.tool===calc.id&&!(calc.id==='epoxy'&&c.r.ahew));
     host.hidden=!list.length;
     if(host.hidden) return;
@@ -437,5 +437,5 @@
     }
     if(!picker&&!seen.size&&!mixNote) add(notes,'p','自定义输入，请核对来源、单位和测试条件。');
   }
-  window.MaterialTools={choices,transfer,batchTargets,batchLinks,densityLinks,resultLinks,connect:x=>{api=x;},show:r=>api.show(r),actions,mount,reflect,payload};
+  window.MaterialTools={snapshot:()=>({active,mixNote}),choices,transfer,batchTargets,batchLinks,densityLinks,resultLinks,connect:x=>{api=x;},show:r=>api.show(r),actions,mount,reflect,payload};
 })();

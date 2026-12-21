@@ -140,10 +140,10 @@
   }
   function render(S,rerender,renderTds,panel,compare){
     const nav=$('chemNav');
-    const categories={all:'全部材料',solvent:'溶剂',raw:'原料',water:'水性材料',resin:'树脂',hardener:'固化剂',additive:'助剂',initiator:'光引发剂',diluent:'活性稀释剂',uvresin:'UV 树脂',pigment:'颜料',filler:'填料',film:'膜材',__tds:'牌号 TDS'};
+    const categories={all:'全部材料',selector:'智能选型',solvent:'溶剂',raw:'原料',water:'水性材料',resin:'树脂',hardener:'固化剂',additive:'助剂',initiator:'光引发剂',diluent:'活性稀释剂',uvresin:'UV 树脂',pigment:'颜料',filler:'填料',film:'膜材',__tds:'牌号 TDS'};
     const water=Object.hasOwn(waterSections,S.chemSec);
     const section=water?'water':Object.hasOwn(categories,S.chemSec)?S.chemSec:'all';
-    const subset=k=>k==='all'?rows:k==='water'?waterRows(rows,k):rows.filter(m=>m.kind===categories[k]||k==='pigment'&&m.pigment);
+    const subset=k=>k==='all'||k==='selector'?rows:k==='water'?waterRows(rows,k):rows.filter(m=>m.kind===categories[k]||k==='pigment'&&m.pigment);
     nav.replaceChildren();
     for(const [key,title] of Object.entries(categories)){
       const b=add(nav,'button','',section===key?'active':'');
@@ -183,8 +183,15 @@
       filter.onchange=()=>{S.waterMfr=filter.value;rerender();};
       if(filter.value)pool=pool.filter(r=>mfr(r)===filter.value);
     }
-    const hits=find(S.chemQ,pool);
-    if(water)compare.summary(panel);
+    const selecting=section==='selector';
+    let hits=find(S.chemQ,pool),reasons;
+    if(selecting){
+      $('chemTitle').textContent='智能选型';
+      $('chemDesc').textContent='按公开资料初筛。可选最多四个牌号对比，展开物性复核条件。';
+      reasons=window.ProcessLink.filters(panel,hits,rerender);
+      hits=[...reasons.keys()];
+    }
+    if(water||selecting)compare.summary(panel);
     $('chemCount').textContent='匹配 '+hits.length+' 条';
     if(norm(S.chemQ)==='ba') add(panel,'p','BA 可能指乙酸正丁酯或丙烯酸正丁酯，请按 CAS 确认。','mat-warning');
     const grid=add(panel,'div','','mat-grid');
@@ -193,11 +200,13 @@
       const card=add(grid,'article','','mat-item');
       add(card,'small',(r.pigment?'颜料 / 填料':r.kind)+(r.cas?'　CAS '+r.cas:''));
       add(card,'h3',r.name);
-      if(water&&r.grade)compare.pick(card,r);
+      if((water||selecting)&&r.grade&&r.kv)compare.pick(card,r);
+      if(reasons?.get(r))add(card,'p',reasons.get(r),'pl-info');
       add(card,'p',r.kv?r.mfr+' · '+r.cat:r.alias,'mat-alias');
       if(!r.kv||hits.length!==1)add(card,'p',summary(r),'mat-data');
       if(r.use!==r.cat&&r.use!=='用于比较溶解、挥发与干燥特性。')add(card,'p',r.use);
       if(r.limit!=='同一物质的不同牌号和温度可能有差异。')add(card,'p',r.limit,'mat-limit');
+      window.ProcessLink.pick(card,r);
       if(hits.length===1) window.MaterialTools.actions(card,r);
       if(r.props) details(card,r,hits.length===1);
       if(r.kv)specifications(card,r,hits.length===1);
