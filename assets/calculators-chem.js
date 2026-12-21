@@ -116,7 +116,7 @@
     desc:'以基础聚合物干重为 100 份，正反算增粘树脂干重和质量份。默认数字仅供验算，实际配比由用户提供。',
     fields:[sel('mode','计算方向',[['mass','树脂干重 → 质量份'],['phr','质量份 → 树脂干重']]),
       field('base','基础胶供货质量','kg',10),field('basePct','基础聚合物质量分数','%',50,100),
-      field('mass','增粘树脂干重','kg',1,null,v=>v.mode==='mass'),field('phr','每百份干聚合物用量','phr',20,null,v=>v.mode==='phr'),
+      field('mass','增粘树脂干重','kg',1,undefined,v=>v.mode==='mass'),field('phr','每百份干聚合物用量','phr',20,undefined,v=>v.mode==='phr'),
       sel('pkg','折算包装',[['off','不折算'],['bag','按包装质量折算']]),
       field('pack','每袋净重','kg',20,null,v=>v.pkg==='bag'),field('pct','袋装树脂实测固含','%',100,100,v=>v.pkg==='bag')],
     calc(v){
@@ -176,5 +176,72 @@
         note:'请核实温度、干燥终点与试验方法。仅当不挥发分可近似实际质量固含时才带入。湿液密度不能作为干膜密度。实测数据仅用于当前页面。'};
     }
   };
-  window.CALCS.push(pu,component,bounds,pvc,tack,absorption,acidity,batch);
+  const uvlight={
+    id:'uvlight',group:'化学品',sign:'UV',name:'UV 光子能量 · 曝光剂量与线速',
+    keywords:'紫外 辐照度 光引发剂 波长 能量密度 固化 LED 光谱',
+    desc:'材料吸收峰只用于单光子能量换算。计算曝光时，请填写工件表面同一波段的平均辐照度，不能用灯的电功率或峰值替代。',
+    refs:[['NIST · 光子能量换算','https://physics.nist.gov/cuu/pdf/factors_2022.pdf#page=2'],['Dymax · 辐照度与剂量','https://dymax.com/content/download/7766/file/3a0bd9a80b46b6b5512bd4b5c7278c8a.pdf#page=21']],
+    fields:[sel('mode','计算项目',[['peak','波长 → 单光子能量'],['exposure','线速 → 入射剂量'],['reverse','目标入射剂量 → 线速']]),
+      field('nm','真空波长','nm',365,undefined,v=>v.mode==='peak'),
+      field('irr','平均辐照度','mW/cm²',100,undefined,v=>v.mode!=='peak'),
+      field('lengthMM','沿走带方向有效照射长度','mm',100,undefined,v=>v.mode!=='peak'),
+      field('speed','线速','m/min',12,undefined,v=>v.mode==='exposure'),
+      field('dose','目标入射剂量','mJ/cm²',50,undefined,v=>v.mode==='reverse')],
+    calc(v){
+      checked(uvlight,v);
+      if(v.mode==='peak'){
+        const ev=1239.841984/v.nm;
+        return {rows:[row('单光子能量',ev,'eV',true),row('每摩尔光子能量',ev*96.48533212,'kJ/mol')],
+          formula:'E = hc / λ，波长以 nm 计时 E ≈ 1239.842 / λ eV。',
+          note:'吸收峰不能直接确定光源匹配度或固化深度。请另核对光源发射谱、材料吸收谱及膜厚。'};
+      }
+      const forward=v.mode==='exposure';
+      const t=forward?0.06*v.lengthMM/v.speed:v.dose/v.irr;
+      return {rows:[forward?row('入射剂量',t*v.irr,'mJ/cm²',true):row('对应线速',0.06*v.lengthMM/t,'m/min',true),row('照射时长',t,'s')],
+        formula:'照射时长（s）= 0.06 × 长度（mm）÷ 线速（m/min）。剂量 = 平均辐照度 × 时长。',
+        note:'仅适用于匀速单次通过。结果为表面入射量，未扣反射和透射，不能据此判定已固化。'};
+    }
+  };
+  const uveq={
+    id:'uveq',group:'化学品',sign:'C=C',name:'UV 双键当量 · 活性稀释剂',
+    keywords:'光固化 官能度 分子量 丙烯酸酯 单体 双键浓度',
+    desc:'按同一牌号的标称摩尔质量与每分子可聚合双键数估算。输入该组分净质量，排除溶剂及其他组分。',
+    fields:[field('mw','标称摩尔质量','g/mol',226),field('func','双键官能度','个/分子',2),field('mass','组分净质量','g',100)],
+    calc(v){
+      checked(uveq,v);
+      const eq=v.mw/v.func;
+      return {rows:[row('标称双键当量',eq,'g/eq',true),row('双键物质的量',v.mass/eq,'mol',true),row('单位质量双键量',1000/eq,'mmol/g')],
+        formula:'双键当量 = 标称摩尔质量 ÷ 双键官能度。双键物质的量 = 净质量 ÷ 双键当量。',
+        note:'只统计名义可聚合双键。商品可能含同系物或杂质，结果不能代替实测双键值、转化率或交联密度。'};
+    }
+  };
+  const uvblend={
+    id:'uvblend',group:'化学品',sign:'wt',name:'UV 预混拆分 · 已含组分与余量',
+    keywords:'光引发剂 复配 UV树脂 预稀释 活性稀释剂 质量分数',
+    desc:'按供货态商品中已含组分的质量百分比拆分。若原表只标百分比，请先核实按质量计。示例数字仅用于演算。',
+    fields:[sel('mode','已知质量',[['total','商品总质量'],['part','其中指定组分质量']]),
+      field('pct','指定组分质量分数','wt%',20,100),field('mass','已知质量','g',100)],
+    calc(v){
+      checked(uvblend,v);
+      const forward=v.mode==='total',total=forward?v.mass:v.mass*100/v.pct,part=forward?v.mass*(v.pct/100):v.mass;
+      return {rows:[row('商品总质量',total,'g',!forward),row('其中指定组分',part,'g',forward),row('其余组分合计',total*(1-v.pct/100),'g')],
+        formula:'指定组分质量 = 商品总质量 × 质量分数。其余组分合计 = 商品总质量 − 指定组分质量。',
+        note:'组分已包含在商品内，不要重复计入。余量未必全是纯树脂，预混比例不能用作固含、挥发分或推荐添加比例。'};
+    }
+  };
+  const wetting={
+    id:'wetting',group:'化学品',sign:'θ',name:'润湿与黏附功 · 接触角',
+    keywords:'表面张力 润湿 附着力 黏附功 粘附功 杨杜普雷 Young Dupré',
+    desc:'使用同温度下同一液体在目标基材上的平衡接触角。带入供货态液体后需另填接触角，不能套用混合配方测值。',
+    refs:[['Biolin Scientific · Young–Dupré 方程','https://www.biolinscientific.com/blog/work-of-adhesion-what-is-it-and-how-to-measure-it']],
+    fields:[field('gamma','液气表面张力','mN/m',35),{...field('theta','平衡接触角（液相侧）','°',60,180),zero:true}],
+    calc(v){
+      checked(wetting,v);
+      const w=v.gamma*(1+Math.cos(v.theta*Math.PI/180));
+      return {rows:[row('理想黏附功',w,'mJ/m²',true)],
+        formula:'Young–Dupré 方程 W = γ × (1 + cos θ)，角度按度输入。1 mN/m = 1 mJ/m²。',
+        note:'适用于平滑、均匀、无反应的理想表面与平衡液滴。0° 为边界值，完全铺展不能据此确定实际黏附功。结果不能代替剥离强度。'};
+    }
+  };
+  window.CALCS.push(pu,component,bounds,pvc,tack,absorption,acidity,batch,uvlight,uveq,uvblend,wetting);
 })();

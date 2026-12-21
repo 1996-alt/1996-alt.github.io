@@ -152,6 +152,7 @@
     additive('RHEOBYK-425 TF','https://www.byk.com/en/service/downloads/technical-data-sheets?ai%5Bb_rbdownload%5D=download&ai%5Bb_rbmedia%5D=79778#page=1','水性体系用无有机锡流变助剂，调节罐内黏度。',1.04,50,null,null,[['载体','聚丙二醇'],['折射率','1.46（20 ℃）'],['闪点','>100 ℃（方法未列）']]);
     window.extendSpecialties(list,add);
     window.extendFunctionalMaterials(list,add);
+    window.extendUV(list,add);
     for(const p of list.filter(p=>p.kind)){
       p.tags=[p.ahew?'AHEW 胺氢当量':null,p.eew?'EEW 环氧当量':null,p.nco||p.ncoRange?'NCO 异氰酸酯 PU':null,p.oh?'多元醇 OH 羟基树脂 PU':null,p.active?'有效成分':null,
         p.grade.startsWith('Dispercoll')?'PUD 聚氨酯':null, [22,23,26].includes(p.id)||p.cat==='聚氨酯固化剂'?'HDI':null,p.cat==='水性乳液'?'水性树脂':null].filter(Boolean).join(' ');

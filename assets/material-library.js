@@ -112,7 +112,7 @@
   }
   function render(S,rerender,renderTds,panel){
     const nav=$('chemNav');
-    const categories={all:'全部材料',solvent:'溶剂',raw:'原料',resin:'树脂',hardener:'固化剂',additive:'助剂',pigment:'颜料',filler:'填料',film:'膜材',__tds:'牌号 TDS'};
+    const categories={all:'全部材料',solvent:'溶剂',raw:'原料',resin:'树脂',hardener:'固化剂',additive:'助剂',initiator:'光引发剂',diluent:'活性稀释剂',uvresin:'UV 树脂',pigment:'颜料',filler:'填料',film:'膜材',__tds:'牌号 TDS'};
     const section=Object.hasOwn(categories,S.chemSec)?S.chemSec:'all';
     const subset=k=>k==='all'?rows:rows.filter(m=>m.kind===categories[k]||k==='pigment'&&m.pigment);
     nav.replaceChildren();

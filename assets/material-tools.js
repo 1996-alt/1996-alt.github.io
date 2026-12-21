@@ -19,12 +19,19 @@
     const context=k=>prop(k)?.[1]||r.kv?.find(([t])=>t.includes(k==='rho'?'密度':'黏度'))?.[1]||'所列牌号';
     const rho=pick(r,'rho'),vis=pick(r,'vis'),mw=pick(r,'mw'),tg=pick(r,'tg'),solid=pick(r,'solid');
     const activePct=pick(r,'active'),nv=pick(r,'nv');
+    for(const nm of r.peaks||[]){
+      put('uvlight','吸收峰 '+nm+' nm',{mode:'peak',nm},'目录吸收峰 '+nm+' nm，仅换算光子能量。不能直接作为灯源波长或曝光条件。');
+    }
+    if(r.surface)put('wetting','表面张力 · 填接触角',{gamma:r.surface,theta:''},'供货态 '+r.surface+' mN/m（20 ℃）。请填写同温度、同一液体在目标基材上的平衡接触角。');
+    if(r.uvMw&&r.uvF)put('uveq','标称双键当量',{mw:r.uvMw,func:r.uvF},'标称摩尔质量 '+r.uvMw+' g/mol，官能度 '+r.uvF+'。请填写该单体的净质量。');
+    if(r.partPct)put('uvblend','已含 '+r.part,{pct:r.partPct},'已含 '+r.part+' '+r.partPct+'%，按质量口径拆分，须核实原表基准。');
     const volumeInfo=r.kv?(r.series?'系列密度 ':'密度 ')+context('rho'):'密度 '+rho+' g/cm³ · '+context('rho');
     if(Number.isFinite(rho)&&rho>0){
       put('units','kg → L',{kind:'kg',rho},volumeInfo,'rho');
       put('units','L → kg',{kind:'liter',rho},volumeInfo,'rho');
     }
     if(Number.isFinite(mw)&&mw>0) put('units','g → mol',{kind:'mol',mw},'摩尔质量 '+mw+' g/mol'+(r.pureCas?'，仅按纯组分质量计，需先折算纯度。':''),'mw');
+    if(r.manualVis)put('units','填写黏度',{kind:'visc',val:''},r.limit);
     if(Number.isFinite(vis)&&vis>0) put('units','黏度',{kind:'visc',val:vis},vis+' mPa·s · '+context('vis'),'vis');
     for(const [basis,key,label,unit] of [['vis','vis','黏度','mPa·s'],['rho','rho','密度','g/cm³'],['group','group','氮丙啶基含量','meq/g'],['soft','soft','软化点','℃'],['melt','melt','熔程','℃']]){
       const interval=r[key+'Range'];
@@ -150,6 +157,8 @@
       field('rs'+row).value='';
     active=active.filter(a=>a.channel!==channel);
     const refs={...values};
+    if(c.tool==='wetting')delete refs.theta;
+    if(c.r.manualVis)delete refs.val;
     if(c.tool==='batch'){
       field('vis').value='';
       delete refs.mode;
@@ -224,7 +233,7 @@
     const box=add(card,'div',null,'mat-actions');
     const select=add(box,'select');
     select.setAttribute('aria-label',r.name+' 的计算工具');
-    const order=['batch','solvmix','tg','epoxy','pu','bounds','component','oil','pvc','acid','glue','drying','solid','oven','rto','residual','glueuse'];
+    const order=['batch','uvlight','uveq','uvblend','wetting','solvmix','tg','epoxy','pu','bounds','component','oil','pvc','acid','glue','drying','solid','oven','rto','residual','glueuse'];
     const rank=c=>c.tool==='pvc'&&c.values.rho1>0?2.5:order.includes(c.tool)?order.indexOf(c.tool):100;
     list.sort((a,b)=>rank(a)-rank(b));
     for(const c of list) add(select,'option',c.title);
