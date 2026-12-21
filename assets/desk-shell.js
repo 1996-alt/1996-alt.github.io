@@ -16,9 +16,12 @@
     ]],
     ['计算', [
       ['calc', '计算工具', 'M5 3h14v18H5zM8 7h8M9 11h.5M14 11h.5M9 15h.5M14 15h.5M9 18h.5M14 18h.5'],
+      ['compare','配方方案对比','M4 4h6v16H4zM14 4h6v16h-6zM4 10h6M14 14h6'],
+      ['reverse','工艺参数反推','M20 5H9a5 5 0 0 0 0 10h11M15 10l5 5-5 5'],
       ['chart', '参数图表', 'M3 3v18h18M7 16l4-6 4 3 6-9']
     ]],
     ['质量', [
+      ['quality','质量数据分析','M3 3v18h18M4 14l4-5 4 4 5-7 4 4'],
       ['experiment', '试验优化', 'M7 3h10v4H7zM7 5H4v16h16V5h-3M8 14l3 3 5-6'],
       ['defect', '缺陷宝典', 'M12 4 3 8v12l9-4 9 4V8zM12 4v12']
     ]],
@@ -26,7 +29,7 @@
       ['twin', '产线孪生', 'M3 21V4h4v9l7-4v4l7-4v12zM7 17h1m3 0h1m3 0h1'],
       ['slot', '狭缝涂布', 'M4 4h16v4l-6 4h-4L4 8zM12 12v3M3 17h18M6 20h12']
     ]],
-    ['报告', [['report', '路线报告', 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6']]],
+    ['报告', [['analysis','工艺分析报告','M5 3h10l4 4v14H5zM9 16v-3m3 3V9m3 7v-5'],['report', '路线报告', 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6']]],
     ['设置', [['admin', '本机数据与备份', 'M12 3C1 3 1 9 12 9S23 3 12 3M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0']]]
   ];
   const icon = d => '<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="' + d + '"/></svg>';
@@ -99,16 +102,17 @@
     return Array.from(byId('tabs').querySelectorAll('button[data-view]')).find(b => b.dataset.view === key);
   }
   if (!integrated) {
+    window.AnalysisDesk.initialize();
     new MutationObserver(sync).observe(document.body, {attributes:true, attributeFilter:['data-view']});
     const url = new URL(location.href);
     const hashView = /^#view-([a-z0-9]+)$/.exec(url.hash);
     const target = url.searchParams.get('view') || (hashView && hashView[1]);
-    if (['experiment','slot','twin','r1desk'].includes(target)) {
+    if (['experiment','slot','twin','r1desk','compare','reverse','quality','analysis'].includes(target)) {
       const button = tab(target);
       if (button) button.click();
     }
     window.addEventListener('pageshow', e => {
-      if (e.persisted) { setContext(model.context()); reflect(); }
+      if (e.persisted) { setContext(model.context()); reflect(); document.dispatchEvent(new Event('desk-context')); }
     });
   }
   byId('sideNav').addEventListener('click', e => {

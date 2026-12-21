@@ -22,9 +22,9 @@
       mix:r.mix,visc:'',target:'',basis:area?'dry':'film',amount:area?r.dry:r.tw||'',
       price:r.price??'',area:r.area??'',loss:r.loss??''};
   }
-  function compatible(d,g,v){
+  function compatible(d,g,v,recalculateWet=false){
     if(d.target!=null&&!same(d.target,v.target))return false;
-    if(!same(d.width,v.width)||!same(d.solid,v.solid)||!same(d.wet,v.wet))return false;
+    if(!same(d.width,v.width)||!same(d.solid,v.solid)||(!recalculateWet&&!same(d.wet,v.wet)))return false;
     const mix=g.mix||[];
     if(!mix.length||mix.length!==+v.parts)return false;
     const total=mix.reduce((s,x)=>s+x[1],0);
@@ -144,7 +144,7 @@
     }
     const cap=cache.get('capacity');
     if(cap&&compatible(d,g,cap.v)&&same(d.speed,cap.v.speed))
-      items.push('干燥能力 · '+(cap.data.limit<d.speed?'已选约束不足，限制来自'+cap.data.bottleneck:'满足已选约束，仍须核对残留'));
+      items.push('干燥能力 · 总需热功率 '+fmt(cap.data.power)+' kW · 估算上限 '+fmt(cap.data.limit)+' m/min · '+(cap.data.limit<d.speed?'已选约束不足，限制来自'+cap.data.bottleneck:'满足已选约束，仍须核对残留'));
     return items;
   }
   let last=null;
@@ -166,7 +166,7 @@
     const stage=filter('首次发现环节','stage',[...new Set(w.DEFECTS.cats.flatMap(c=>c.tag))]);
     const bar=add(form,'div',null,'pl-bar');
     const start=button(bar,'分析可能原因',null);start.className='pl-primary';start.type='submit';
-    button(bar,'清空条件',()=>{last=null;host.replaceChildren();diagnose(host,api);});
+    button(bar,'清空条件',()=>{w.AnalysisDesk.diagnosis([]);last=null;host.replaceChildren();diagnose(host,api);});
     button(bar,'全局参数',()=>process().edit());
     const out=add(host,'div');out.setAttribute('aria-live','polite');
     function draw(){
@@ -201,7 +201,7 @@
         }
       }
     }
-    form.onsubmit=e=>{e.preventDefault();last={text:text.value.trim(),stage:stage.value,shape:shape.value};draw();};
+    form.onsubmit=e=>{e.preventDefault();last={text:text.value.trim(),stage:stage.value,shape:shape.value};w.AnalysisDesk.diagnosis(rank(w.DEFECTS.cats,last).slice(0,3).map(x=>x.s.n));draw();};
     draw();
     return draw;
   }
@@ -212,14 +212,18 @@
     if(data.recipe&&data.recipe.S>0){
       const r=data.recipe;
       const refs=w.MaterialTools.snapshot().active.filter(a=>a.c.tool==='glue'&&r.list.some(x=>x.i===a.row&&x.name===a.c.r.name)).map(a=>[a.c.r.name,a.c.url]);
+      w.AnalysisDesk.recipeButton(bar,r,refs);
       button(bar,'将配方用于全局参数',()=>process().edit({...recipePatch(r),refs},
         '按原投料比例，未采用补加结果。'+(r.mode==='phase'?'湿密度由各相体积加和估算。':'')+(r.unknown?'含未确认的挥发分，未带入溶剂。':'')+'请核对留膜比例、密度和单价。'));
       button(bar,'核对每平米用量',()=>process().recipeUsage(r));
     }
-    if(data.envelope)chart(host,data.envelope);
+    if(data.envelope){
+      button(bar,'按目标干膜反推',()=>api.view('reverse'));
+      chart(host,data.envelope);
+    }
     if(data.envelope)button(bar,'核对干燥能力',()=>process().go('capacity'));
     else if(data.zones)button(bar,'查看工艺窗口',()=>process().go('window'));
     button(bar,'按现象诊断',()=>api.diagnose());
   }
-  w.CoatingFlow={rank,recipePatch,compatible,joint,evidence,diagnose,note,show,clear:()=>cache.clear()};
+  w.CoatingFlow={read:id=>cache.get(id),rank,recipePatch,compatible,joint,evidence,diagnose,note,show,clear:()=>cache.clear()};
 })();

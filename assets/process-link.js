@@ -63,6 +63,7 @@
     if(d.width)d.widthM=d.width/1000;
     if(d.solid)d.low=d.high=d.solid;
     if(g.range)[d.low,d.high]=g.range;
+    if(id==='window'&&g.reverseKey)Object.assign(patch,w.AnalysisDesk.limits(g)||{});
     if(id==='order'&&d.area)patch.mode='area';
     if(id==='glue'&&d.area&&d.dry)patch.plan='area';
     if(id==='coat'&&d.dry&&(!d.film||g.basis==='dry'))patch.mode='toT';
@@ -209,7 +210,7 @@
   function source(host,g){
     if(g.origin){
       const p=add(host,'p','参考来源 · '+g.origin+' ');
-      if(g.origin.startsWith('配方综合')&&g.refs?.length){
+      if(g.refs?.length){
         const details=add(host,'details');
         add(details,'summary','查看所用材料来源');
         for(const [title,url] of g.refs)link(add(details,'div'),title,url);
@@ -231,7 +232,7 @@
       if(!calc||active.id!=='window')button(row,'工艺窗口',()=>go('window'));
       button(row,'缺陷诊断',()=>api.diagnose());
       if(!calc||active.id!=='capacity')button(row,'干燥能力',()=>go('capacity'));
-      const text=[global.origin,summary(global),mixName(global.mix),present(global.area)?global.area+' m²':'',present(global.price)?global.price+' 元/kg':'',present(global.loss)?'备料加成 '+global.loss+'%':''].filter(Boolean).join(' · ');
+      const text=[global.trialDemo?'含反推示例':'',global.origin,summary(global),mixName(global.mix),present(global.area)?global.area+' m²':'',present(global.price)?global.price+' 元/kg':'',present(global.loss)?'备料加成 '+global.loss+'%':''].filter(Boolean).join(' · ');
       add(host,'div',text?'共享参考 · '+text+(calc&&linked(active.id)?'。预览并应用后才会更新工具。':''):'当前页面共享工况，刷新后清空。','pl-muted');
     }
   }
@@ -265,6 +266,8 @@
   function edit(changes={},note=''){
     let draft={...global,...changes};
     if(changes.origin&&!changes.refs)delete draft.refs;
+    if(changes.origin&&!changes.planKey)delete draft.planKey;
+    if(changes.origin&&!changes.reverseKey){delete draft.reverseKey;delete draft.trialDemo;}
     const dlg=modal('全局参数');
     add(dlg,'p','仅在本页共享。按单面连续、无损失、固体留膜计算。空白表示未知。','pl-muted');
     if(note)add(dlg,'p',note,'mat-warning');
@@ -306,6 +309,7 @@
         const next=collect();
         if(JSON.stringify(global)!==JSON.stringify(next))w.CoatingFlow.clear();
         global=next;
+        w.AnalysisDesk.applied(global);
       }catch(e){info.textContent=e.message;return;}
       dlg.close();headers();api.refresh();if(action)action();
     }
@@ -325,6 +329,7 @@
     add(links,'span','保存并打开');
     for(const [id,label] of [['glue','配方'],['window','工艺窗口'],['cost','成本'],['coat','湿干膜'],['pump','供液'],['watercoat','固含波动'],['solvmix','混合溶剂'],['capacity','干燥能力'],['dryfit','残留拟合'],['dwell','停留校核'],['order','订单']])
       button(links,label,()=>save(()=>go(id)));
+    button(links,'目标反推',()=>save(()=>api.view('reverse')));
     update();dlg.showModal();
   }
   function recipeUsage(r){
@@ -425,5 +430,5 @@
     }
     if(data.requiredTime>0)button(host,'将达标时间用于干燥分析',()=>edit({target:data.requiredTime},'只适用于同一工况和残留基准。先核对拟合质量与外推范围。'),'pl-pick');
   }
-  w.ProcessLink={edit,go,summary,recipeUsage,shared:()=>global,selectGoal:goal=>{selection={goal,kind:'助剂'};api.select();},derive,propose,screen,maps,pick,results,filters,connect:x=>{api=x;},mount:t=>{active=t;headers();}};
+  w.ProcessLink={setShared:g=>{global=g;headers();},edit,go,summary,recipeUsage,shared:()=>global,selectGoal:goal=>{selection={goal,kind:'助剂'};api.select();},derive,propose,screen,maps,pick,results,filters,connect:x=>{api=x;},mount:t=>{active=t;headers();}};
 })();
