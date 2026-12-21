@@ -64,8 +64,8 @@ window.GRADE_C = {
   41: {
     grade: 'YS Resin TO125', source: 'Yasuhara Chemical · 树脂目录',
     url: 'https://www.yschem.co.jp/english/products/resin/product_list/',
-    kv: [['类型', '芳香族改性萜烯树脂'], ['软化点', '125 ℃（网页未列方法）'], ['适用体系', 'EVA 热熔胶、合成橡胶胶黏剂']],
-    limit: '适用体系来自 TO 系列介绍，软化点特指 TO125。酸值及色度未公开列明，不能沿用未改性牌号数值。'
+    kv: [['类型', '芳香族改性萜烯树脂'], ['软化点', '125 ± 5 ℃（日文目录，方法未列）'], ['色相', 'YI ≤40'], ['形态及包装', '珠状，20 kg 纸袋'], ['适用体系', 'EVA 热熔胶、合成橡胶胶黏剂']],
+    limit: '适用体系来自 TO 系列介绍，软化点特指 TO125。目录未列酸值、密度或熔体黏度。YI 为黄度指数。'
   },
   42: {
     grade: 'Foral 85-E', source: 'Synthomer · Foral 85-E 技术资料',

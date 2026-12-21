@@ -15,7 +15,7 @@
   const rows = [...window.SOLVENTS,...window.PUBLIC_MATERIALS.filter(r=>r.kind!=='溶剂'),...raw,...films,...indexed];
   const norm = t => String(t||'').toLowerCase().replace(/[\s\-‐‑–®™]/g,'');
   function find(query,list=rows) {
-    const q=norm(query);
+    const q=norm(query).replace(/增黏/g,'增粘').replace(/粘度/g,'黏度');
     if(!q) return list;
     const byKind=list.filter(r=>norm(r.kind)===q);
     if(byKind.length)return byKind;
@@ -111,7 +111,7 @@
   }
   function render(S,rerender,renderTds,panel){
     const nav=$('chemNav');
-    const categories={all:'全部材料',solvent:'溶剂',raw:'原料',resin:'树脂',hardener:'固化剂',additive:'助剂',film:'膜材',__tds:'牌号 TDS'};
+    const categories={all:'全部材料',solvent:'溶剂',raw:'原料',resin:'树脂',hardener:'固化剂',additive:'助剂',filler:'填料',film:'膜材',__tds:'牌号 TDS'};
     const section=Object.hasOwn(categories,S.chemSec)?S.chemSec:'all';
     const subset=k=>k==='all'?rows:rows.filter(m=>m.kind===categories[k]);
     nav.replaceChildren();

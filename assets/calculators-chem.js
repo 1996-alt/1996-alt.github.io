@@ -1,4 +1,4 @@
-/* 仅做公开物性和当量核算。两个工具均使用输入值，不含生产配方。 */
+/* 仅做公开物性和当量核算。各工具均使用输入值，不含生产配方。 */
 (() => {
   'use strict';
   const field=(k,label,unit,def,max,when)=>({k,label,unit,def,min:0,max,when});
@@ -66,5 +66,63 @@
         note:'有效成分、指定条件下的不挥发分与实际干膜留存量可能不同。余量不能据此归为 VOC。切换口径需重新核对含量，未设置添加比例。'};
     }
   };
-  window.CALCS.push(pu,component);
+  const bounds={
+    id:'bounds',group:'化学品',sign:'±',name:'规格区间换算 · 上下限',
+    keywords:'黏度 粘度 密度 软化点 氮丙啶 当量 区间 换算',
+    desc:'从材料库带入规格上下限，按所选单位换算。质量换体积、含量换当量时，上限和下限的对应关系颠倒。',
+    fields:[
+      sel('basis','输入指标和单位',[['vis','动力黏度 · mPa·s 或 cP'],['rho','密度 · g/cm³'],['group','官能团含量 · meq/g'],['soft','树脂软化点 · ℃']]),
+      field('low','下限','见指标',100),field('high','上限','见指标',300),
+      field('mass','物料质量','kg',1,null,v=>v.basis==='rho')
+    ],
+    calc(v){
+      checked(bounds,v);
+      const {basis,low:a,high:b,mass:m}=v;
+      if(a>b)throw new Error('下限不能超过上限。');
+      const rows=[];
+      function pair(label,l,h,u){rows.push(row(label+'下限',l,u,true),row(label+'上限',h,u,true));}
+      if(basis==='vis'){pair('动力黏度',a/1000,b/1000,'Pa·s');pair('黏度',a/100,b/100,'P');}
+      if(basis==='rho')pair('体积',m/b,m/a,'L');
+      if(basis==='group')pair('官能团当量',1000/b,1000/a,'g/eq');
+      if(basis==='soft'){pair('软化点',a*1.8+32,b*1.8+32,'℉');pair('绝对温度',a+273.15,b+273.15,'K');}
+      return {rows,formula:{vis:'1 Pa·s = 1000 mPa·s = 1000 cP = 10 P',rho:'体积（L）= 质量（kg）÷ 密度（g/cm³）',group:'当量（g/eq）= 1000 ÷ 含量（meq/g）',soft:'℉ = ℃ × 1.8 + 32，K = ℃ + 273.15'}[basis],
+        note:'仅换算给定条件下的区间。切换指标后请重新选择材料或输入上下限。官能团当量不能直接作为胺氢当量，软化点不能用作加工温度。'};
+    }
+  };
+  const pvc={
+    id:'pvc',group:'化学品',sign:'PVC',name:'颜填料体积浓度 · PVC',
+    keywords:'颜料 颜基比 填料 干膜 PVC 颗粒体积',
+    desc:'按干膜中颜填料与成膜物的体积估算。使用干基质量及颗粒密度，粘结料按干膜密度计算。初始数字仅为算例。',
+    refs:[['Evonik · 颜料体积浓度定义','https://products.evonik.com/assets/69/44/Technical_background_Hydrophobing_agents_EN_196944.pdf#page=7']],
+    fields:[sel('rows','颜填料种数',[['1','一种'],['2','两种']]),
+      field('mass1','颜填料 1 干重','kg',1),field('rho1','颜填料 1 颗粒密度','g/cm³',2.5),
+      field('mass2','颜填料 2 干重','kg',1,null,v=>v.rows==='2'),field('rho2','颜填料 2 颗粒密度','g/cm³',4,null,v=>v.rows==='2'),
+      field('binder','粘结料干重','kg',2),field('dryRho','干粘结料密度','g/cm³',1.1)],
+    calc(v){
+      checked(pvc,v);
+      const a=v.mass1/v.rho1,b=v.rows==='2'?v.mass2/v.rho2:0,resin=v.binder/v.dryRho,total=a+b+resin;
+      return {rows:[row('颜填料体积浓度',100*(a+b)/total,'%',true),row('颜填料体积',a+b,'L'),row('粘结料体积',resin,'L'),row('理论干膜总体积',total,'L')],
+        formula:'PVC = 100% × Σ(颜填料干重 ÷ 颗粒密度) ÷ (颜填料体积 + 干粘结料体积)',
+        note:'假设体积可加，不计颗粒间孔隙与收缩。不得填入松装、振实或压实密度。此结果不能用于判断临界颜料体积浓度。'};
+    }
+  };
+  const tack={
+    id:'tack',group:'化学品',sign:'phr',name:'增粘树脂干基换算 · 质量份',
+    keywords:'压敏胶 增黏树脂 质量份 干基 phr 胶量 袋数',
+    desc:'以基础聚合物干重为 100 份，正反算增粘树脂干重和质量份。默认数字仅供验算，实际配比由用户提供。',
+    fields:[sel('mode','计算方向',[['mass','树脂干重 → 质量份'],['phr','质量份 → 树脂干重']]),
+      field('base','基础胶供货质量','kg',10),field('basePct','基础聚合物质量分数','%',50,100),
+      field('mass','增粘树脂干重','kg',1,null,v=>v.mode==='mass'),field('phr','每百份干聚合物用量','phr',20,null,v=>v.mode==='phr'),
+      sel('pkg','折算包装',[['off','不折算'],['bag','按包装质量折算']]),
+      field('pack','每袋净重','kg',20,null,v=>v.pkg==='bag'),field('pct','袋装树脂实测固含','%',100,100,v=>v.pkg==='bag')],
+    calc(v){
+      checked(tack,v);
+      const base=v.base*v.basePct/100,mass=v.mode==='mass'?v.mass:base*v.phr/100;
+      const rows=[row('基础聚合物干重',base,'kg'),row('增粘树脂干重',mass,'kg',v.mode==='phr'),row('增粘树脂质量份',100*mass/base,'phr',v.mode==='mass'),row('两者干基中增粘树脂占比',100*mass/(base+mass),'%')];
+      if(v.pkg==='bag')rows.push(row('树脂供货质量',100*mass/v.pct,'kg'),row('折合袋数',100*mass/v.pct/v.pack,'袋'));
+      return {rows,formula:'质量份 = 100 × 树脂干重 ÷ 基础聚合物干重。折合袋数 = 树脂干重 ÷ 袋装固含分数 ÷ 每袋净重。',
+        note:'若基础胶含其他不挥发组分，需扣除后再填聚合物质量分数。包装质量与实测固含需分别核实。'};
+    }
+  };
+  window.CALCS.push(pu,component,bounds,pvc,tack);
 })();

@@ -33,12 +33,15 @@
     existing(36).rho=.955;
     const ht=existing(23);
     const catalog='https://cdn.agilischemicals.com/wanhua-case/Wanhua-Chemical-Waterborne-Coatings-Brochure.pdf#page=16';
-    ht.refs=[['万华 · 涂料选型手册第 16 页（存档）',catalog]];
-    ht.fieldUrls={solid:catalog,nco:catalog};
+    const tds='https://video.ceultimate.com/100009_2012105017/TDS_WHPCS_0005_WANNATE_HT-100_EN.pdf#page=1';
+    ht.refs=[['万华 · 涂料选型手册第 16 页（存档）',catalog],['万华 · PCS_0005 第 8 版（2023-11-27，存档）',tds]];
+    ht.fieldUrls={solid:catalog,nco:tds,vis:tds,rho:tds};
+    ht.rho=1.16;
+    ht.visRange=[1750,3250];
     ht.solid=100;
     ht.ncoRange=[21.7,22.2];
-    ht.limit='固含和 NCO 规格来自万华手册存档。产品页和手册的黏度单位或范围不一致，仅展示手册范围。请核实批次 NCO。';
-    ht.kv.push(['质量固含','100%（手册）'],['NCO 含量','21.7–22.2%（手册）'],['黏度','2500 ± 750 mPa·s（25 ℃，手册）']);
+    ht.limit='黏度采用万华第 8 版技术表，与选型手册 2500 ± 750 mPa·s 一致。产品网页单位和公差有差异，NCO 请用批次值。';
+    ht.kv.push(['黏度','1750–3250 mPa·s（25 ℃）'],['密度','约 1.16 g/cm³（25 ℃）'],['质量固含','100%（手册）'],['NCO 含量','21.70–22.20%'],['当量','约 193 g/eq'],['色度','≤40 APHA'],['HDI 含量','≤0.2%']);
     existing(23).kv.push(['闪点','228 ℃（方法未列）'],['蒸气压','0.00246 Pa（20 ℃）']);
     Object.assign(existing(8),{solid:50,oh:3.8,dryOH:true});
     Object.assign(existing(22),{nco:21.8,rho:1.16,vis:2500});
@@ -147,6 +150,7 @@
     additive('RHEOBYK-420','https://www.byk.com/ja/service/downloads/technical-data-sheets?ai%5Bb_rbdownload%5D=download&ai%5Bb_rbmedia%5D=6200#page=1','水性体系用改性脲流变剂，防流挂和沉降。',1.12,52,null,null,[['载体','NMP'],['闪点','95 ℃（方法未列）']]);
     additive('RHEOBYK-411','https://www.byk.com/zh/service/downloads/technical-data-sheets?ai%5Bb_rbdownload%5D=download&ai%5Bb_rbmedia%5D=6177#page=1','低极性溶剂型体系用触变、防沉和防流挂助剂。',1.05,25,null,null,[['载体','NMP'],['闪点','91 ℃（方法未列）']]);
     additive('RHEOBYK-425 TF','https://www.byk.com/en/service/downloads/technical-data-sheets?ai%5Bb_rbdownload%5D=download&ai%5Bb_rbmedia%5D=79778#page=1','水性体系用无有机锡流变助剂，调节罐内黏度。',1.04,50,null,null,[['载体','聚丙二醇'],['折射率','1.46（20 ℃）'],['闪点','>100 ℃（方法未列）']]);
+    window.extendSpecialties(list,add);
     for(const p of list.filter(p=>p.kind)){
       p.tags=[p.ahew?'AHEW 胺氢当量':null,p.eew?'EEW 环氧当量':null,p.nco||p.ncoRange?'NCO 异氰酸酯 PU':null,p.oh?'多元醇 OH 羟基树脂 PU':null,p.active?'有效成分':null,
         p.grade.startsWith('Dispercoll')?'PUD 聚氨酯':null, [22,23,26].includes(p.id)||p.cat==='聚氨酯固化剂'?'HDI':null,p.cat==='水性乳液'?'水性树脂':null].filter(Boolean).join(' ');

@@ -28,8 +28,8 @@ window.GRADE_D = {
   47: {
     grade:'PZ-28', source:'PolyAziridine · PZ-28 产品规格',
     url:'https://polyaziridine.com/products/pz-28/',
-    kv:[['氮丙啶基含量','5.4–6.5 meq/g'],['官能度','2.8'],['密度','1.05–1.09 g/cm³（25 ℃）'],['黏度','100–300 mPa·s（25 ℃）']],
-    limit:'仅适用 PolyAziridine PZ-28。范围值不取中点代入，适用性及危害信息须核对对应产品说明和 SDS。'
+    kv:[['氮丙啶基含量','5.4–6.5 meq/g'],['官能度','2.8'],['密度','1.05–1.09 g/cm³（25 ℃）'],['黏度','100–300 mPa·s（25 ℃）'],['外观','浅琥珀色透明液体'],['EINECS','264-763-3']],
+    limit:'PolyAziridine 产品页上限为 6.5，旧技术表为 6.6 meq/g。换算用产品页区间，实际以批次为准。未列固含，不能按纯品处理。'
   },
   48: {
     grade:'Eastman™ 515-2（40% 甲苯溶液）', source:'Eastman · Chlorinated Polyolefin 515-2 技术数据表',

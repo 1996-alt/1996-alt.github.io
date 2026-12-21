@@ -6,10 +6,10 @@
 
 - 桌面版左侧按工作台、资料、计算、质量、产线、报告、设置分组。手机可从左上角展开导航。页头保留产品、基材、涂层体系和数据状态。
 - 路线估算按有效幅宽、月工时与开机率反推线速，按湿膜厚度和密度计算供液量。保存后可带入试验。报告只列出同一次估算关联的批次，可打印或导出 JSON。
-- 36 项计算工具增加了输入验证和数值测试。区分质量固含与等效体积固含、体积与质量流量、烘箱与 RTO 的换算条件。6 个工具支持带入驾驶舱，带入的字段会逐个列明。驾驶舱单独按其目标产能计算线速。
-- [材料库](https://1996-alt.github.io/index.html?view=chem)共 164 条，含 40 种溶剂、27 种原料、38 条树脂、26 条固化剂、28 条助剂及 5 类膜材。[牌号 TDS](https://1996-alt.github.io/index.html?view=chem&sec=__tds)包含 98 张代表牌号卡和 8 张关联索引。可按 CAS、中文名和缩写查找。原系列名称保留为检索别名，具体数据仅限卡片标题中的牌号。
-- 展开材料卡可查条件和原始出处。830 条结构化物性包括同一指标的不同试验条件、对照值和换算值。其中溶剂 638 条，原料 163 条，助剂和树脂 29 条。98 张牌号卡另列 371 个规格、性质及应用字段，与材料库共享记录。
-- 20 项计算工具可从材料库带入参数。先选工具与目标字段，再点“带入计算”。混合溶剂计算可传递密度、组分和估算的气相参数。含水混合物仅传递密度。商品固含按供货态标注，溶剂黏度仅作单位换算，环氧当量范围须另填实测值。
+- 39 项计算工具增加了输入验证和数值测试。区分质量固含与等效体积固含、体积与质量流量、烘箱与 RTO 的换算条件。6 个工具支持带入驾驶舱，带入的字段会逐个列明。驾驶舱单独按其目标产能计算线速。
+- [材料库](https://1996-alt.github.io/index.html?view=chem)共 251 条，含 40 种溶剂、27 种原料、79 条树脂、26 条固化剂、28 条助剂、46 条填料及 5 类膜材。[牌号 TDS](https://1996-alt.github.io/index.html?view=chem&sec=__tds)包含 180 张代表牌号卡和 8 张关联索引。可按 CAS、中文名和缩写查找。原系列名称保留为检索别名，具体数据仅限卡片标题中的牌号。
+- 展开材料卡可查条件和原始出处。830 条结构化物性包括同一指标的不同试验条件、对照值和换算值。其中溶剂 638 条，原料 163 条，助剂和树脂 29 条。180 张牌号卡另列 673 个规格、性质及应用字段，与材料库共享记录。
+- 23 项计算工具可从材料库带入参数。先选工具与目标字段，再点“带入计算”。混合溶剂计算可传递密度、组分和估算的气相参数。含水混合物仅传递密度。商品固含按供货态标注，溶剂黏度仅作单位换算，环氧当量范围须另填实测值。
 - 驾驶舱按实际涂布宽核供料，合格日产受瓶颈线速约束，统一干燥模型速度单位及残余基准。超出模型范围的反标不覆盖原参数。纯溶剂数据无法确定膜内扩散和设备传质系数，故不会自动覆盖驾驶舱模型。
 - 数据存放在当前浏览器。设置页支持导出和还原路线、试验、工艺记录、狭缝仿真、最近工具及牌号选择。独立驾驶舱的保存内容不在此备份中。换设备前请导出所需记录，妥善保管导出的文件。请勿在公开站输入机密数据。
 
@@ -23,9 +23,15 @@
 | [固化剂](https://1996-alt.github.io/index.html?view=chem&sec=hardener) | 11 个，涵盖多胺、胺加成物及聚异氰酸酯 | [Huntsman 欧洲手册](https://www.huntsman.com/docs/Documents/Coatings_and_Construction_Components_%28EU%29.pdf#page=14) 与 [Evonik ANCAMINE 2765](https://products.evonik.com/assets/em/ea/Ancamine_2765_EMEA_TDS_EN_EN_TDS_PV_52042420_en_GB_EMEA.pdf#page=1) 补充 7 个活泼氢当量。EEW 区间只提示上下限。 |
 | [助剂](https://1996-alt.github.io/index.html?view=chem&sec=additive) | 12 个，涵盖润湿分散、流平、消泡和流变助剂 | [BYK-346](https://www.byk.com/ja/service/downloads/technical-data-sheets?ai%5Bb_rbdownload%5D=download&ai%5Bb_rbmedia%5D=3791#page=1) 有效成分 52%，150 ℃、10 分钟的不挥发分 45%。换算时分别选取，仅后者可作固含近似。 |
 
-- [聚氨酯当量](https://1996-alt.github.io/index.html?view=calc&calc=pu)可分别带入树脂与固化剂。按 [Arkema 的当量关系](https://coatingresins.arkema.com/assets/arkema/TDS_SYNOCURE%C2%AE%20862%20X%2060%20MY_MDM-18004-00-WW_en_WW.pdf#page=2)计算。按固体计的 [Archsol 8563](https://products.whchem.com/store/whchem/product/archsol-r-8563) 需乘供货固含，按供货态计的 [Desmophen 670 BA](https://solutions.covestro.com/en/products/desmophen/desmophen-670-ba_000000000000452580) 无需重复折算。试算覆盖 7 种树脂与 7 种具有 NCO 单值的固化剂。水、其他活泼氢与副反应不在模型内。HT-100 手册 NCO 仅列范围，需填入批次值。手册和产品页对黏度的标注有差异，未自动采用。
+- [聚氨酯当量](https://1996-alt.github.io/index.html?view=calc&calc=pu)可分别带入树脂与固化剂。按 [Arkema 的当量关系](https://coatingresins.arkema.com/assets/arkema/TDS_SYNOCURE%C2%AE%20862%20X%2060%20MY_MDM-18004-00-WW_en_WW.pdf#page=2)计算。按固体计的 [Archsol 8563](https://products.whchem.com/store/whchem/product/archsol-r-8563) 需乘供货固含，按供货态计的 [Desmophen 670 BA](https://solutions.covestro.com/en/products/desmophen/desmophen-670-ba_000000000000452580) 无需重复折算。试算覆盖 7 种树脂与 7 种具有 NCO 单值的固化剂。水、其他活泼氢与副反应不在模型内。HT-100 手册 NCO 仅列范围，需填入批次值。黏度按第 8 版技术表的上下限换算。
 - [助剂换算](https://1996-alt.github.io/index.html?view=calc&calc=component)支持按有效成分、不挥发分或质量固含正算和反算。切换口径后需重新选取或填写含量。有效成分无法直接确定留膜量。余量不能直接判作 VOC。
-- ETERAC 7085、YS Resin TO125 和 PZ-28 目前仅提供资料。商品级规格、温度、试验方法及批次检验单优先。工程估算不替代验证。
+
+## 压敏胶、增粘树脂与填料
+
+- 本次新增 82 张牌号卡，包含 28 款压敏胶、13 款增粘树脂及 41 款颜填料。另将已有的 5 张填料卡纳入材料检索。各牌号的详情与计算器均保留来源。
+- [万华 HT-100 第 8 版存档](https://video.ceultimate.com/100009_2012105017/TDS_WHPCS_0005_WANNATE_HT-100_EN.pdf#page=1)列明 25 ℃ 黏度 1750–3250 mPa·s。[安原 TO125](https://www.yschem.co.jp/pdf/pdf_resin.pdf#page=2)的软化点为 125 ± 5 ℃，黄度指数 YI ≤40。[PZ-28 产品页](https://polyaziridine.com/products/pz-28/)和[旧技术表](https://polyaziridine.com/wp-content/uploads/2014/12/PZ-28-Spec-Sheet.pdf#page=1)的氮丙啶含量上限分别为 6.5 和 6.6 meq/g。[规格区间换算](https://1996-alt.github.io/index.html?view=calc&calc=bounds)采用产品页上下限，批次另核。[长兴 7085](https://www.eternal-group.com/CN/ProductPage?AttributeID=ATT2023060700046&CategoryID=PC2023060200001)无定量固含、密度及黏度，输入框留空。
+- [综研 SK Dyne](https://www.sokenchem.com/jp/product/PSA/protection/)的不挥发分与 [BASF 标签用压敏胶](https://dispersions-resins.basf.com/dam/jcr%3A91f3e93b-8c47-3555-b5ff-e03378097ee2/basf/dispersions-resins/adhesives/BASF_PSG_Haftklebstoffe_RZ_Web.pdf#page=5)的固含分开标注。热熔胶和分散体黏度单位不同。[增粘树脂干基换算](https://1996-alt.github.io/index.html?view=calc&calc=tack)按基础聚合物干重计算质量份。包装换算需另填批次固含。
+- [颜填料体积浓度](https://1996-alt.github.io/index.html?view=calc&calc=pvc)按 [Evonik 定义](https://products.evonik.com/assets/69/44/Technical_background_Hydrophobing_agents_EN_196944.pdf#page=7)使用干基体积。[科慕钛白粉](https://www.chemours.com/en/-/media/files/tipure/tipure-coatings-grade-selection-guide.pdf#page=2)按 L/kg 取倒数，[3M 空心玻璃微珠](https://multimedia.3m.com/mws/media/1028330O/3m-glass-bubbles-overview.pdf#page=11)按完整颗粒真密度。切勿用粉体堆积密度代入。
 
 ## 溶剂、单体与计算联动
 
@@ -43,7 +49,7 @@
 - `index.html`、`integrated.html`、`assets/desk-shell.js`、`assets/route-*.js`、`assets/offline-enhance.*`、`assets/app.min.js`、`assets/*css` 和 `assets/coating-path.svg` 负责导航、排版、检索、路线、试验与报告。
 - `assets/calculators*.js`、`assets/r1/`、`assets/slot/`、`assets/twin/`、`assets/calc-cockpit-link.js`、`twin/coating-line-cockpit.html` 和 `charts/solvent-lel.html` 负责计算、图表和仿真。
 - `assets/coating-grades.js`、`assets/coating-solvents.js`、`assets/coating-chemicals.js`、`assets/material-library.js`、`assets/material-tools.js`、`assets/materials.css`、`assets/grades-*.js`、`assets/amine-refs.js`、`assets/film-refs.js`、`assets/public-materials.js`、`assets/solvent-*.js`、`assets/chemicals.min.js`、`assets/products.min.js`、`assets/knowledge.min.js` 和 `assets/peers*.js` 负责公开资料。版本信息见 `assets/version.min.js`。
-- 使用 Node.js 运行以下测试。当前版本的六组测试均通过，覆盖 23 项基础计算、11 项扩展计算、2 项化学品换算、输入边界、表格往返、排刀对照、路线关联、驾驶舱、CAS 校验位和静态资源。
+- 使用 Node.js 运行以下测试。当前版本的七组测试均通过，覆盖 23 项基础计算、11 项扩展计算、5 项化学品换算、输入边界、表格往返、排刀对照、路线关联、驾驶舱、CAS 校验位和静态资源。
 
 ```sh
 node tests/calculators-core.cjs
@@ -51,6 +57,7 @@ node tests/calculators-extended.cjs
 node tests/public-site.cjs
 node tests/materials.cjs
 node tests/grades.cjs
+node tests/specialties.cjs
 node tests/cockpit-check.cjs
 ```
 
@@ -60,7 +67,7 @@ node tests/cockpit-check.cjs
 
 ## 物性取值与限制
 
-- 物性校验脚本按首页脚本顺序读取资料，检查 830 个字段的来源、单位和条件结构，遍历 1121 个带入选项，验证 39 种可燃溶剂跨页浓度、40 种干燥热负荷、旧表映射和按 CAS 导入导出。测试不发起外部请求。原厂资料可能改版、限流，部分使用标明出处的原厂资料存档。
+- 物性校验脚本按首页脚本顺序读取资料，检查 830 个字段的来源、单位和条件结构，遍历 1733 个带入选项，验证 39 种可燃溶剂跨页浓度、40 种干燥热负荷、旧表映射和按 CAS 导入导出。测试不发起外部请求。原厂资料可能改版、限流，部分使用标明出处的原厂资料存档。
 - 基础库 14 种物质按 CAS 复核。[NIST 乙酸乙酯](https://webbook.nist.gov/cgi/cbook.cgi?ID=C141786&Units=SI&Mask=6)列有热容、相变和燃烧焓。按液相标准燃烧焓换算低位热值时，扣除生成水在 25 ℃ 的[气液生成焓差](https://webbook.nist.gov/cgi/cbook.cgi?Name=water&cTC=on&cTG=on)。厂商预测值和手册值另注。
 - [Dow PMA](https://www.dow.com/documents/110/110-00588-01-dowanol-pma.pdf)分列两个温度的密度。[ORNL 的 NMP 沸点及汽化热](https://info.ornl.gov/sites/publications/files/Pub44642.pdf#page=50)配套用于热负荷。[Eastman EEP](https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71066681)保留商品馏程。压力、温度和试验方法以每条物性的原始资料为准。
 - 水不使用可燃下限。不同温度的液体密度未作温度校正，混合体积按相加近似。
