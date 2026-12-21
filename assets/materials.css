@@ -12,7 +12,8 @@
 .prop-line a,.mat-files a,.mat-notes a{color:#1263a5;font-size:13px}
 .mat-files{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;overflow-wrap:anywhere}
 .mat-actions,.mat-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0;min-width:0}
-.mat-actions select,.mat-controls input,.mat-controls select{min-width:0;max-width:100%;flex:1 1 145px;font:inherit;border:1px solid #c3d2e0;background:#fff;color:#223b55;border-radius:9px;padding:9px;font-size:14px;min-height:42px;text-overflow:ellipsis}
+.mat-actions input,.mat-actions select,.mat-controls input,.mat-controls select{min-width:0;max-width:100%;flex:1 1 145px;font:inherit;border:1px solid #c3d2e0;background:#fff;color:#223b55;border-radius:9px;padding:9px;font-size:14px;min-height:42px;text-overflow:ellipsis}
+.mat-actions input{flex:1 1 148px;max-width:210px}
 .mat-actions select[aria-label="写入物料行"]{flex:0 0 96px}
 .mat-actions button{white-space:nowrap;min-height:42px;padding:9px 12px;border:none;border-radius:9px;background:#1261bf;color:white;font-size:14px;font-weight:550;cursor:pointer}
 .mat-actions button:disabled{background:#697e97;cursor:default}
@@ -40,11 +41,12 @@
   .mat-grid:has(>article:only-child) .prop-line a+a{grid-column:4}
 }
 @media(max-width:680px){
-  .mat-actions select,.mat-controls select,.mat-controls input{font-size:16px}
+  .mat-actions input,.mat-actions select,.mat-controls select,.mat-controls input{font-size:16px}
   #calcTitle,#chemTitle{scroll-margin-top:126px}
   .mat-table th:first-child{min-width:92px;max-width:112px}
   .mat-table button{overflow-wrap:anywhere}
   .mat-controls select,.mat-controls input{max-width:100%}
+  .mat-actions input{flex-basis:100%;max-width:100%}
   .mat-actions button{flex:0 0 auto}
   .mat-actions select{flex:1 1 110px}
   .tds-list,.mat-grid{grid-template-columns:minmax(0,1fr)}

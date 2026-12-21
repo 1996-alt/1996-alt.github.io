@@ -87,6 +87,14 @@
       p.lhvModel=[Math.round(net(mw,7,w,p.hGas[0],p.vapStd[0])/100)*100,
         '仅供筛算，默认关闭。25 ℃ 液态，按 [7 × 393.51 + '+w+' × 241.826 + ('+p.hGas[0]+') − '+p.vapStd[0]+'] kJ/mol 换算，水为气态。','Joback 生成焓估算',joback];
       extra.lhvModel=products;
+      r.heatAudit='公开核查 · 2026-12-21。'+(isDP
+        ? 'Eastman 列出燃烧热，未说明生成水状态和量热方法。NIST 公开相变表给出汽化焓，尚无可核实的实测低位热值。'
+        : 'Eastman 与 Monument 列出的燃烧热相同，均未说明生成水状态。INERIS 的 32 kJ/g 是火灾条件数据。未核实到可直接用于本表的实测低位热值。');
+      extra.combRef=[['NIST · 仅核对相变数据',nist(isDP?'6881943':'763699',4)]];
+      if(!isDP){
+        p.fireHeat=[32,'火灾条件下的分类数据，涉及燃烧效率。未用于标准低位热值或释热计算','INERIS · NFPA 30B 数据表','https://www.ineris.fr/sites/default/files/contribution/Documents/aerosol.pdf#page=61'];
+        extra.combRef.push(['Monument · 原表燃烧热',p.bpThermal[3]]);
+      }
     }
   }
   function heat(s,mode){

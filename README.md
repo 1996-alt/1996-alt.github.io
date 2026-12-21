@@ -7,11 +7,18 @@
 - 桌面版左侧按工作台、资料、计算、质量、产线、报告、设置分组。手机可从左上角展开导航。页头保留产品、基材、涂层体系和数据状态。
 - 路线估算按有效幅宽、月工时与开机率反推线速，按湿膜厚度和密度计算供液量。保存后可带入试验。报告只列出同一次估算关联的批次，可打印或导出 JSON。
 - 34 项计算工具增加了输入验证和数值测试。区分质量固含与等效体积固含、体积与质量流量、烘箱与 RTO 的换算条件。6 个工具支持带入驾驶舱，带入的字段会逐个列明。驾驶舱单独按其目标产能计算线速。
-- [材料库](https://1996-alt.github.io/index.html?view=chem)共 60 条，含 33 种溶剂、17 种原料、4 种助剂、1 种树脂及 5 类膜材。[牌号 TDS](https://1996-alt.github.io/index.html?view=chem&sec=__tds)另有 58 张代表牌号卡和 8 张关联索引。可按 CAS、中文名和缩写查找。原系列名称保留为检索别名，具体数据仅限卡片标题中的牌号。
-- 展开材料卡可查条件和原始出处。653 条结构化物性包括同一指标的不同试验条件、对照值和换算值。其中溶剂 537 条，原料 99 条，助剂和树脂 17 条。牌号表与膜材资料另计。
+- [材料库](https://1996-alt.github.io/index.html?view=chem)共 81 条，含 40 种溶剂、27 种原料、8 种助剂、1 种树脂及 5 类膜材。[牌号 TDS](https://1996-alt.github.io/index.html?view=chem&sec=__tds)另有 58 张代表牌号卡和 8 张关联索引。可按 CAS、中文名和缩写查找。原系列名称保留为检索别名，具体数据仅限卡片标题中的牌号。
+- 展开材料卡可查条件和原始出处。827 条结构化物性包括同一指标的不同试验条件、对照值和换算值。其中溶剂 638 条，原料 163 条，助剂和树脂 26 条。牌号表与膜材资料另计。
 - 18 项计算工具可从材料库带入参数。先选工具与目标字段，再点“带入计算”。混合溶剂计算可传递密度、组分和估算的气相参数。含水混合物仅传递密度。商品固含按供货态标注，溶剂黏度仅作单位换算，环氧当量范围须另填实测值。
 - 驾驶舱按实际涂布宽核供料，合格日产受瓶颈线速约束，统一干燥模型速度单位及残余基准。超出模型范围的反标不覆盖原参数。纯溶剂数据无法确定膜内扩散和设备传质系数，故不会自动覆盖驾驶舱模型。
 - 数据存放在当前浏览器。设置页支持导出和还原路线、试验、工艺记录、狭缝仿真、最近工具及牌号选择。独立驾驶舱的保存内容不在此备份中。换设备前请导出所需记录，妥善保管导出的文件。请勿在公开站输入机密数据。
+
+## 新增材料与计算联动
+
+- [溶剂](https://1996-alt.github.io/index.html?view=chem&sec=solvent)增加正庚烷、THF、DMF、1,2-丙二醇、PnP、DPnP 和 TPM。7 种均可用于混合、稀释、烘箱热负荷、排风、残留和 RTO 换算。前 4 种按 NIST 液相燃烧焓换算，后 3 种取厂商预测净燃烧热。对照 [NIST 的 DMF 数据](https://webbook.nist.gov/cgi/cbook.cgi?ID=C68122&Mask=2)和 [Dow DPnP 产品页](https://www.dow.com/en-us/pdp.dowanol-dpnp-glycol-ether.41173z.html)。DPnP 与 DP 的 CAS 不同。高沸点物料按全部挥发计算前要核实残留。
+- [原料](https://1996-alt.github.io/index.html?view=chem&sec=raw)增加 iBA、tBA、HPA、tBMA、HPMA、CHMA、IBOMA、BzMA、GMA 和 VAM。均可带入质量、体积、摩尔及 [Fox 估算](https://1996-alt.github.io/index.html?view=calc&calc=tg)。例如 [GMA](https://www.m-chemical.co.jp/en/products/departments/mcc/spma/product/1216646_88837.html) 和 [IBOMA](https://products.evonik.com/assets/32/23/VISIOMER_brochure_EN_EN_243223.pdf#page=10) 均聚物 Tg 按 46 和 150 ℃，等质量估算为 90.7 ℃。这是模型测试，实际共聚物需实测。
+- [助剂](https://1996-alt.github.io/index.html?view=chem&sec=additive)增加 BYK-333、BYK-028、DISPERBYK-180 和 DISPERBYK-110。按牌号密度换算 kg 与 L，避免将有效成分当作质量固含。较长的材料选择列表支持按名称、缩写或 CAS 筛选。
+- [DP](https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71000249) 和 [EEP](https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71066681) 的原表燃烧热分别为 −962.9 和 −898.7 kcal/mol。[Monument](https://monumentchemical.com/uploads/files/TDS/eep-tds.pdf?v=1777911424269#page=1) 同样未明确生成水状态。[INERIS](https://www.ineris.fr/sites/default/files/contribution/Documents/aerosol.pdf#page=61) 列出 EEP 火灾分类数据 32 kJ/g。这些值均不直接用于低位热值计算，相关卡片列明核查结果及可选模型。
 
 ## 本地运行
 
@@ -21,7 +28,7 @@
 
 - `index.html`、`integrated.html`、`assets/desk-shell.js`、`assets/route-*.js`、`assets/offline-enhance.*`、`assets/app.min.js`、`assets/*css` 和 `assets/coating-path.svg` 负责导航、排版、检索、路线、试验与报告。
 - `assets/calculators*.js`、`assets/r1/`、`assets/slot/`、`assets/twin/`、`assets/calc-cockpit-link.js`、`twin/coating-line-cockpit.html` 和 `charts/solvent-lel.html` 负责计算、图表和仿真。
-- `assets/material-library.js`、`assets/material-tools.js`、`assets/materials.css`、`assets/grades-*.js`、`assets/amine-refs.js`、`assets/film-refs.js`、`assets/public-materials.js`、`assets/solvent-*.js`、`assets/chemicals.min.js`、`assets/products.min.js`、`assets/knowledge.min.js` 和 `assets/peers*.js` 负责公开资料。版本信息见 `assets/version.min.js`。
+- `assets/coating-solvents.js`、`assets/coating-chemicals.js`、`assets/material-library.js`、`assets/material-tools.js`、`assets/materials.css`、`assets/grades-*.js`、`assets/amine-refs.js`、`assets/film-refs.js`、`assets/public-materials.js`、`assets/solvent-*.js`、`assets/chemicals.min.js`、`assets/products.min.js`、`assets/knowledge.min.js` 和 `assets/peers*.js` 负责公开资料。版本信息见 `assets/version.min.js`。
 - 使用 Node.js 运行以下测试。当前版本的五组测试均通过，覆盖 23 项基础计算、11 项扩展计算、输入边界、表格往返、排刀对照、路线关联、驾驶舱、CAS 校验位和静态资源。
 
 ```sh
@@ -38,13 +45,13 @@ node tests/cockpit-check.cjs
 
 ## 物性取值与限制
 
-- 物性校验脚本按首页脚本顺序读取资料，检查 653 个字段的来源、单位和条件结构，遍历 640 个带入选项，验证 32 种可燃溶剂跨页浓度、33 种干燥热负荷、旧表映射和按 CAS 导入导出。测试不发起外部请求。原厂资料可能改版、限流，部分使用标明出处的原厂资料存档。
+- 物性校验脚本按首页脚本顺序读取资料，检查 827 个字段的来源、单位和条件结构，遍历 794 个带入选项，验证 39 种可燃溶剂跨页浓度、40 种干燥热负荷、旧表映射和按 CAS 导入导出。测试不发起外部请求。原厂资料可能改版、限流，部分使用标明出处的原厂资料存档。
 - 基础库 14 种物质按 CAS 复核。[NIST 乙酸乙酯](https://webbook.nist.gov/cgi/cbook.cgi?ID=C141786&Units=SI&Mask=6)列有热容、相变和燃烧焓。按液相标准燃烧焓换算低位热值时，扣除生成水在 25 ℃ 的[气液生成焓差](https://webbook.nist.gov/cgi/cbook.cgi?Name=water&cTC=on&cTG=on)。厂商预测值和手册值另注。
 - [Dow PMA](https://www.dow.com/documents/110/110-00588-01-dowanol-pma.pdf)分列两个温度的密度。[ORNL 的 NMP 沸点及汽化热](https://info.ornl.gov/sites/publications/files/Pub44642.pdf#page=50)配套用于热负荷。[Eastman EEP](https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71066681)保留商品馏程。压力、温度和试验方法以每条物性的原始资料为准。
 - 水不使用可燃下限。不同温度的液体密度未作温度校正，混合体积按相加近似。
 - 乙酸正丁酯按 [ICSC 0399](https://www.inchem.org/documents/icsc/icsc/eics0399.htm)的 1.2 vol% 折算，同时列出 [NIOSH 的 1.7 vol%](https://www.cdc.gov/niosh/npg/npgd0072.html)。使用前核对适用数据和版本。混合物按全部挥发的可燃组分摩尔比估算，见 [DOE 手册](https://www.energy.gov/documents/doe-hdbk-1224-2024pdf#page=126)。选择性挥发、温度和工况会改变气相组成。13% 和 25% 仅为换算示例。任何结果均不能替代实测、安全设计、排放或质量放行评估。RTO 另核[生态环境部 HJ 1093—2020](https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/other/hjbhgc/202001/W020210618585487502252.pdf#page=7)及适用要求。
 
-## 本次补充的热物性
+## 热物性及计算依据
 
 在[溶剂库](https://1996-alt.github.io/index.html?view=chem&sec=solvent)按 CAS 或名称查找，展开“物性、条件与出处”查看换算。选择“烘箱热负荷”后点“带入计算”。也可在[干燥计算](https://1996-alt.github.io/index.html?view=calc&calc=drying)选择预设。以下温度仅供热负荷估算，烘箱设定温度需另行确定。商品馏程另列。
 
@@ -56,6 +63,6 @@ node tests/cockpit-check.cjs
 | 3-乙氧基丙酸乙酯 EEP | 166 | 1.9602 | 299.2 | [Monument 沸点](https://monumentchemical.com/uploads/files/TDS/eep-tds.pdf?v=1777911424269#page=1)与 [Eastman 临界参数及 39 ℃ 比热](https://productcatalog.eastman.com/tds/ProdDatasheet.aspx?product=71066681)配合，用 [Riedel 法](https://chemicals.readthedocs.io/chemicals.phase_change.html#chemicals.phase_change.Riedel)估算汽化热。 |
 | 乙酸异丁酯 | 117.3 | 2.0671 | 309 | [CHRIS §9.3 和 §9.12](https://cameochemicals.noaa.gov/chris/IBA.pdf#page=1)，[NIST 液相比热](https://webbook.nist.gov/cgi/cbook.cgi?ID=C110190&Mask=2)取 290 K。 |
 
-[混合溶剂](https://1996-alt.github.io/index.html?view=calc&calc=solvmix)、[烘箱排风](https://1996-alt.github.io/index.html?view=calc&calc=oven)与 [RTO](https://1996-alt.github.io/index.html?view=calc&calc=rto)共用热值。32 种可燃溶剂中有 30 种默认提供参考值。新增[乙二醇单丙醚 EP](https://www.yumpu.com/en/document/view/22221279/propyl-cellosolvetm-solvent-the-dow-chemical-company)为 Dow 预测值 28.1 MJ/kg。MIBK 采用 NIST [气相生成焓](https://webbook.nist.gov/cgi/cbook.cgi?ID=C108101&Mask=1)和[标准汽化焓](https://webbook.nist.gov/cgi/cbook.cgi?ID=C108101&Mask=4)换算得 34.746 MJ/kg。
+[混合溶剂](https://1996-alt.github.io/index.html?view=calc&calc=solvmix)、[烘箱排风](https://1996-alt.github.io/index.html?view=calc&calc=oven)与 [RTO](https://1996-alt.github.io/index.html?view=calc&calc=rto)共用热值。39 种可燃溶剂中有 37 种默认提供参考值。新增[乙二醇单丙醚 EP](https://www.yumpu.com/en/document/view/22221279/propyl-cellosolvetm-solvent-the-dow-chemical-company)为 Dow 预测值 28.1 MJ/kg。MIBK 采用 NIST [气相生成焓](https://webbook.nist.gov/cgi/cbook.cgi?ID=C108101&Mask=1)和[标准汽化焓](https://webbook.nist.gov/cgi/cbook.cgi?ID=C108101&Mask=4)换算得 34.746 MJ/kg。
 
 DP 和 EEP 的厂商燃烧热未明确生成水状态，作为对照保留。选择“允许 DP / EEP 模型估算”可分别按约 27.1 和 25.7 MJ/kg 初筛。使用 [Joback 法](https://thermo.readthedocs.io/_modules/thermo/group_contribution/joback.html)估算气相生成焓，扣除 298.15 K 汽化焓后按液态燃料完全燃烧至 [CO₂(g)](https://webbook.nist.gov/cgi/cbook.cgi?ID=C124389&Mask=1) 和 [H₂O(g)](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Mask=1) 换算。EEP 的汽化焓由 [327 K 数据](https://webbook.nist.gov/cgi/cbook.cgi?ID=C763699&Mask=4)经 [Watson 法](https://chemicals.readthedocs.io/chemicals.phase_change.html#chemicals.phase_change.Watson)换算。含水混合物不自动推算释热。模型结果只用于初筛，应优先使用适用的实测值。

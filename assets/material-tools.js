@@ -127,21 +127,37 @@
     const already=['oven','drying','rto','residual','solvmix'].includes(calc.id);
     if(!already){
       const bar=add(host,'div',null,'mat-actions');
+      const filter=list.length>20?add(bar,'input'):null;
       picker=add(bar,'select'); picker.setAttribute('aria-label','从材料库选择');
-      add(picker,'option','从材料库选择参数…');
-      const sections=new Map();
-      for(const c of list){
-        if(!sections.has(c.label)){
-          const group=add(picker,'optgroup');group.label=c.label;sections.set(c.label,group);
-        }
-        const op=add(sections.get(c.label),'option',c.r.name+' · '+c.label);
-        op.value=String(list.indexOf(c));
+      const records=[...new Set(list.map(c=>c.r))];
+      function options(query){
+        const matches=new Set(lib.find(query,records));
+        picker.replaceChildren();
+        const headline=add(picker,'option',matches.size?(query?'匹配 '+matches.size+' 种，请选择参数':'从材料库选择参数…'):'无匹配，请换关键词');
+        headline.value='';
+        picker.disabled=!matches.size;
+        const sections=new Map();
+        list.forEach((c,i)=>{
+          if(!matches.has(c.r))return;
+          if(!sections.has(c.label)){
+            const group=add(picker,'optgroup');group.label=c.label;sections.set(c.label,group);
+          }
+          const name=c.r.kind==='原料'?c.r.name+' '+c.r.alias.split('/')[0].trim():c.r.n||c.r.name;
+          add(sections.get(c.label),'option',name+' · '+c.label).value=String(i);
+        });
+        btn.disabled=true;
       }
       if(rowTools.includes(calc.id)){
         line=add(bar,'select');line.setAttribute('aria-label','写入物料行');
         for(const [n] of calc.fields.find(f=>f.k==='rows').options) add(line,'option','第 '+n+' 行').value=n;
       }
       const btn=add(bar,'button','带入');btn.type='button';btn.disabled=true;
+      if(filter){
+        filter.type='search';filter.placeholder='名称、缩写或 CAS';
+        filter.setAttribute('aria-label','筛选可用材料');
+        filter.oninput=()=>options(filter.value.trim());
+      }
+      options('');
       picker.onchange=()=>{
         btn.disabled=picker.selectedIndex===0;
         if(line&&picker.selectedIndex) line.value=Object.keys(list[Number(picker.value)].values)[0].slice(-1);
@@ -191,7 +207,7 @@
     function modelNote(s){
       if(!s?.props.lhvModel)return;
       const d=s.props.lhvModel;
-      note(s,'低位热值模型估算 '+d[0]+' kJ/kg · '+(v.heatMode==='estimate'?'已启用，仅供筛算。':'未启用。选择允许估算后才计算释热。'),d[3]);
+      note(s,'尚无可核实的实测低位热值。模型估算 '+d[0]+' kJ/kg · '+(v.heatMode==='estimate'?'已启用，仅供筛算。':'未启用。选择允许估算后才计算释热。'),d[3]);
     }
     function showLel(s){
       if(!s) return;

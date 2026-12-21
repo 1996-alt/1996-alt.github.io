@@ -13,9 +13,9 @@
   function find(query,list=rows) {
     const q=norm(query);
     if(!q) return list;
-    const direct=list.filter(r=>[r.name,r.cas,...r.alias.split('/')].some(x=>norm(x)===q));
+    const direct=list.filter(r=>[r.name,r.cas,...(r.alias||'').split('/')].some(x=>norm(x)===q));
     if(direct.length) return direct;
-    return list.filter(r=>[r.name,r.kind,r.alias,r.cas,r.use,r.source,r.limit,...Object.values(r.props||{}).map(a=>a[2])].some(x=>norm(x).includes(q)));
+    return list.filter(r=>[r.name,r.kind,r.alias,r.cas,r.grade,r.legacy,r.mfr,r.use,r.source,r.limit,r.dryLabel,r.heatAudit,...Object.values(r.props||{}).map(a=>a[2])].some(x=>norm(x).includes(q)));
   }
   const $=id=>document.getElementById(id);
   function add(host,tag,t,cls){
@@ -51,6 +51,7 @@
       if(d.childElementCount>1) return;
       if(r.kind==='溶剂'){
         const gaps=[];
+        if(r.heatAudit)add(d,'p',r.heatAudit,'mat-limit');
         if(r.dryNote)gaps.push(r.dryNote.replace(/。$/,''));
         if(!r.dry)gaps.push('缺少可配套的单值沸点、液相比热或近沸点汽化热，未设干燥预设');
         if(r.props.lhvModel)gaps.push('低位热值仅有模型估算，烘箱排风、混合溶剂和 RTO 需主动选择允许估算');
@@ -154,7 +155,7 @@
             const d=k==='bpThermal'&&s.dry?(s.props.bpThermal||s.props.bpPure||s.props.bp):k==='lhv'?(s.props.lhv||s.props.lhvModel):s.props[k];
             if(!d){td.textContent=k==='lel'&&s.id==='water'?'不适用':'—'; continue;}
             link(td,(k==='lhv'&&s.props.lhvModel?'可选估算 ':'')+d[0],d[3]);
-            add(td,'small',d[1]+(k==='lel'&&s.props.lelAlt?'，另见 NIOSH 1.7':''));
+            add(td,'small',d[1]+(k==='lel'&&s.props.lelAlt?'，另见 '+s.props.lelAlt[2]+' '+s.props.lelAlt[0]:''));
           }
         }
       }

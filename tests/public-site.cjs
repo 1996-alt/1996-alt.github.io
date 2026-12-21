@@ -104,10 +104,10 @@ const env={window:require('./load-materials.cjs')()};
 const w=env.window, lib=w.MaterialLibrary;
 assert.equal(new Set(w.CALCS.map(t=>t.id)).size,34);
 assert.equal(w.CHEM_PRODUCTS.length,66);
-assert.equal(lib.rows.length,60);
+assert.equal(lib.rows.length,81);
 const solvents=lib.rows.filter(item=>item.kind==='溶剂');
-assert.equal(solvents.length,33);
-assert.equal(new Set(solvents.map(m=>m.cas)).size,33);
+assert.equal(solvents.length,40);
+assert.equal(new Set(solvents.map(m=>m.cas)).size,40);
 for(const m of lib.rows.filter(r=>!['原料','膜材'].includes(r.kind))) {
   assert.ok(m.name && m.use && m.limit && m.properties && m.source && m.url.startsWith('https://'));
   if(m.kind==='溶剂') assert.ok(m.cas);

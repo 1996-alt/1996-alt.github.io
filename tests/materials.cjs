@@ -30,8 +30,8 @@ for (const r of rows){
     ++count;
   }
 }
-assert.equal(rows.length,60);
-assert.equal(count,653);
+assert.equal(rows.length,81);
+assert.equal(count,827);
 assert.equal(find('BA').length,2);
 assert.equal(find('PMA').length,1);
 assert.equal(find('PM')[0].cas,'107-98-2');
@@ -44,9 +44,9 @@ assert.equal(find('NMP')[0].hv,448.4);
 assert.equal(find('NMP')[0].bp,203.85);
 assert.equal(find('nBA',w.SOLVENTS)[0].lel,1.2);
 assert.equal(find('nBA',w.SOLVENTS)[0].props.lelAlt[0],1.7);
-assert.equal(w.SOLVENTS.filter(s=>s.dry).length,33);
-assert.equal(w.SOLVENTS.filter(s=>s.safety).length,32);
-assert.equal(w.SOLVENTS.filter(s=>s.lhv).length,30);
+assert.equal(w.SOLVENTS.filter(s=>s.dry).length,40);
+assert.equal(w.SOLVENTS.filter(s=>s.safety).length,39);
+assert.equal(w.SOLVENTS.filter(s=>s.lhv).length,37);
 assert.equal(w.SOLVENTS.filter(s=>s.props.kb).length,3);
 for(const s of w.SOLVENTS.slice(0,14)){
   for (const k of ['rho','ev','bp','vis','st','eps','vp','hsp','mw','mp','cp']) assert.ok(s.props[k],s.name+' '+k);
@@ -60,7 +60,7 @@ for (const p of w.CHEM_PRODUCTS){
 }
 assert.equal(w.CHEM_PRODUCTS.filter(r=>r.grade).length,58);
 assert.equal(w.HARDENERS.length,8);
-assert.equal(w.CHEM_MONOMERS.filter(r=>r.props.tg).length,16);
+assert.equal(w.CHEM_MONOMERS.filter(r=>r.props.tg).length,26);
 assert.ok(!choices.some(c=>c.r.cas==='112-55-0'&&c.tool==='tg'));
 let links=0;
 for(const c of choices){
@@ -187,6 +187,38 @@ for(const mode of ['known','estimate']){
   if(auto)close(result('oven',again,'采用低位热值'),26050);
 }
 assert.equal(run('solvmix',{...dpEep,s2:'water',heatMode:'estimate'}).mixture.lhv,null);
-assert.equal(links,640);
+// 新增材料逐项核验预设、参考值和带入字段，不以有效成分推断固含。
+const pick=(q,id)=>choices.filter(c=>c.r===find(q)[0]&&c.tool===id).map(c=>payload(c));
+for(const [q,rho,bp,cp,hv,h] of [
+  ['正庚烷',.68,98.35,2.2419,317.1,44560],['THF',.89,65.85,1.7211,413.4,32311],
+  ['DMF',.944,153,2.0297,578,24456],['PG',1.032,186.85,2.4956,683.4,21643],
+  ['PnP',.88,149,1.98,369,30000],['DPnP',.916,213,1.94,265,29700],['TPM',.962,243,2.12,210,27800]
+]){
+  const r=find(q)[0], [p]=pick(q,'drying');
+  assert.deepEqual([r.rho,p.bp,p.cp,p.hv,r.lhv],[rho,bp,cp,hv,h]);
+  close(result('rto',{...pick(q,'rto')[0],mass:36},power),h/100,.051);
+  close(result('units',{...pick(q,'units')[1],val:10},'质量'),rho*10);
+}
+assert.equal(pick('正庚烷','units').at(-1).val,.389);
+const unitRows=[...new Set(choices.filter(c=>c.tool==='units').map(c=>c.r))];
+for(const q of ['106912','GMA','BYK-028','DPnP','DMF'])assert.equal(find(q,unitRows)[0],find(q)[0]);
+assert.equal(find('不存在的牌号',unitRows).length,0);
+assert.equal(pick('PnP','units').at(-1).val,2.4);
+assert.equal(pick('DPnP','units').at(-1).val,3.9);
+assert.equal(find('TPM')[0].props.lelAlt[0],1.1);
+assert.equal(find('EEP')[0].props.fireHeat[0],32);
+for(const [q,tg] of Object.entries({iBA:-24,tBA:50,HPA:-7,tBMA:107,HPMA:73,CHMA:110,IBOMA:150,BzMA:54,GMA:46,VAM:30})){
+  const [a,b]=pick(q,'tg');
+  assert.deepEqual([a.tg1,b.tg2],[tg,tg]);
+  assert.ok(pick(q,'units').some(p=>p.kind==='mol'&&p.mw>0));
+}
+close(result('tg',{...pick('GMA','tg')[0],...pick('IBOMA','tg')[1],w1:50},'共聚物 Tg'),90.7);
+for(const [grade,rho] of [['BYK-333',1.04],['DISPERBYK-180',1.08],['BYK-028',1.045],['DISPERBYK-110',1.025]]){
+  const r=find(grade)[0];
+  assert.equal(r.kind,'助剂');
+  assert.equal(choices.filter(c=>c.r===r).length,2);
+  close(result('units',{...pick(grade,'units')[1],val:10},'质量'),rho*10);
+}
+assert.equal(links,794);
 assert.equal(new Set(choices.map(c=>c.tool)).size,18);
 console.log('物性校验通过。'+count+' 个来源字段，'+links+' 个材料带入选项，18 项工具，混合跨页与新旧表往返通过。');
