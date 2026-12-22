@@ -5,7 +5,7 @@
   const tools=Object.fromEntries(w.CALCS.map(t=>[t.id,t]));
   const fmt=x=>Number(x.toPrecision(6));
   const same=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<=1e-7*Math.max(1,Math.abs(x),Math.abs(y));
-  const cache=new Map();
+  let cache=new Map();
   const process=()=>w.ProcessLink;
   function note(id,v,data){
     cache.delete(id);
@@ -18,9 +18,10 @@
   }
   function recipePatch(r){
     const area=r.plan==='area';
-    return {origin:'配方综合计算 · 当前投料口径',url:'',range:null,solid:r.S*100,rho:r.rho||'',dryRho:r.rd||'',
+    const recipeKey=JSON.stringify(r.list.map(x=>[x.name,x.cat,x.w,x.f,x.species]));
+    return {recipeKey,trialDemo:!!r.example||r.list.some(x=>x.name.startsWith('示例')),origin:'配方综合计算 · 当前投料口径',url:'',range:null,solid:r.S*100,rho:r.rho||'',dryRho:r.rd||'',
       mix:r.mix,visc:'',target:'',basis:area?'dry':'film',amount:area?r.dry:r.tw||'',
-      price:r.price??'',area:r.area??'',loss:r.loss??''};
+      price:r.price??'',...(area?{area:r.area,yieldRate:r.yieldRate??100,loss:r.loss}:{})};
   }
   function compatible(d,g,v,recalculateWet=false){
     if(d.target!=null&&!same(d.target,v.target))return false;
@@ -139,7 +140,7 @@
     if(e&&same(d.speed,e.v.vNow)&&same(d.width,e.v.width)&&same(d.film,e.v.hNow))
       items.push('工艺窗口 · '+(e.flags.join('、')||'当前波动带满足所选约束'));
     const recipe=cache.get('glue')?.data.recipe;
-    if(recipe&&g.origin==='配方综合计算 · 当前投料口径'&&same(d.solid,recipe.S*100)&&(!d.rho||same(d.rho,recipe.rho))){
+    if(recipe&&g.recipeKey===recipePatch(recipe).recipeKey&&same(d.solid,recipe.S*100)&&(!d.rho||same(d.rho,recipe.rho))){
       items.push('配方 · '+recipe.list.length+' 行，质量固含 '+fmt(recipe.S*100)+'%'+(recipe.unknown?'，挥发组分尚有未确认项':''));
     }
     const cap=cache.get('capacity');
@@ -227,5 +228,5 @@
     if(data.envelope)button(bar,'试验设计 DOE',()=>api.view('doe'));
     button(bar,'按现象诊断',()=>api.diagnose());
   }
-  w.CoatingFlow={read:id=>cache.get(id),rank,recipePatch,compatible,joint,evidence,diagnose,note,show,clear:()=>cache.clear()};
+  w.CoatingFlow={stash:()=>({cache,last}),restore:s=>{cache=s?.cache||new Map();last=s?.last||null;},read:id=>cache.get(id),rank,recipePatch,compatible,joint,evidence,diagnose,note,show,clear:()=>cache.clear()};
 })();

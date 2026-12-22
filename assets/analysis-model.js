@@ -17,7 +17,7 @@
   function compare(recipe,basis){
     const s=number(recipe.S,'质量固含分数',Number.MIN_VALUE,1);
     const dry=positive(basis.dry,'目标干涂量'),area=positive(basis.area,'面积'),loss=number(basis.loss,'备料加成',0,100);
-    const wet=dry/s,net=area*wet/1000,total=net*(1+loss/100);
+    const wet=dry/s,{net,total,gross}=w.OrderModel.calculate({area,wet,loss,yieldRate:basis.yieldRate});
     const mass=net*(1-s),price=recipe.price==null?null:number(recipe.price,'湿料单价',0);
     const rate=has(basis.width)&&has(basis.speed)?positive(basis.width,'涂宽')/1000*positive(basis.speed,'线速'):null;
     let power=null;
@@ -27,7 +27,7 @@
       recipe.mix.forEach(([id,p],i)=>{params['s'+(i+1)]=id;params['p'+(i+1)]=p;});
       try{power=tools.capacity.calc(params).power;}catch{power=null;}
     }
-    return finite({solid:s*100,wet,net,total,mass,price,cost:price==null?null:price*total,
+    return finite({gross,solid:s*100,wet,net,total,mass,price,cost:price==null?null:price*total,
       perArea:price==null?null:price*total/area,film:recipe.rho?wet/recipe.rho:null,
       flow:recipe.rho&&rate!=null?wet*rate/1000/recipe.rho:null,evap:rate==null?null:rate*wet*(1-s)*.06,power});
   }
@@ -102,7 +102,12 @@
   }
   // 不把用户输入、测量序列或配方原料写入网址和持久存储。
   function key(c,g){
-    const signature=Object.keys(g).sort().filter(k=>has(g[k])&&!['refs','url'].includes(k)).map(k=>[k,Array.isArray(g[k])?g[k]:String(g[k])]);
+    const ignored=new Set(['refs','url','price','loss','area','yieldRate','reverseKey','planKey','range']);
+    const signature=Object.keys(g).sort().filter(k=>has(g[k])&&!ignored.has(k)).map(k=>{
+      const value=g[k];
+      if(Array.isArray(value))return [k,value];
+      return [k,String(typeof value!=='boolean'&&Number.isFinite(+value)?+value:value)];
+    });
     return JSON.stringify([c.product,c.substrate,c.coating,signature]);
   }
   w.AnalysisModel={compare,reverse,quality,parse,key};

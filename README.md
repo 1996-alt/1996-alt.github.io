@@ -2,6 +2,14 @@
 
 [打开工作台](https://1996-alt.github.io/) · [路线估算与报告](https://1996-alt.github.io/integrated.html) · [计算工具](https://1996-alt.github.io/index.html?view=calc) · [溶剂与材料](https://1996-alt.github.io/index.html?view=chem&sec=solvent)
 
+## 2026.12.22 V13 联动修复
+
+- 在「全局参数」填写合格面积、面积良率、湿料单价和备料加成。旧算例默认良率 100%。先按良率折算毛涂布面积，再算涂布量和运行时间。加成只增加备料和原料费，时间利用率只影响排产占用。
+- 订单、胶料成本和配方综合计算可在预览后跟随全局订单。手动修改已带入的字段会暂停跟随。配方单价按各原料独立核算。比较条件原先与订单一致时随订单修改更新，已失效的优化需重新计算。两行留膜比例相同的配方额外比较占比区间内的候选，离散采样不保证覆盖全部可行解。
+- 路线估算和路线报告已并入当前页。月目标填毛面积，单笔订单面积不自动代替月产能。通过左侧导航切换，保留当前页的分析、配方、试验表单和计算草稿。顶部数据状态可查看最近保存时间。刷新或关闭页面会丢弃暂存内容，请先导出需要的报告。
+- 产品、基材、涂层体系共同区分工作区。同条件下修改价格、面积、良率或加成保留质量读数，改变实质工况后可只读查看原读数。历史试验的缺条件记录和带标记的示例单列。能耗按当前条件重算，DOE 和敏感性按有效校核输入复核。
+- 公开静态站无登录。独立产线仿真及工艺记录仍沿用各自的存储。请勿录入保密数据。
+
 ## 2026.12.22 工程分析更新
 
 - [工艺驾驶舱](https://1996-alt.github.io/index.html?view=dashboard)作为无参数首页，汇总同工况的供液、涂布、分区热量、质量提示与订单成本，单独列出同产品的方案和试验。无设备连接。可用「预览虚构工况」验证换算。
@@ -100,7 +108,7 @@
 - `index.html`、`integrated.html`、`assets/desk-shell.js`、`assets/route-*.js`、`assets/offline-enhance.*`、`assets/app.min.js`、`assets/*css` 和 `assets/coating-path.svg` 负责导航、排版、检索、路线、试验与报告。
 - `assets/calculators*.js`、`assets/r1/`、`assets/slot/`、`assets/twin/`、`assets/calc-cockpit-link.js`、`twin/coating-line-cockpit.html` 和 `charts/solvent-lel.html` 负责计算、图表和仿真。
 - `assets/coating-grades.js`、`assets/waterborne.js`、`assets/uv-materials.js`、`assets/functional-materials.js`、`assets/coating-solvents.js`、`assets/coating-chemicals.js`、`assets/material-library.js`、`assets/material-tools.js`、`assets/materials.css`、`assets/grades-*.js`、`assets/amine-refs.js`、`assets/film-refs.js`、`assets/public-materials.js`、`assets/solvent-*.js`、`assets/chemicals.min.js`、`assets/products.min.js`、`assets/knowledge.min.js` 和 `assets/peers*.js` 负责公开资料。版本信息见 `assets/version.min.js`。
-- 使用 Node.js 运行以下测试。当前版本的八组测试均通过，覆盖 23 项基础计算、11 项扩展计算、8 项化学品换算、输入边界、表格往返、排刀对照、路线关联、驾驶舱、CAS 校验位和静态资源。
+- 使用 Node.js 运行以下测试。共 16 组脚本，覆盖 23 项基础计算、11 项扩展计算、8 项化学品换算、输入边界、表格往返、排刀对照、路线关联、驾驶舱、CAS 校验位和静态资源。
 
 ```sh
 node tests/calculators-core.cjs
@@ -113,7 +121,15 @@ node tests/functional.cjs
 node tests/uv.cjs
 node tests/waterborne.cjs
 node tests/cockpit-check.cjs
+node tests/process-link.cjs
+node tests/coating-flow.cjs
+node tests/analysis.cjs
+node tests/decision.cjs
+node tests/engineering.cjs
+node tests/workflow.cjs
 ```
+
+浏览器回归使用 Python Playwright 和 Chromium。在仓库根目录运行 `python tests/browser_workflow.py`。使用已安装的 Edge 时可将环境变量 `BROWSER_CHANNEL` 设为 `msedge`。脚本只在本机回环地址运行，使用独立临时浏览器上下文和虚构数据。
 
 ## 验算与适用范围
 

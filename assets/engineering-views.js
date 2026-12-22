@@ -19,12 +19,22 @@ window.createEngineeringViews=function(ui){
     const a=bar(h);
     button(a,'选取材料',()=>api().select());
     button(a,'配方综合计算',()=>api().open('glue'));
-    if(!P.summary(g))button(a,'预览虚构工况',()=>P.edit({origin:'虚构工况',trialDemo:true,basis:'film',width:1200,speed:25,solid:40,rho:1.08,dryRho:1.35,amount:50,area:1800,price:10,loss:5,mix:[['water',1]],url:'',range:null,visc:'',length:'',target:''},'仅用于验证换算。保存后进入单独的示例工况。'));
+    if(!P.summary(g)&&!g.area)button(a,'预览虚构工况',()=>P.edit({origin:'虚构工况',trialDemo:true,basis:'film',width:1200,speed:25,solid:40,rho:1.08,dryRho:1.35,amount:50,area:1800,price:10,loss:5,mix:[['water',1]],url:'',range:null,visc:'',length:'',target:''},'仅用于验证换算。保存后进入单独的示例工况。'));
     return a;
   }
   function validEnergy(){
-    const x=run().energy;
-    return x&&(!x.cap||x.cap===E.matched(P.shared()).cap)?x:null;
+    const s=run(),g=P.shared(),v=s.energyDraft;
+    if(!v){
+      s.energyError=[...space().runs.values()].some(other=>other!==s&&other.energyDraft)?'其他工况的能源输入已单独保留。请按当前工况重新核算。':'';
+      return null;
+    }
+    const cap=E.matched(g).cap;
+    try{
+      if(s.energyInvalid)throw Error('能源输入有误，请修正后重算。');
+      s.energy={r:E.energy(g,v,cap),v:{...v,yieldRate:P.derive(g).yieldRate},cap:v.mode==='thermal'?cap:null};
+      s.energyError='';
+      return s.energy;
+    }catch(ex){s.energy=null;s.energyError=ex.message;return null;}
   }
   function energySummary(h,x){
     const {r,v}=x;
@@ -39,9 +49,9 @@ window.createEngineeringViews=function(ui){
     const g=P.shared(),d=P.derive(g),s=run(),{cap}=E.matched(g);
     const box=panel(host,'按合格品面积核算订单');
     const a=baseline(box);tool(a,'capacity','分区干燥能力');tool(a,'order','核对订单用量');
-    stats(box,[['订单净面积',d.area,'m²'],['湿料单价',d.price,'元/kg'],['备料加成',d.loss,'%'],['分区总需热',cap?.data.power,'kW']]);
-    const f=controls(box,[['mode','能源依据','select',[['meter','平均电功率及气量'],['thermal','分区热耗推算电加热']]],['yieldRate','面积良率 %'],['kw','产线平均有功功率 kW'],['eff','电热系统总效率 %'],['aux','其他用电功率 kW'],['electric','电价 元/kWh'],['start','开机额外用电 kWh'],['gas','平均用气 Nm³/h'],['startGas','开机额外用气 Nm³'],['gasPrice','气价 元/Nm³'],['base','基材等 元/毛 m²'],['hour','非能源费用 元/h'],['fixed','每单固定费用 元']],s.energyDraft||{mode:'meter',start:0,gas:0,startGas:0,base:0,hour:0,fixed:0,aux:0});
-    txt(box,'良率用于折算毛面积。备料加成只增加涂液采购量，勿重复计入废品。运行功率不含开机额外消耗，未发生的费用填 0。电热模式仅用于全电加热，热耗与计量值不叠加。');
+    stats(box,[['合格面积',d.area,'m²'],['面积良率',d.yieldRate,'%'],['毛涂布面积',d.order?.gross,'m²'],['湿料单价',d.price,'元/kg'],['备料加成',d.loss,'%'],['分区总需热',cap?.data.power,'kW']]);
+    const f=controls(box,[['mode','能源依据','select',[['meter','平均电功率及气量'],['thermal','分区热耗推算电加热']]],['kw','产线平均有功功率 kW'],['eff','电热系统总效率 %'],['aux','其他用电功率 kW'],['electric','电价 元/kWh'],['start','开机额外用电 kWh'],['gas','平均用气 Nm³/h'],['startGas','开机额外用气 Nm³'],['gasPrice','气价 元/Nm³'],['base','基材等 元/毛 m²'],['hour','非能源费用 元/h'],['fixed','每单固定费用 元']],s.energyDraft||{mode:'meter',start:0,gas:0,startGas:0,base:0,hour:0,fixed:0,aux:0});
+    txt(box,'面积和良率在「全局参数」修改。备料加成只增加涂液采购量，勿重复计入废品。运行功率不含开机额外消耗，未发生的费用填 0。电热模式仅用于全电加热，热耗与计量值不叠加。');
     const out=add(host,'div');
     function draw(){
       const v=s.energyDraft=values(f);s.energy=null;out.replaceChildren();
@@ -49,9 +59,10 @@ window.createEngineeringViews=function(ui){
       for(const k of ['kw','gas','gasPrice','startGas'])f[k].parentNode.hidden=model;
       for(const k of ['eff','aux'])f[k].parentNode.hidden=!model;
       try{
-        if(Object.values(f).some(x=>!x.parentNode.hidden&&!x.validity.valid))throw Error('请检查输入。');
-        const r=E.energy(g,v,cap);
-        s.energy={r,v,cap:model?cap:null};
+        s.energyInvalid=Object.values(f).some(x=>!x.parentNode.hidden&&!x.validity.valid);
+        const x=validEnergy();
+        if(!x)throw Error(s.energyError);
+        const r=x.r;
         const card=panel(out,'能耗与成本构成');
         energySummary(card,s.energy);
         const row=bar(card);
@@ -65,18 +76,21 @@ window.createEngineeringViews=function(ui){
   function delta(h,r){
     const base=space().baseCost;
     if(!base)return;
+    if(base.example!==!!P.shared().trialDemo){txt(h,'示例与实际工况分开，未比较基准。');return;}
     const diff=base.per-r.per;
     txt(h,(base.example?'示例基准':'本产品基准')+' '+fmt(base.per)+' 元/m²（'+fmt(base.area)+' m²）· 当前每平米'+(diff>=0?'降低 ':'增加 ')+fmt(Math.abs(diff))+' 元，按本单面积折算 '+fmt(Math.abs(diff)*r.good)+' 元。请核对产品规格、费用口径和订单规模。');
   }
   const doeRefs=[['NIST · 两水平全因子设计','https://www.itl.nist.gov/div898/handbook/pri/section3/pri3331.htm'],['NIST · 中心点','https://www.itl.nist.gov/div898/handbook/pri/section3/pri337.htm']];
   function doeSummary(h,x){
     const {plan:p,result:r}=x;
+    if(p.example)err(h,'含示例工况，仅供演示。');
     const issues=p.rows.filter(t=>t.flags.length).length;
     txt(h,p.axes.map(a=>E.factors[a.k]+' '+fmt(a.a)+'–'+fmt(a.b)).join(' · '));
     txt(h,'共 '+p.rows.length+' 次 · 角点重复 '+p.reps+' 次 · 中心点 '+p.centers+' 次 · 随机种子 '+p.seed+' · 响应为'+E.responses[p.response]+'。');
     txt(h,(p.env?'已检查工艺窗口':'未校核工艺窗口')+' · '+(p.cap?'沿用同一挥发组成和烘区条件':'未校核分区干燥')+'。各组合暂用基准湿密度。');
     if(issues)err(h,issues+' 个组合有约束提示，须调整设计或复核。未自动剔除任何试验点。');
     if(r){
+      add(h,'p',r.conclusion,'pl-info');
       table(h,['主效应与两因素交互','效应 · '+E.responses[p.response]],r.terms.map(t=>[t.name,t.value]));
       if(r.curve!=null)txt(h,'中心均值减角点均值 '+fmt(r.curve)+'，用于观察曲率线索。');
       txt(h,'效应按编码为正和负两组的响应均值之差计算。交互使用编码乘积。中心点不参与效应计算，未检验显著性。');
@@ -125,7 +139,7 @@ window.createEngineeringViews=function(ui){
       draft();
     }
     button(actions,'按基准上下浮动 5%',around);
-    if(s.sens&&(!s.sens.cap||s.sens.cap===cap?.v)){
+    if(E.validSens(s)){
       button(actions,'按敏感性选因素',()=>{recommend();around();txt(hint,'优先采用「'+s.sens.name+'」的可选影响因素，不足时依次补入线速、湿膜、固含、涂宽。范围按基准 ±5% 暂填，请核实。');});
     }else jump(actions,'sensitivity','查看敏感性');
     button(actions,'生成试验设计',()=>{
@@ -140,13 +154,13 @@ window.createEngineeringViews=function(ui){
     function show(){
       out.replaceChildren();const x=s.doe;if(!x)return;
       const p=x.plan,card=panel(out,'已生成的试验顺序');
-      if(p.env!==env||p.cap!==cap)err(card,'已生成的设计仍保留当时的校核。窗口或干燥记录已变化，请重新核对。');
+      if(!E.sameChecks(p,env,cap))err(card,'已生成的设计仍保留当时的校核。窗口或干燥记录已变化，请重新核对。');
       const info=add(card,'div');doeSummary(info,x);
       const designKeys=[...new Set([...p.axes.map(a=>a.k),'speed','film','solid','width',...(p.env?['gap']:[])])];
       const labels=['编号','点型',...designKeys.map(k=>E.factors[k]),'净供液 L/min','理论干涂量 g/m²','校核提示'];
       const rows=p.rows.map(r=>[r.id,r.code[0]?'角点':'中心',...designKeys.map(k=>r.x[k]),r.flow,r.dry,r.flags.join('、')||'—']);
       table(card,labels,rows);
-      const actions=bar(card);download(actions,'DOE 试验计划',[[...labels,'实测 '+E.responses[p.response]],...rows.map(r=>[...r,''])]);
+      const actions=bar(card);download(actions,(p.example?'示例 · ':'')+'DOE 试验计划',[[p.example?'示例 · 编号':'编号',...labels.slice(1),'实测 '+E.responses[p.response]],...rows.map(r=>[...r,''])]);
       const y=input(card,'实测响应 · 按编号顺序每行一个',x.text,'textarea');y.rows=4;
       const prefix=input(grid(card),'本机批次前缀','','text');
       txt(card,'示例前缀 A 对应 A-D01、A-D02。仅读取同产品条件、编号唯一且试验参数匹配的记录。');
@@ -165,7 +179,7 @@ window.createEngineeringViews=function(ui){
         reset();
         try{
           x.result=E.effects(p,w.AnalysisModel.parse(y.value));info.replaceChildren();doeSummary(info,x);
-          txt(msg,'已计算，影响最大项为 '+x.result.terms[0].name+'，效应 '+fmt(x.result.terms[0].value)+'。完整结果见上方。');
+          txt(msg,x.result.conclusion+'。完整结果见上方。');
         }catch(e){err(msg,e.message);}
       },true);
       reportLink(act);
@@ -178,13 +192,14 @@ window.createEngineeringViews=function(ui){
   }
   function multiSummary(h,r){
     const b=r.basis;
-    txt(h,'统一干涂量 '+b.dry+' g/m² · 净面积 '+b.area+' m² · 加成 '+b.loss+'% · '+r.ok.length+' 个入围，'+r.excluded.length+' 个排除。');
+    txt(h,'统一干涂量 '+b.dry+' g/m² · 合格 '+b.area+' m² · 良率 '+b.yieldRate+'% · 加成 '+b.loss+'% · '+r.ok.length+' 个入围，'+r.excluded.length+' 个排除。');
     txt(h,'目标权重　'+r.keys.map(k=>E.goals[k]+' × '+r.settings[k]).join(' · '));
     if(r.keys.includes('dist')||r.keys.includes('visc'))txt(h,[r.keys.includes('dist')?'固含目标 '+r.settings.target+'%':'',r.keys.includes('visc')?'黏度目标 '+r.settings.visTarget+' mPa·s':''].filter(Boolean).join(' · '));
-    if(r.ok.length<2){err(h,'至少需要两个合格候选才能比较，请补充方案、边界或缺失数据。');return;}
+    if(!r.ok.length){err(h,'当前候选未通过。请核查缺失物性与约束，或在配方对比中补入其他配比。采样未覆盖全部可行方案。');return;}
+    if(r.ok.length<2){err(h,'仅一份候选通过，需至少两份才能排序。');return;}
     const top=r.ok[0];
     if(r.keys.includes('power')||r.settings.maxHeat)txt(h,'需热口径　'+b.width+' mm · '+b.speed+' m/min · 进料 '+b.tin+' ℃。');
-    if(r.from)txt(h,'配方来源　'+r.from.name+' · 按固含分段筛选。');
+    if(r.from)txt(h,'配方来源　'+r.from.name+' · 按边界采样筛选。');
     stats(h,[['综合得分最高',top.item.name],['相对评分',top.score,'/ 100'],['非劣候选',r.ok.filter(x=>x.front).length,'个'],['首选原料费',top.out.cost,'元']]);
     if(r.ok.some(x=>x.item.example))err(h,'含示例物料，仅供试算。');
     txt(h,'每项目标按入围方案的最大、最小值换算，越低越好，相同值给同分。非劣表示没有其他方案在所有目标上都不差且至少一项更优。评分只用于本轮候选。');
@@ -194,12 +209,13 @@ window.createEngineeringViews=function(ui){
     const box=panel(host,'成本、脱除量与物性目标');
     const a=bar(box);jump(a,'compare','加入或查看方案');jump(a,'optimize','调整配比边界');button(a,'选取材料',()=>api().select());
     if(!st.plans.length){txt(box,'从配方综合计算加入方案。可对多份快照评分，也可从单份配方的上下限生成候选。');return;}
+    if(st.rankPending)err(box,'订单条件已更新，请重新计算多目标排序。');
     const init=st.multiDraft||{...st.basis,source:st.plans.length===1&&st.plans[0].opt?st.plans[0].id:'plans',cost:50,mass:30,dist:20,power:0,visc:0,target:d.solid||st.plans[0].recipe.S*100,visTarget:d.visc};
     const pick=input(grid(box),'候选来源',init.source,'select',[['plans','已有方案快照'],...st.plans.map(p=>[p.id,p.name+' · 按边界生成'])]);
     if(!pick.value)pick.value='plans';
-    const basis=controls(box,[['area','净面积 m²'],['dry','干涂量 g/m²'],['loss','备料加成 %'],['width','涂宽 mm'],['speed','线速 m/min'],['tin','进料温度 ℃']],init);
+    const basis=controls(box,[['area','合格面积 m²'],['yieldRate','面积良率 %'],['dry','干涂量 g/m²'],['loss','备料加成 %'],['width','涂宽 mm'],['speed','线速 m/min'],['tin','进料温度 ℃']],init);
     const read=bar(box);
-    button(read,'读取全局条件',()=>{for(const k of ['area','dry','loss','width','speed'])basis[k].value=d[k]??'';clear();});
+    button(read,'读取全局条件',()=>{for(const k of ['area','yieldRate','dry','loss','width','speed'])basis[k].value=d[k]??'';clear();});
     button(read,'读取方案对比条件',()=>{for(const k of Object.keys(basis))basis[k].value=st.basis?.[k]??'';clear();});
     add(box,'h3','相对权重 · 0–100，填 0 忽略');
     const prefs=controls(box,[['cost','原料费'],['mass','理论脱除量'],['dist','固含偏差'],['power','挥发需热'],['visc','黏度偏差'],['target','目标固含 %'],['visTarget','目标黏度 mPa·s'],['capCost','可选原料费上限 元'],['maxHeat','可选挥发需热上限 kW']],init);
@@ -214,11 +230,11 @@ window.createEngineeringViews=function(ui){
     function build(){
       pool.replaceChildren();fields={};candidates=[];signature='';
       origin=st.plans.find(x=>x.id===Number(pick.value));
-      const card=panel(pool,origin?'按固含分段生成候选':'已有配方快照');
+      const card=panel(pool,origin?'按配比边界生成候选':'已有配方快照');
       try{
         if(origin){
           button(bar(card),'恢复该方案订单条件',()=>{inherit();clear();});
-          txt(card,'使用所选配方在成本优化中填写的到货价和边界。计算全区间最低原料费方案，再取 21 个等距固含水平分别求最低原料费并去重。仅比较生成的候选，不保证覆盖全部折中配比。');
+          txt(card,'使用所选配方在成本优化中填写的到货价和边界。两行留膜比例相同时按湿料占比取 21 个点。其余按固含等距取点并保留各点及全区间最低原料费方案。仅比较生成的候选，不保证覆盖全部折中配比。');
           candidates=E.candidates(origin);
         }else candidates=st.plans.slice();
         signature=JSON.stringify([pick.value,candidates.map(x=>x.id),origin?.opt]);
@@ -241,10 +257,11 @@ window.createEngineeringViews=function(ui){
         if([basis,prefs,fields].some(x=>Object.values(x).some(c=>!c.validity.valid)))throw Error('请检查输入。');
         const b=values(basis),measured=values(fields);
         const r=E.rank(candidates,b,{...values(prefs),measured});
+        st.rankPending=false;
         const card=panel(result,'候选排序');
         multiSummary(card,r);
         if(r.excluded.length)table(card,['排除的候选','原因'],r.excluded.map(x=>[x.item.name,x.reason]));
-        if(!r.ok.length)return;
+        if(!r.ok.length){jump(bar(card),'compare','手动补充配方方案');return;}
         if(r.ok.length>=2)st.ranking={...r,from:origin,snapshot:JSON.stringify(origin?.opt),ids:st.plans.map(p=>p.id).join()};
         table(card,['候选','评分','非劣','原料费 元','固含 %','理论脱除 kg','挥发需热 kW','黏度 mPa·s'],r.ok.map(x=>[x.item.name,r.ok.length>=2?x.score:'—',x.front?'是':'否',x.out.cost,x.out.solid,x.out.mass,x.out.power,measured[x.item.id]||'—']));
         const sel=input(grid(card),'核对候选',r.ok[0].item.id,'select',r.ok.map(x=>[x.item.id,x.item.name]));
@@ -256,7 +273,7 @@ window.createEngineeringViews=function(ui){
           table(detail,['原料','湿料占比 %','备料 kg'],recipe.list.map((a,i)=>[a.name,parts[i],parts[i]*out.total/100]));
           files(detail,x.sources);
           const a=bar(detail);
-          button(a,'预览写入全局参数',()=>P.edit({...C.recipePatch(recipe),basis:'dry',amount:b.dry,loss:b.loss,area:b.area,speed:b.speed||g.speed,width:b.width||g.width,visc:measured[x.id],trialDemo:x.example||!!(g.trialDemo&&(!b.width||!b.speed)),origin:'多目标 · '+(origin?origin.name+' · ':'')+x.name+(x.example?'（含示例）':''),refs:x.sources,planKey:origin?null:x.id},'请核对密度、黏度、反应比例、相容性及实际性能。'),true);
+          button(a,'预览写入全局参数',()=>P.edit({...C.recipePatch(recipe),basis:'dry',amount:b.dry,loss:b.loss,area:b.area,yieldRate:b.yieldRate,speed:b.speed||g.speed,width:b.width||g.width,visc:measured[x.id],trialDemo:x.example||!!(g.trialDemo&&(!b.width||!b.speed)),origin:'多目标 · '+(origin?origin.name+' · ':'')+x.name+(x.example?'（含示例）':''),refs:x.sources,planKey:origin?null:x.id},'请核对密度、黏度、反应比例、相容性及实际性能。'),true);
           if(origin)button(a,'另存为对比方案',()=>{
             if(st.plans.length>=4){err(detail,'对比区已满，请先移除不需要的快照。');return;}
             const id=st.next++;st.plans.push({...x,id,name:'多目标试算 '+id});st.basis=b;st.comparison=null;go('compare');
@@ -269,7 +286,7 @@ window.createEngineeringViews=function(ui){
     box.oninput=e=>{if(e.target!==pick)clear();};
     function inherit(){
       const source=st.plans.find(p=>p.id===+pick.value)?.opt||st.basis;
-      for(const k of ['area','dry','loss'])basis[k].value=source?.[k]??'';
+      for(const k of ['area','yieldRate','dry','loss'])basis[k].value=source?.[k]??'';
     }
     pick.onchange=()=>{inherit();clear();build();};
     if(String(init.source)!==pick.value||JSON.stringify(st.plans.find(p=>p.id===+pick.value)?.opt)!==init.sourceKey)inherit();
@@ -286,6 +303,9 @@ window.createEngineeringViews=function(ui){
     if(P.summary(g))stats(hero,[['线速',d.speed,'m/min'],['湿膜',d.film,'µm'],['干涂量',d.dry,'g/m²'],['净供液',d.flow,'L/min'],['理论脱除',d.mass,'kg/h'],['合格品成本',e?.r.per,'元/m²']]);
     files(hero,g.refs||(g.url?[[g.origin,g.url]]:[]));
     const issues=[];
+    if(st.optPending||st.rankPending)issues.push('订单已变，请复核配方成本优化和多目标排序。');
+    if(s.sens&&!E.validSens(s))issues.push('敏感性分析条件已变，请重新打开核算。');
+    if(s.doe&&!E.sameChecks(s.doe.plan,env,cap))issues.push('试验设计沿用生成时的校核，当前窗口或干燥条件不同。');
     if(!d.flow)issues.push('供液换算未完成，请补齐涂宽、线速与湿膜换算条件。');
     if(env?.flags.length)issues.push('窗口提示 · '+env.flags.join('、'));
     if(cap&&cap.data.limit<d.speed)issues.push('干燥约束不足 · '+cap.data.bottleneck);
@@ -296,7 +316,9 @@ window.createEngineeringViews=function(ui){
     }
     if(s.forecast&&!s.forecast.trial&&s.forecast.data.points.some(x=>s.forecast.low!=null&&x<s.forecast.low||s.forecast.high!=null&&x>s.forecast.high))issues.push('质量预测点越过所填规格，请核对实测走势。');
     if(s.doe?.plan.rows.some(x=>x.flags.length))issues.push('已生成的试验包含约束提示。');
-    if(!P.summary(g)&&!records.length&&!s.doe&&!st.plans.length){
+    let trialCount;
+    try{trialCount=historyRows().length;}catch{trialCount=null;}
+    if(!P.summary(g)&&!d.area&&!s.energyDraft&&!records.length&&!s.doe&&!st.plans.length&&trialCount===0&&!s.energyError){
       const start=panel(host,'从哪里开始');
       txt(start,'已有订单可先填全局参数。首次体验可预览虚构工况，保存后在同一页切换分析工具。');
       const options=add(start,'div',null,'eng-cards');
@@ -308,7 +330,7 @@ window.createEngineeringViews=function(ui){
     const warn=panel(host,'待核对 · '+issues.length);
     for(const t of issues)err(warn,t);
     if(!issues.length)txt(warn,'已有数据暂无越界提示。尚未核算的项目不作判定。');
-    if(s.sens&&(!s.sens.cap||s.sens.cap===cap?.v)&&s.sens.items[0]?.size>0)txt(warn,s.sens.name+' · 在 ±'+s.sens.pct+'% 扰动下，最大影响因素为 '+s.sens.items[0].label+'。');
+    if(E.validSens(s)&&s.sens.items[0]?.size>0)txt(warn,s.sens.name+' · 在 ±'+s.sens.pct+'% 扰动下，最大影响因素为 '+s.sens.items[0].label+'。');
     const cards=add(host,'div',null,'eng-cards');
     const windowCard=panel(cards,'工艺窗口与干燥');
     for(const x of C.evidence(g))txt(windowCard,x);
@@ -320,10 +342,11 @@ window.createEngineeringViews=function(ui){
     }
     const a=bar(windowCard);tool(a,'window','工艺窗口');tool(a,'capacity','干燥能力');jump(a,'sensitivity','敏感性');
     const cost=panel(cards,'订单与能耗');
+    if(d.order)txt(cost,P.orderSummary(g));
     if(e){
       stats(cost,[['订单成本',e.r.sum,'元'],['能源费',e.r.energyCost,'元'],['合格面积',e.r.good,'m²'],['单位电耗',e.r.kwhPer,'kWh/m²']]);
       delta(cost,e.r);
-    }else txt(cost,'填写订单面积、良率和能源单价后查看单位成本。');
+    }else if(s.energyError)err(cost,s.energyError);else txt(cost,'填写订单面积、良率和能源单价后查看单位成本。');
     jump(bar(cost),'energy','核算能耗与综合成本',true);
     const plans=panel(cards,'同产品配方 · '+st.plans.length+' 份');
     if(r)multiSummary(plans,r);else txt(plans,'从配方综合计算加入快照，核对各行报价与试验边界。');
@@ -331,20 +354,21 @@ window.createEngineeringViews=function(ui){
     const quality=panel(cards,'质量与试验');
     if(records.length)table(quality,['指标','样本数','均值','Cpk'],records.map(([k,x])=>[(x.quality.demo?'示例 · ':'')+(k==='other'?x.quality.input.title:metrics[k]),x.quality.result.n,x.quality.result.mean,x.quality.result.cpk]));
     else txt(quality,'暂无同工况质量数据。');
-    try{txt(quality,'同产品条件本机试验 '+historyRows().length+' 条。');}catch(ex){err(quality,ex.message);}
+    if(trialCount===null)err(quality,'本机试验记录不可读。');else txt(quality,'同产品条件本机试验 '+trialCount+' 条。');
     if(s.forecast&&!s.forecast.trial)txt(quality,(s.forecast.demo?'示例 · ':'')+s.forecast.label+' · 下一点估计 '+fmt(s.forecast.data.points[0])+'，回测 MAE '+fmt(s.forecast.data.winner.mae)+'。');
-    if(s.doe)txt(quality,'DOE 共 '+s.doe.plan.rows.length+' 次 · '+(s.doe.result?'最大效应项 '+s.doe.result.terms[0].name:'待填实测响应'));
+    if(s.doe)txt(quality,'DOE 共 '+s.doe.plan.rows.length+' 次 · '+(s.doe.result?s.doe.result.conclusion:'待填实测响应'));
     const c=bar(quality);jump(c,'quality','质量分析');jump(c,'trend','趋势');jump(c,'doe','设计试验');jump(c,'history','历史对比');
     txt(host,'数据来自当前页面计算与本机记录。页面没有连接生产设备，也不会下发参数。');
   }
   function report(article){
     const s=run(),x=validEnergy(),r=validMulti();
     if(x){const h=panel(article,'能耗与综合成本 · 当前订单');energySummary(h,x);delta(h,x.r);}
+    else if(s.energyError)err(panel(article,'能耗与综合成本 · 待核对'),s.energyError);
     if(r)multiSummary(panel(article,'多目标配方 · 独立比较条件'),r);
     if(s.doe){
       const h=panel(article,'DOE · 生成时的工况与约束');doeSummary(h,s.doe);
       const {cap,env}=E.matched(P.shared());
-      if(s.doe.plan.env!==env||s.doe.plan.cap!==cap)err(h,'当前校核与生成时不同，请复核试验组合。');
+      if(!E.sameChecks(s.doe.plan,env,cap))err(h,'当前校核与生成时不同，请复核试验组合。');
     }
   }
   return {pages,views:{doe,energy,multi,dashboard},report};

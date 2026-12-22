@@ -62,7 +62,7 @@
       return { snapshot: {
         inputs:Object.fromEntries(Object.keys(fields).map(k=>[k,inputs[k]])), results,
         context:{product:s.context.product,substrate:s.context.substrate,coating:s.context.coating,route:s.context.route},
-        generated_at:s.generated_at, run_id:id, formula_version:s.formula_version || 'CAP-1'
+        example:s.example===true,generated_at:s.generated_at, run_id:id, formula_version:s.formula_version || 'CAP-1'
       } };
     } catch (_) {
       return { snapshot: null, error: '暂时无法读取本机快照。请先在设置中备份或还原记录。' };

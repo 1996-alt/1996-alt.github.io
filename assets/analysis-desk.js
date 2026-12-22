@@ -18,7 +18,7 @@
   };
   const run=()=>{
     const store=space().runs;
-    if(!store.has(key()))store.set(key(),{});
+    if(!store.has(key()))store.set(key(),{condition:P.shared()});
     return store.get(key());
   };
   let api;
@@ -86,9 +86,9 @@
         const title=name.value.trim(),i=state.plans.findIndex(p=>String(p.id)===select.value);
         if(!title||state.plans.some((p,j)=>j!==i&&p.name===title)){note.textContent='请填写未重复的代号。';return;}
         if(i<0&&state.plans.length>=4){note.textContent='最多四个方案，请选择替换位置。';return;}
-        const record={name:title,id:state.next++,recipe,sources,example:recipe.list.some(x=>x.name.startsWith('示例'))};
+        const record={name:title,id:state.next++,recipe,sources,example:recipe.example||recipe.list.some(x=>x.name.startsWith('示例'))};
         if(i<0)state.plans.push(record);else state.plans[i]=record;
-        if(!state.basis)state.basis={dry:recipe.dry??(recipe.tw&&recipe.rho?fmt(recipe.tw*recipe.rho*recipe.S):''),area:recipe.area??1000,loss:recipe.loss??0,width:P.shared().width??'',speed:P.shared().speed??'',tin:25};
+        if(!state.basis)state.basis={yieldRate:recipe.yieldRate??P.derive(P.shared()).yieldRate,dry:recipe.dry??P.derive(P.shared()).dry??(recipe.tw&&recipe.rho?recipe.tw*recipe.rho*recipe.S:''),area:recipe.area??P.shared().area??1000,loss:recipe.loss??P.shared().loss??0,width:P.shared().width??'',speed:P.shared().speed??'',tin:25};
         state.comparison=null;
         dlg.close();go('compare');
       },true);
@@ -96,10 +96,10 @@
       dlg.showModal();
     });
   }
-  const comparisonFields=[['dry','统一干涂量 g/m²'],['area','净面积 m²'],['loss','备料加成 %'],['width','涂宽 mm'],['speed','线速 m/min'],['tin','进料温度 ℃']];
+  const comparisonFields=[['dry','统一干涂量 g/m²'],['area','合格面积 m²'],['yieldRate','面积良率 %'],['loss','备料加成 %'],['width','涂宽 mm'],['speed','线速 m/min'],['tin','进料温度 ℃']];
   function compareTable(h,result){
     const {plans,basis,output}=result;
-    txt(h,'统一干涂量 '+basis.dry+' g/m² · 面积 '+basis.area+' m² · 备料加成 '+basis.loss+'%'+(basis.width&&basis.speed?' · '+basis.width+' mm × '+basis.speed+' m/min · 进料 '+basis.tin+' ℃':''));
+    txt(h,'统一干涂量 '+basis.dry+' g/m² · 合格 '+basis.area+' m² ÷ '+basis.yieldRate+'% = 毛涂布 '+fmt(output[0].gross)+' m² · 备料加成 '+basis.loss+'%'+(basis.width&&basis.speed?' · '+basis.width+' mm × '+basis.speed+' m/min · 进料 '+basis.tin+' ℃':''));
     const metrics=[['质量固含 %','solid'],['湿涂量 g/m²','wet'],['湿膜 µm','film'],['净用量 kg','net'],['含加成备料 kg','total'],['理论脱除 kg','mass'],['净供液 L/min','flow'],['理论脱除 kg/h','evap'],['挥发组分需热 kW','power'],['湿料单价 元/kg','price'],['原料成本 元/m²','perArea'],['原料总成本 元','cost']];
     const lines=metrics.map(([label,k])=>[label,...output.map(x=>x[k])]);
     lines.push(['相对首列成本差 元',...output.map(x=>x.cost==null||output[0].cost==null?null:x.cost-output[0].cost)]);
@@ -128,8 +128,8 @@
       const row=bar(box);
       button(row,'采用方案',()=>{
         const b=state.comparison?.basis;
-        const patch={...C.recipePatch(r),origin:'对比方案 · '+p.name+(p.example?'（含示例）':''),refs:p.sources,planKey:p.id};
-        if(b)Object.assign(patch,{basis:'dry',amount:b.dry,loss:b.loss,area:b.area,...(b.width&&b.speed?{width:b.width,speed:b.speed}:{})});
+        const patch={...C.recipePatch(r),trialDemo:p.example,origin:'对比方案 · '+p.name+(p.example?'（含示例）':''),refs:p.sources,planKey:p.id};
+        if(b)Object.assign(patch,{basis:'dry',amount:b.dry,loss:b.loss,area:b.area,yieldRate:b.yieldRate,...(b.width&&b.speed?{width:b.width,speed:b.speed}:{})});
         P.edit(patch,'使用当前配比'+(b?'和统一比较条件':'和原方案条件')+'，请核对密度、单价和挥发组成。');
       });
       button(row,'优化成本',()=>{state.optId=p.id;go('optimize');});
@@ -137,6 +137,7 @@
     }
     const box=panel(host,'统一比较条件');
     const f=controls(box,comparisonFields,state.basis);
+    txt(box,'方案按各行原料价计算。与全局订单一致的面积、良率、加成和干涂量随其更新，独立条件请点「读取全局条件」同步。');
     const buttons=bar(box),out=add(box,'div');
     function draw(){
       out.replaceChildren();state.basis=values(f);state.comparison=null;
@@ -150,7 +151,7 @@
     box.oninput=draw;
     button(buttons,'读取全局条件',()=>{
       const d=P.derive(P.shared());
-      for(const k of ['dry','area','loss','width','speed'])f[k].value=d[k]??'';
+      for(const k of ['dry','area','yieldRate','loss','width','speed'])f[k].value=d[k]??'';
       draw();
     });
     button(buttons,'工艺参数反推',()=>go('reverse'));
@@ -295,6 +296,19 @@
     if(!session.samples.has(metric))session.samples.set(metric,{});
     const s=session.samples.get(metric);
     const box=panel(h,'按时间顺序粘贴单项测量值');
+    const previous=[...space().runs.values()].filter(r=>r!==session&&[...r.samples?.values()||[]].some(a=>a.qdraft?.text));
+    if(previous.length){
+      const more=add(box,'details');add(more,'summary','其他工况的质量数据 · '+previous.length+' 组（仅查看）');
+      for(const r of previous){
+        const old=r.condition;
+        add(more,'h4',[old.trialDemo?'示例':'',old.origin,P.summary(old)||'未填工况'].filter(Boolean).join(' · '));
+        for(const [id,a] of r.samples)if(a.qdraft?.text){
+          txt(more,(a.qdemo?'示例 · ':'')+(a.qdraft.title||metrics[id]));
+          const field=input(more,'历史读数',a.qdraft.text,'textarea');field.readOnly=true;
+          if(a.quality)qualitySummary(more,a.quality);
+        }
+      }
+    }
     const f=controls(box,[['metric','测量指标','select',Object.entries(metrics)],['title','自定义名称与单位','text'],['low','规格下限 LSL'],['high','规格上限 USL'],['target','参考目标']],s.qdraft||{metric});
     f.title.maxLength=50;
     f.text=input(box,'连续读数',s.qdraft?.text,'textarea');
@@ -314,7 +328,7 @@
         if(Object.values(f).some(c=>!c.validity.valid))throw Error('请核对数值。');
         if(f.metric.value==='other'&&!f.title.value.trim())throw Error('请填写自定义指标和单位。');
         const result=M.quality(s.qdraft);
-        s.quality={result,input:s.qdraft,demo:!!s.qdemo};
+        s.quality={result,input:s.qdraft,demo:!!s.qdemo||!!P.shared().trialDemo};
         const card=panel(out);qualitySummary(card,s.quality);
         const b=bar(card);
         button(b,'查看工艺报告',()=>go('analysis'),true);
@@ -358,7 +372,8 @@
     txt(title,Object.values(ctx).join(' · ')+'　'+new Date().toLocaleString('zh-CN')+'　'+w.APP_VERSION.v);
     txt(title,'本页分析快照，仅供工程核对。请核实示例参数。导出包括汇总及部分异常读数，请妥善保管。');
     const top=panel(article,'01　当前工况');
-    if(P.summary(g)){
+    if(d.order)txt(top,P.orderSummary(g));
+    if(P.summary(g)||d.order){
       if(g.origin)add(top,'p',g.origin);
       if(g.trialDemo)err(top,'当前工况含示例参数，请勿用于生产。');
       stats(top,[['涂宽',d.width,'mm'],['线速',d.speed,'m/min'],['质量固含',d.solid,'%'],['湿液密度',d.rho,'g/cm³'],['干膜密度',d.dryRho,'g/cm³'],['干涂量',d.dry,'g/m²'],['湿膜',d.film,'µm'],['干膜',d.dryFilm,'µm'],['净供液',d.flow,'L/min'],['理论脱除',d.mass,'kg/h']]);
@@ -367,12 +382,14 @@
     }else txt(top,'尚未保存全局工况。');
     const comp=panel(article,'02　同产品条件下的配方对比');
     if(state.comparison){
+      if(d.area&&['area','yieldRate','loss','dry'].some(k=>d[k]==null||Math.abs(Number(state.comparison.basis[k])-d[k])>1e-10*Math.max(1,d[k])))err(comp,'此处采用独立比较条件，与全局订单不同。');
       compareTable(comp,state.comparison);
       if(g.planKey){
         const chosen=state.plans.find(p=>p.id===g.planKey);
         txt(comp,chosen?'全局参数初始来源为 '+chosen.name+'。编辑后的工况请以上方记录为准。':'原参考方案已移除或替换。');
       }
     }else txt(comp,'尚无方案快照或比较条件不完整。');
+    if(state.optPending||state.rankPending)err(comp,'全局订单已更新，请重新核算'+[state.optPending?'成本优化':'',state.rankPending?'多目标排序':''].filter(Boolean).join('和')+'。');
     const rec=panel(article,'03　目标反推与工况校核');
     const saved=s.reverse||s.adopted;
     if(saved){
@@ -388,6 +405,7 @@
     const results=Array.from(s.samples?.values()||[],x=>x.quality).filter(Boolean);
     for(const result of results)qualitySummary(qualityBox,result);
     if(!results.length)txt(qualityBox,'本工况尚无已分析样本。');
+    if([...state.runs.values()].some(r=>r!==s&&[...r.samples?.values()||[]].some(x=>x.qdraft?.text)))txt(qualityBox,'其他工况读数单独保留，可在质量数据分析页查看。');
     decisions.report(article);
     engineering.report(article);
     const suggestions=panel(article,'05　核对事项');
@@ -413,7 +431,7 @@
     button(b,'全局参数',()=>P.edit());
     if(id!=='dashboard')button(b,'工艺驾驶舱',()=>go('dashboard'));
     if(id!=='analysis')button(b,'工艺分析报告',()=>go('analysis'));
-    txt(host,'分析结果仅在本页暂存，刷新后清空。已保存的试验保留在本机。按顶部产品条件分组，质量读数还需匹配全局参数。');
+    txt(host,'分析结果仅在本页暂存，刷新后清空。已保存的试验保留在本机。按产品、基材和体系分组，改价格或订单不会清除质量读数。');
     ({compare,reverse,quality,analysis:report,...decisions.views,...engineering.views})[id](host);
   }
   function applied(g){
@@ -426,17 +444,62 @@
     }
     delete space().pending;
   }
+  function changing(old,next){
+    const state=space(),same=M.key(context(),old)===M.key(context(),next);
+    if(!same){
+      run().flow=C.stash();
+      C.restore(state.runs.get(M.key(context(),next))?.flow);
+    }
+    // 比较区只跟随原先与全局订单相同的条件，保留独立试算。
+    if(state.basis&&old.area&&next.area){
+      const before=P.derive(old),after=P.derive(next);
+      const changed=['area','loss','yieldRate','dry','width','speed'].filter(k=>before[k]!==after[k]);
+      const matches=(o,k)=>o[k]!==''&&Number.isFinite(before[k])&&Math.abs(Number(o[k])-before[k])<=1e-10*Math.max(1,before[k]);
+      function align(o){
+        if(!o||!changed.length||['area','loss','yieldRate','dry'].some(k=>!matches(o,k)))return false;
+        let updated=false;
+        for(const k of changed)if(k in o&&matches(o,k)){o[k]=after[k]??'';updated=true;}
+        return updated;
+      }
+      if(align(state.basis)){
+        state.comparison=null;
+        try{
+          if(state.plans.length)state.comparison={plans:[...state.plans],basis:state.basis,output:state.plans.map(p=>M.compare(p.recipe,state.basis))};
+        }catch{ /* 缺失条件时保留输入，不沿用历史费用。 */ }
+      }
+      let stale=align(state.multiDraft);
+      for(const plan of state.plans)if(align(plan.opt)){
+        if(state.optimized?.plan===plan){state.optimized=null;state.optPending=true;}
+        stale=true;
+      }
+      if(stale&&state.ranking){state.ranking=null;state.rankPending=true;}
+    }
+  }
   function initialize(){
     let current=space();
+    let changed=false;
+    document.addEventListener('input',e=>{
+      if(e.target.closest('#calcForm,.ax-view,#estimate,#expForm'))changed=true;
+    });
+    document.addEventListener('global-updated',()=>{changed=true;});
+    w.addEventListener('beforeunload',e=>{
+      if(!changed&&!Array.from(spaces.values()).some(x=>x.plans.length||[...x.runs.values()].some(s=>s.doe||[...s.samples?.values()||[]].some(x=>x.qdraft?.text))))return;
+      e.preventDefault();e.returnValue=true;
+    });
     document.addEventListener('desk-context',()=>{
       const next=space();
       if(next===current)return;
-      current.g=P.shared();current=next;
-      C.clear();P.setShared(next.g||{basis:'film'});
+      const from=current;
+      from.g=P.shared();from.flow=C.stash();
+      from.selection=P.swapSelection(next.selection);
+      current=next;
+      C.restore(next.flow);
+      P.setShared(next.g||{basis:'film'});
+      api.switchProject(from,next);
       render(document.body.dataset.view);
     });
   }
-  w.AnalysisDesk={initialize,pages,open:go,diagnosis:items=>{run().diagnosis=items;},
+  w.AnalysisDesk={initialize,changing,pages,open:go,diagnosis:items=>{run().diagnosis=items;},
     limits(g){
       if(!g.reverseKey||g!==P.shared())return null;
       const t=run().adopted;

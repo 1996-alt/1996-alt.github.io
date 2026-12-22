@@ -281,11 +281,11 @@
       field('expDry','干面密度','g/m²') + field('expDefect','缺陷率','%') +
       '</div><label class="exp-label">判定<select id="expStatus"><option value="retest">待复测</option><option value="stable">稳定</option><option value="unstable">失稳</option></select></label>' +
       '<label class="exp-label">备注<textarea id="expNote" rows="2" placeholder="记录液桥、横向轮廓、烘箱条件或缺陷位置"></textarea></label>' +
-      '<div class="exp-actions"><button class="primary" type="submit" id="expSave">保存试验</button><a href="integrated.html#reportCard">查看路线报告</a></div>' +
+      '<div class="exp-actions"><button class="primary" type="submit" id="expSave">保存试验</button><button type="button" class="ghost" id="expReport">查看路线报告</button></div>' +
       '<div id="expMessage" role="status" aria-live="polite"></div></form>' +
       '<div class="exp-card"><h3>涂布窗口</h3><p class="muted">横轴为线速 (m/min)，纵轴为湿厚 (μm)。绿色为稳定，橙色为待复测，红色为失稳。</p><canvas id="expChart" width="640" height="300" style="width:100%;height:auto"></canvas><div id="expStats" class="exp-stats"></div></div>' +
       '<div class="exp-card exp-wide"><div class="exp-card-head"><h3>历史试验</h3><span id="expCount" class="muted"></span></div><div class="table-wrap"><table class="exp-table"><thead><tr><th>本地时间</th><th>路线</th><th>批次</th><th>线速 (m/min)</th><th>流量 (mL/min)</th><th>湿厚 (μm)</th><th>干面密度 (g/m²)</th><th>缺陷率 (%)</th><th>判定</th></tr></thead><tbody id="expRows"></tbody></table></div>' +
-      '<div class="exp-actions"><button class="ghost" type="button" id="expHistory">历史试验对比</button><button class="ghost" type="button" id="expExport">导出全部 CSV</button><button class="ghost" type="button" id="expClear">清空全部记录</button></div></div>' +
+      '<div class="exp-actions"><button class="ghost" type="button" id="expHistory">历史试验对比</button><button class="ghost" type="button" id="expExport">导出当前条件 CSV</button><button class="ghost" type="button" id="expAll">导出全部 CSV</button><button class="ghost" type="button" id="expClear">清空全部记录</button></div></div>' +
       '<div class="exp-card exp-wide"><h3>方案对比</h3><p class="muted">按缺陷率从低到高排列稳定试验，缺陷率相同时优先显示线速较高的方案。</p><div id="expCompare" class="exp-compare"></div></div></div>';
     main.appendChild(view);
 
@@ -297,35 +297,60 @@
     function positive(value) { return Number.isFinite(value) && value > 0; }
 
     // 只有从本机匹配的计算记录显式跳转时才预填。切换页签不覆盖用户修改。
-    var plan = null;
+    var plan = null,exampleInput=false;
     var params = new URLSearchParams(location.search);
     var run = params.get('view') === 'experiment' && params.get('run');
     function refill() {
+      exampleInput=!!plan.example;
       $('#expSpeed').value = Number(plan.results.required_speed_m_min.toPrecision(9));
       $('#expFlow').value = Number(plan.results.wet_flow_ml_min.toPrecision(9));
       $('#expWidth').value = Number((plan.inputs.width_m * 1000).toPrecision(12));
       $('#expWet').value = plan.inputs.wet_thickness_um;
     }
+    const drafts=new Map();
+    const project=()=>JSON.stringify(window.Desk?Desk.getContext():CoatingRoute.context());
+    let condition=project();
+    const fields=$$('input,select,textarea',$('#expForm'));
+    function bind(p,copy){
+      plan=p;
+      $('#expPlan').hidden=!p;
+      if(!p)return;
+      $('#expPlan').dataset.run=p.run_id;
+      $('#expRoute').textContent='已关联路线 '+p.context.route;
+      $('#expPlanHint').textContent=(p.example?'含示例参数，记录不参与推荐。':'')+'线速、体积流量、有效宽度和湿厚来自估算，保存前请按实测值核对。';
+      if(copy)refill();
+    }
+    window.TrialStudio={open(p){
+      if(!CoatingRoute.sameContext(p.context,Desk.getContext()))return;
+      if(['#expSpeed','#expFlow','#expWidth','#expWet'].some(id=>$(id).value)&&!confirm('将替换当前试验的线速、流量、宽度和湿膜。其余字段保留，请核对批次。'))return;
+      bind(p,true);
+      document.querySelector('#sideNav [data-key="experiment"]').click();
+    }};
+    $('#expReport').onclick=()=>document.querySelector('#sideNav [data-key="report"]').click();
     if (run) {
       var p = window.CoatingRoute && window.CoatingRoute.read();
       if (p && p.run_id === run && CoatingRoute.sameContext(p.context, CoatingRoute.context()) && p.context && p.context.route && p.inputs && p.results &&
           positive(p.inputs.width_m * 1000) && positive(p.inputs.wet_thickness_um) &&
           positive(p.results.required_speed_m_min) && positive(p.results.wet_flow_ml_min)) {
-        plan = p;
-        $('#expPlan').dataset.run = run;
-        $('#expPlan').hidden = false;
-        $('#expRoute').textContent = '已关联路线 ' + plan.context.route;
-        $('#expPlanHint').textContent = '线速、体积流量、有效宽度和湿厚来自估算，保存前请按实测值核对。';
-        refill();
+        bind(p,true);
       } else {
         message('本机未找到匹配的计算记录。请返回工作台重新带入，或独立记录本次试验。');
       }
     }
     document.addEventListener('desk-context', function () {
-      if (plan && !CoatingRoute.sameContext(plan.context, window.Desk.getContext())) {
-        $('#expUnlink').click();
-        message('产品条件已更改，已取消原路线关联。请核对当前输入。');
+      if(condition!==project()){
+        drafts.set(condition,{plan,exampleInput,values:fields.map(f=>f.value)});
+        condition=project();
+        const saved=drafts.get(condition);
+        fields.forEach((f,i)=>f.value=saved?saved.values[i]:f.id==='expStatus'?'retest':'');
+        exampleInput=!!saved?.exampleInput;
+        bind(saved?.plan||null,false);
+        message('已切换产品条件，仅显示当前条件的试验。');
+        const url=new URL(location.href);url.searchParams.delete('run');
+        if(plan&&document.body.dataset.view==='experiment')url.searchParams.set('run',plan.run_id);
+        history.replaceState(history.state,'',url);
       }
+      refresh();
     });
     $('#expRefill').addEventListener('click', function () {
       if (!plan) return;
@@ -333,12 +358,17 @@
       message('已重新带入四项估算值，请核对。');
     });
     $('#expUnlink').addEventListener('click', function () {
+      if(exampleInput&&!confirm('解除示例关联将清空线速、流量、宽度、湿膜，以便输入实测值。继续吗？'))return;
       plan = null;
       $('#expPlan').hidden = true;
       var url = new URL(location.href);
       url.searchParams.delete('run');
       history.replaceState(history.state, '', url);
-      message('已取消关联。当前输入已保留，保存后将作为独立试验。');
+      if(exampleInput){
+        for(const id of ['#expSpeed','#expFlow','#expWidth','#expWet'])$(id).value='';
+        exampleInput=false;
+        message('取消示例关联时已清空四项估算参数，请录入实测值。');
+      }else message('已取消关联。当前输入已保留，保存后将作为独立试验。');
     });
 
     var key = 'coating_exp_trials', records = [], writable = false;
@@ -376,10 +406,17 @@
       node.textContent = text == null ? '—' : text;
       parent.appendChild(node);
     }
+    function currentRows(){
+      const data=DecisionModel.trials(records,window.Desk?Desk.getContext():CoatingRoute.context(),CoatingRoute);
+      return data.matched.map(v=>records[v.index]);
+    }
     function refresh() {
-      load();
+      if(!load())records=[];
+      const selected=currentRows();
+      $('#expExport').disabled=!selected.length;
+      $('#expAll').disabled=!records.length;
       var rows = $('#expRows'); rows.textContent = '';
-      records.slice().reverse().forEach(function (r) {
+      selected.slice().reverse().forEach(function (r) {
         var tr = document.createElement('tr');
         var time = new Date(r.time);
         var label = isNaN(time.getTime()) ? r.time : time.toLocaleString('zh-CN', {hour12:false});
@@ -389,33 +426,33 @@
         });
         rows.appendChild(tr);
       });
-      $('#expCount').textContent = records.length + ' 条记录';
-      $('#expStats').textContent = records.length ? '共 ' + records.length + ' 次试验，稳定 ' +
-        records.filter(function (r) { return r.status === 'stable'; }).length + ' 次' : '保存试验后可查看涂布窗口。';
-      drawChart(); renderCompare();
+      $('#expCount').textContent = '当前 '+selected.length+' 条 · 其他条件、示例或未纳入 '+(records.length-selected.length)+' 条';
+      $('#expStats').textContent = selected.length ? '共 ' + selected.length + ' 次试验，稳定 ' +
+        selected.filter(function (r) { return r.status === 'stable'; }).length + ' 次' : '保存试验后可查看涂布窗口。';
+      drawChart(selected); renderCompare(selected);
     }
-    function drawChart() {
+    function drawChart(selected) {
       var c = $('#expChart'), ctx = c.getContext('2d'), w = c.width, h = c.height;
       if (!ctx) return;
       ctx.clearRect(0,0,w,h); ctx.fillStyle='#f7fbf7'; ctx.fillRect(0,0,w,h); ctx.strokeStyle='#cbded3'; ctx.lineWidth=1;
       var maxS = 20, maxW = 200;
-      records.forEach(function (r) { maxS = Math.max(maxS, r.speed); maxW = Math.max(maxW, r.wet); });
+      selected.forEach(function (r) { maxS = Math.max(maxS, r.speed); maxW = Math.max(maxW, r.wet); });
       for (var i = 0; i < 6; i++) {
         var x = 42 + i * (w-62) / 5, y = h-30-i*(h-52)/5;
         ctx.beginPath(); ctx.moveTo(x,20); ctx.lineTo(x,h-30); ctx.moveTo(42,y); ctx.lineTo(w-20,y); ctx.stroke();
         ctx.fillStyle='#658075'; ctx.font='11px sans-serif'; ctx.fillText((maxS*i/5).toFixed(0),x-8,h-12);
-        ctx.fillText((maxW*(5-i)/5).toFixed(0),6,y+4);
+        ctx.fillText((maxW*i/5).toFixed(0),6,y+4);
       }
-      records.forEach(function (r) {
+      selected.forEach(function (r) {
         var x = 42+r.speed/maxS*(w-62), y = h-30-r.wet/maxW*(h-52);
         ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2);
         ctx.fillStyle = r.status === 'stable' ? '#2d8a68' : r.status === 'unstable' ? '#d05b55' : '#d39235';
         ctx.fill();
       });
     }
-    function renderCompare() {
+    function renderCompare(selected) {
       var box = $('#expCompare'); box.textContent = '';
-      var stable = records.filter(function (r) {
+      var stable = selected.filter(function (r) {
         return r.status === 'stable' && Number.isFinite(r.defect) && r.defect >= 0 && r.defect <= 100;
       }).sort(function (a,b) { return a.defect-b.defect || b.speed-a.speed; }).slice(0,3);
       if (!stable.length) { box.textContent = '保存稳定试验后，这里会自动生成候选方案。'; return; }
@@ -452,6 +489,7 @@
         trial.run_id = plan.run_id;
         trial.route = plan.context.route;
         trial.plan = plan;
+        trial.example=!!plan.example;
       }
       if (!load() || !save(records.concat(trial))) return;
       ['#expBatch','#expGap','#expDry','#expDefect','#expNote'].forEach(function (id) { $(id).value = ''; });
@@ -464,22 +502,27 @@
       return '"' + text.replace(/"/g,'""') + '"';
     }
     $('#expHistory').onclick = function () { window.AnalysisDesk.open('history'); };
-    $('#expExport').addEventListener('click', function () {
+    $('#expExport').onclick=()=>exportCsv(false);
+    $('#expAll').onclick=()=>exportCsv(true);
+    function exportCsv(all) {
+      if(all&&!confirm('导出本机所有产品、旧记录和示例，包括批次和备注。请妥善保管，继续吗？'))return;
       if (!load() || !records.length) return;
-      var csv = '时间 (UTC),批次,线速 (m/min),流量 (mL/min),有效宽度 (mm),间隙 (μm),湿厚 (μm),干面密度 (g/m²),缺陷率 (%),判定,备注,路线,计算记录 ID\r\n' +
-        records.map(function (r) {
-          return [r.time,r.batch,r.speed,r.flow,r.width,r.gap,r.wet,r.dry,r.defect,r.status,r.note,r.route,r.run_id].map(csvCell).join(',');
+      var csv = '时间 (UTC),产品,基材,涂层体系,示例,批次,线速 (m/min),流量 (mL/min),有效宽度 (mm),间隙 (μm),湿厚 (μm),干面密度 (g/m²),缺陷率 (%),判定,备注,路线,计算记录 ID\r\n' +
+        (all?records:currentRows()).map(function (r) {
+          const c=r.context||r.plan?.context||{};
+          return [r.time,c.product,c.substrate,c.coating,r.example||r.plan?.example?'是':'',r.batch,r.speed,r.flow,r.width,r.gap,r.wet,r.dry,r.defect,r.status,r.note,r.route,r.run_id].map(csvCell).join(',');
         }).join('\r\n');
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'}));
       a.download = '涂布试验记录.csv'; a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    });
+    }
     $('#expClear').addEventListener('click', function () {
       if (load() && records.length && window.confirm('清空本机全部 ' + records.length + ' 条试验记录？此操作无法撤销。')) {
         if (save([])) message('本机试验记录已清空。');
       }
     });
+    window.addEventListener('storage',e=>{if(e.key===key)refresh();});
     entry.addEventListener('click', function () {
       document.body.dataset.view = 'experiment';
       $$('.view').forEach(function (s) { s.classList.toggle('active', s === view); });

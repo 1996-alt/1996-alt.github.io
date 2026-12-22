@@ -61,7 +61,7 @@
     const changed=best.a.some((v,i)=>Math.abs(v-orig[i])>eps);
     if(!changed)best.a=orig;
     const before=M.compare({...r,price:dot(orig,p)/100},basis);
-    const v={...Object.fromEntries(tools.glue.fields.map(x=>[x.k,x.def])),preset:'blank',rows:String(n),plan:'area',area:+basis.area,dry:+basis.dry,loss:+basis.loss,pricing:'on',identify:'on',
+    const v={...Object.fromEntries(tools.glue.fields.map(x=>[x.k,x.def])),preset:'blank',rows:String(n),plan:'area',yieldRate:basis.yieldRate??100,area:+basis.area,dry:+basis.dry,loss:+basis.loss,pricing:'on',identify:'on',
       densityMode:changed?'mass':r.mode,measuredRho:r.rho,rdry:r.rd,twet:r.tw,target:r.S*100,addType:'ratio'};
     list.forEach((x,i)=>{
       const row={n:x.name,c:x.cat,w:best.a[i],s:x.f*100,r:x.f,price:p[i],species:x.species,rs:x.vs?x.ms/x.vs:1,rv:x.vv?x.mv/x.vv:1};
@@ -79,7 +79,7 @@
     const thermal=d.speed&&cap&&C.compatible(d,g,cap,true);
     function evaluate(input){
       const a=P.derive(input);
-      const cost=a.price!=null&&a.loss!=null?a.wet*a.price*(1+a.loss/100)/1000:null;
+      const cost=a.price!=null&&a.loss!=null?w.OrderModel.calculate({...a,area:1}).per:null;
       const heat=thermal&&a.solid<100?tools.capacity.calc({...cap,width:a.width,speed:a.speed,wet:a.wet,solid:a.solid}):null;
       const o={dry:a.dry,film:a.film??null,dryFilm:a.dryFilm??null,flow:a.flow??null,mass:a.mass??null,cost,power:heat?.power??null,margin:heat?heat.limit-a.speed:null};
       check(Object.values(o).every(x=>x==null||Number.isFinite(x)),'扰动值超出计算范围。');
@@ -123,7 +123,7 @@
   const dimensions={speed:'线速 m/min',width:'有效宽度 mm',flow:'流量 mL/min',gap:'间隙 µm',wet:'湿膜 µm',dry:'干涂量 g/m²',defect:'缺陷率 %'};
   function trials(rows,context,route){
     check(Array.isArray(rows),'本机试验记录格式异常。');
-    const matched=[],legacy=[];
+    const matched=[],legacy=[],examples=[];
     let other=0,invalid=0;
     for(const [index,r] of rows.entries()){
       if(!r||!Number.isFinite(Date.parse(r.time))||typeof r.batch!=='string'||!r.batch.trim()||
@@ -133,11 +133,11 @@
       const v={index,time:r.time,batch:r.batch,route:String(r.route||''),status:r.status};
       for(const k of Object.keys(dimensions))v[k]=r[k];
       if(!c)legacy.push(v);
-      else if(route.sameContext(c,context))matched.push(v);
+      else if(route.sameContext(c,context))(r.example||r.plan?.example?examples:matched).push(v);
       else other++;
     }
-    for(const a of [matched,legacy])a.sort((x,y)=>Date.parse(x.time)-Date.parse(y.time)||x.index-y.index);
-    return {matched,legacy,other,invalid};
+    for(const a of [matched,legacy,examples])a.sort((x,y)=>Date.parse(x.time)-Date.parse(y.time)||x.index-y.index);
+    return {matched,legacy,other,invalid,examples};
   }
   w.DecisionModel={shares,optimize,sensitivity,factors,forecast,trials,dimensions};
 })();

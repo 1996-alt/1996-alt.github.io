@@ -19,10 +19,30 @@
   };
   const context = () => ({...desk.getContext(), route:$('route').value.trim()});
   const inputs = () => Object.fromEntries(fields.map(key => [key, $(key).valueAsNumber]));
-  const current = snap => snap && M.sameContext(snap.context, context()) && snap.context.route === context().route &&
+  const current = snap => snap && !!snap.example===demo && M.sameContext(snap.context, context()) && snap.context.route === context().route &&
     fields.every(key => snap.inputs[key] === $(key).valueAsNumber);
   let latest = M.read();
   let report = null;
+  const drafts=new Map(),P=window.ProcessLink;
+  const project=()=>JSON.stringify(desk.getContext());
+  let currentProject=project(),demo=false;
+  function remember(){
+    drafts.set(currentProject,{demo,route:$('route').value,values:fields.map(k=>$(k).value)});
+  }
+  function restoreProject(){
+    const next=project();
+    if(next===currentProject)return;
+    remember();currentProject=next;
+    const draft=drafts.get(next);
+    if(draft){
+      $('route').value=draft.route;demo=draft.demo;
+      fields.forEach((k,i)=>$(k).value=draft.values[i]);
+    }else if(latest&&M.sameContext(latest.context,desk.getContext()))fill(latest);
+    else{
+      demo=false;$('route').value='ROUTE-001';
+      fields.forEach(k=>$(k).value=M.fields[k][2]);
+    }
+  }
   for (const [key, [label, unit, defaultValue, max]] of Object.entries(M.fields)) {
     const field = text($('routeInputs'), 'label', label);
     text(field, 'span', unit);
@@ -33,6 +53,7 @@
     field.appendChild(input);
   }
   function fill(snap) {
+    demo=!!snap.example;
     $('route').value = snap.context.route;
     fields.forEach(key => $(key).value = snap.inputs[key]);
   }
@@ -47,7 +68,8 @@
   }
   function renderReport(snapshot) {
     const parent = $('reportBody');
-    const trials = M.linkedTrials(snapshot.run_id);
+    const trials = M.linkedTrials(snapshot.run_id).filter(r=>M.sameContext(r.context||r.plan?.context,snapshot.context));
+    if(snapshot.example)text(parent,'p','含示例参数，仅供演示。');
     const when = new Date(snapshot.generated_at).toLocaleString('zh-CN', {hour12:false});
     const c = snapshot.context;
     text(parent, 'h3', [c.route, c.product, c.substrate, c.coating].join(' · '));
@@ -99,7 +121,9 @@
     }
     $('reportMessage').textContent = message;
     $('exportReport').disabled = $('printReport').disabled = !report;
-    desk.status(error ? '存储异常' : ready ? '本机已保存' : snapshot ? '待重新计算' : '未保存', !ready);
+    const d=P.derive(P.shared());
+    $('routeHint').textContent=(demo?'含示例工况，仅供演示。':'')+'路线独立试算。'+(d.width||d.film||d.rho?'可带入全局值 · '+[d.width&&d.width+' mm',d.film&&fmt(d.film)+' µm',d.rho&&d.rho+' kg/L'].filter(Boolean).join(' · '):'尚无可带入的全局参数。');
+    if(document.body.dataset.view==='route')desk.status(error?'存储异常':ready?'路线已保存':'路线待保存',!ready);
   }
   function calculate(e) {
     e.preventDefault();
@@ -109,10 +133,12 @@
       if (!c.route) throw Object.assign(new Error('请填写工艺路线编号'), {field:'route'});
       const values = inputs();
       const results = M.calculate(values);
-      if (!current(latest) || latest?.run_id !== M.read()?.run_id) {
+      const saved=M.read();
+      if (!current(latest) || latest?.run_id !== saved?.run_id) {
+        if(saved&&!M.sameContext(saved.context,c)&&!confirm('本机仅保存最近一条路线。替换 '+[saved.context.product,saved.context.substrate,saved.context.coating,saved.context.route].join(' · ')+' 的快照？已关联的试验保留。'))return;
         const snapshot = {
           run_id: crypto.randomUUID(), formula_version:'CAP-2', context:c, inputs:values,
-          results, generated_at:new Date().toISOString(),
+          results, example:demo, generated_at:new Date().toISOString(),
           note:'按月计划工时与开机率折算，不含额外换型损失和不良品。'
         };
         M.save(snapshot);
@@ -130,7 +156,24 @@
   }
   $('estimate').onsubmit = calculate;
   $('estimate').oninput = $('route').oninput = refresh;
-  document.addEventListener('desk-context', refresh);
+  document.addEventListener('desk-context',()=>{restoreProject();refresh();});
+  document.addEventListener('route-open',refresh);
+  document.addEventListener('global-updated',refresh);
+  $('routeTools').onclick=()=>document.querySelector('#sideNav [data-key="calc"]').click();
+  $('pullProcess').onclick=()=>{
+    const g=P.shared(),d=P.derive(g);
+    const changes=[['width_m',d.width/1000],['wet_thickness_um',d.film],['density_kg_l',d.rho]].filter(([,x])=>x>0);
+    if(!changes.length){P.edit();return;}
+    if(!confirm(changes.map(([k,v])=>M.fields[k][0]+' '+$(k).value+' → '+fmt(v)+' '+M.fields[k][1]).join('\n')+'\n仅更新所列字段，月产能和工时不变。'))return;
+    for(const [k,v] of changes)$(k).value=v;
+    demo=!!g.trialDemo||demo&&changes.length<3;refresh();
+  };
+  $('pushRoute').onclick=()=>{
+    try{
+      const v=inputs(),r=M.calculate(v);
+      P.edit({width:v.width_m*1000,speed:r.required_speed_m_min,basis:'film',amount:v.wet_thickness_um,rho:v.density_kg_l,trialDemo:demo||undefined},'带入路线估算线速、幅宽、湿膜和湿液密度。月目标不替代订单面积，请核对配方及其他保留值。');
+    }catch(e){$('calcError').textContent=e.message;}
+  };
   window.addEventListener('pageshow', refresh);
   window.addEventListener('storage', event => {
     if (event.key === M.KEY || event.key === M.TRIALS) refresh();
@@ -138,21 +181,23 @@
   $('restore').onclick = () => {
     latest = M.read();
     if (latest) {
-      fill(latest);
+      if(!M.sameContext(latest.context,desk.getContext())&&!confirm('切换至已存路线的产品条件 '+[latest.context.product,latest.context.substrate,latest.context.coating].join(' · ')+'？'))return;
       desk.setContext(latest.context);
+      document.dispatchEvent(new Event('desk-context'));
+      fill(latest);
       M.saveContext(desk.getContext());
     }
     refresh();
   };
   $('clearDraft').onclick = () => {
     const s = M.read();
-    if (!s || !confirm('移除最近的路线快照？试验历史将保留，当前报告将不可用。')) return;
+    if (!s || !confirm('移除最近的路线快照 '+[s.context.product,s.context.substrate,s.context.coating,s.context.route].join(' · ')+'？试验历史将保留，当前报告将不可用。')) return;
     try { localStorage.removeItem(M.KEY); latest = null; refresh(); }
     catch (_) { $('reportMessage').textContent = '移除失败，请检查浏览器存储权限。'; }
   };
   $('toTrial').onclick = () => {
     refresh();
-    if (!$('toTrial').disabled) location.href = 'index.html?view=experiment&run=' + encodeURIComponent(latest.run_id);
+    if (!$('toTrial').disabled) window.TrialStudio.open(latest);
   };
   $('printReport').onclick = () => { refresh(); if (report) window.print(); };
   $('exportReport').onclick = () => {
@@ -165,6 +210,6 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   };
-  if (latest) fill(latest);
+  if (latest&&M.sameContext(latest.context,desk.getContext())) fill(latest);
   refresh();
 })();

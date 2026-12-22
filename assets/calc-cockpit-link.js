@@ -191,7 +191,7 @@
     var id = currentCalcId();
     if (!FROM_NAMES[id]) return;
     if (hasCalcError()) {
-      toast('当前输入有误，无法带入驾驶舱');
+      toast('当前输入有误，无法带入产线模拟');
       return;
     }
     var params = collect(id);
@@ -208,7 +208,7 @@
     btn.id = 'calcToCockpit';
     btn.type = 'button';
     btn.className = 'ghost';
-    btn.textContent = '带入驾驶舱';
+    btn.textContent = '带入产线模拟';
     btn.hidden = true;
     btn.addEventListener('click', onBringClick);
     actions.appendChild(btn);

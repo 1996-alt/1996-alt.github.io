@@ -21,10 +21,10 @@
   function energy(g,v,cap){
     const d=P.derive(g);
     check(d.speed&&d.width&&d.wet&&d.area&&d.loss!=null&&d.price!=null,'请在全局参数补齐涂宽、线速、湿涂量换算条件、订单面积、单价和备料加成。');
-    const yieldRate=num(v.yieldRate,'面积良率（大于 0，至多 100%）',pos,100)/100;
-    const area=d.area/yieldRate,hours=area/(60*d.width/1000*d.speed);
-    const net=area*d.wet/1000,total=net*(1+d.loss/100);
-    const material=total*d.price,base=area*num(v.base,'基材及其他按面积成本');
+    const yieldRate=w.OrderModel.rate(g.yieldRate??v.yieldRate);
+    if(g.yieldRate!=null&&v.yieldRate!=null)check(yieldRate===Number(v.yieldRate),'良率与全局订单不一致，请重新读取。');
+    const {gross:area,hours,net,total,material}=w.OrderModel.calculate({...d,yieldRate});
+    const base=area*num(v.base,'基材及其他按面积成本');
     const operation=hours*num(v.hour,'非能源小时费用')+num(v.fixed,'每单固定费用');
     const electric=num(v.electric,'电价'),start=num(v.start,'开机额外用电');
     let power,gas=0,gasCost=0,margin=null;
@@ -88,7 +88,7 @@
       }else if(cap)flags.push('无挥发分，另核固化');
       return {code,x,id:'D'+String(i+1).padStart(2,'0'),flow:calc.flow,dry:calc.dry,flags};
     });
-    return {axes,rows,reps,centers,response:v.response,seed:+v.seed,env,cap};
+    return {example:!!g.trialDemo,axes,rows,reps,centers,response:v.response,seed:+v.seed,env,cap};
   }
   function effects(plan,values){
     const {rows,axes,response}=plan;
@@ -105,7 +105,11 @@
       for(const i of corners)(idx.reduce((s,j)=>s*rows[i].code[j],1)>0?plus:minus).push(y[i]);
       terms.push(finite({name:idx.map(j=>factors[axes[j].k].split(' ')[0]).join(' × '),value:mean(plus)-mean(minus)}));
     }
-    return finite({terms:terms.sort((a,b)=>Math.abs(b.value)-Math.abs(a.value)),curve:mid.length?mean(mid)-mean(corners.map(i=>y[i])):null});
+    terms.sort((a,b)=>Math.abs(b.value)-Math.abs(a.value));
+    const tol=64*Number.EPSILON*Math.max(1,...y.map(Math.abs)),top=Math.abs(terms[0].value);
+    const leaders=top<=tol?[]:terms.filter(x=>top-Math.abs(x.value)<=tol).map(x=>x.name);
+    const conclusion=leaders.length?(leaders.length>1?'并列最大效应项 · ':'最大效应项 · ')+leaders.join('、'):'未观察到可区分效应';
+    return finite({terms,leaders,conclusion,curve:mid.length?mean(mid)-mean(corners.map(i=>y[i])):null});
   }
   function importTrials(plan,records,prefix){
     check(prefix.trim()&&['defect','dry','wet'].includes(plan.response),'请输入批次前缀，并选择历史记录包含的指标。');
@@ -127,9 +131,19 @@
       if(seen.has(key))return;
       seen.add(key);items.push({id:'auto'+items.length,name:'候选 '+(items.length+1),recipe:res.recipe,example:plan.example,sources:plan.sources,shares:res.next});
     }
-    const basis={dry:v.dry,area:v.area,loss:v.loss};
+    const basis={dry:v.dry,area:v.area,yieldRate:v.yieldRate,loss:v.loss};
     insert(D.optimize(plan.recipe,basis,v));
     const lo=+v.min,hi=+v.max;
+    // 两行留膜比例相同时沿占比区间采样，保留不同的成本与需热组合。
+    if(plan.recipe.list.length===2&&plan.recipe.list[0].f===plan.recipe.list[1].f){
+      const [a,b]=v.lines;
+      const left=Math.max(+a.min,100-b.max),right=Math.min(+a.max,100-b.min);
+      if(right>left)for(let i=0;i<=20;i++){
+        const share=left+(right-left)*i/20;
+        insert(D.optimize(plan.recipe,basis,{...v,lines:[{...a,min:share,max:share},b]}));
+      }
+      return items;
+    }
     if(hi>lo)for(let i=0;i<=20;i++){
       const s=lo+(hi-lo)*i/20;
       try{insert(D.optimize(plan.recipe,basis,{...v,min:s,max:s}));}
@@ -152,8 +166,8 @@
       const fields={cost:out.cost,mass:out.mass,power:out.power,dist:target==null?null:Math.abs(out.solid-target),
         visc:viscosity==null||!filled(vis)?null:Math.abs(num(vis,'实测黏度',pos)-viscosity)};
       const reason=keys.filter(k=>fields[k]==null).map(k=>goals[k]+'缺数据');
-      if(limit!=null&&(out.cost==null||out.cost>limit))reason.push('原料费超限或缺价');
-      if(maxHeat!=null&&(out.power==null||out.power>maxHeat))reason.push('需热超限或组分、工况不全');
+      if(limit!=null&&(out.cost==null||out.cost>limit))reason.push(out.cost==null?'原料缺价':'原料费超限');
+      if(maxHeat!=null&&(out.power==null||out.power>maxHeat))reason.push(out.power==null?'组分或工况不全':'需热超限');
       if(reason.length)excluded.push({item,reason:reason.join('、')});
       else ok.push({item,out,fields});
     }
@@ -165,5 +179,23 @@
     }
     return {ok:ok.sort((a,b)=>b.score-a.score||Number(b.front)-Number(a.front)),excluded,keys,basis,settings:v};
   }
-  w.Engineering={matched,energy,factors,responses,design,effects,importTrials,candidates,rank,goals};
+  // 仅比较当前模式下生效的输入，忽略隐藏行和重新创建的对象引用。
+  function sameInput(id,a,b){
+    if(!a||!b)return !a&&!b;
+    return tools[id].fields.every(f=>{
+      const left=!f.when||!!f.when(a),right=!f.when||!!f.when(b);
+      return left===right&&(!left||String(a[f.k])===String(b[f.k]));
+    });
+  }
+  function costKey(g){
+    const d=P.derive(g);
+    return JSON.stringify([d.price,d.loss,d.yieldRate]);
+  }
+  function validSens(s){
+    return !!s.sens&&(!s.sens.costKey||s.sens.costKey===costKey(P.shared()))&&(!s.sens.cap||sameInput('capacity',s.sens.cap,C.read('capacity')?.v));
+  }
+  function sameChecks(p,env,cap){
+    return sameInput('window',p.env?.v,env?.v)&&sameInput('capacity',p.cap?.v,cap?.v);
+  }
+  w.Engineering={costKey,sameInput,sameChecks,validSens,matched,energy,factors,responses,design,effects,importTrials,candidates,rank,goals};
 })();

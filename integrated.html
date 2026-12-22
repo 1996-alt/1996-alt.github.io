@@ -6,70 +6,10 @@
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="#007aff">
   <title>路线估算与报告 · 涂布工艺助手</title>
-  <link rel="stylesheet" href="assets/style.min.css?v=1219">
-  <link rel="stylesheet" href="assets/ios-theme.css?v=1219">
-  <script defer src="assets/version.min.js?v=1222b"></script>
-  <script defer src="assets/route-model.js?v=1219"></script>
-  <script defer src="assets/desk-shell.js?v=1222b"></script>
-  <script defer src="assets/route-page.js?v=1219"></script>
+  <script>location.replace('index.html?view='+(location.hash==='#reportCard'?'report':'route'))</script>
 </head>
-<body class="route-page">
-  <div id="deskShell"></div>
-  <main class="wrap">
-    <section id="calcCard">
-      <div class="route-title">
-        <h1>路线估算</h1>
-        <label>工艺路线编号<input type="text" id="route" maxlength="80" value="ROUTE-001" form="estimate" required autocomplete="off"></label>
-      </div>
-      <div class="route-grid">
-        <form id="estimate" class="card" novalidate>
-          <h2>生产条件</h2>
-          <div id="routeInputs"></div>
-          <p class="route-note">月计划工时按扣除停机前填写，开机率只折算一次。估算未扣除换型损失与不良品。</p>
-          <div class="actions">
-            <button class="primary" type="submit">计算并保存</button>
-            <a href="index.html?view=calc">全部计算工具 →</a>
-          </div>
-          <div id="calcError" role="alert"></div>
-        </form>
-        <section id="calcResult" class="card">
-          <h2>估算结果</h2>
-          <div id="liveValues" aria-live="polite"></div>
-          <p class="route-note" id="nextAction" role="status"></p>
-          <button id="toTrial" class="primary" type="button" disabled>带入试验 →</button>
-          <details class="formula"><summary>查看计算依据</summary>
-            <p>线速 = 月目标面积 ÷ 有效幅宽 ÷ 月计划工时 ÷ 开机率小数 ÷ 60。</p>
-            <p>体积流量（mL/min）= 线速（m/min）× 幅宽（m）× 湿膜厚度（μm）。</p>
-            <p>质量流量（kg/h）= 体积流量（mL/min）× 0.06 × 湿胶密度（kg/L）。</p>
-          </details>
-        </section>
-      </div>
-    </section>
-    <section class="card" id="reportCard" tabindex="-1" aria-label="路线报告">
-      <div class="report-head"><h2>路线报告</h2>
-        <div class="actions">
-          <button type="button" id="printReport" class="ghost" disabled>打印 / 存为 PDF</button>
-          <button type="button" id="exportReport" class="ghost" disabled>导出 JSON</button>
-        </div>
-      </div>
-      <p id="reportMessage" role="status"></p>
-      <div id="reportBody"></div>
-      <div class="actions" id="savedActions" hidden>
-        <button type="button" id="restore" class="ghost">恢复保存的条件</button>
-        <button type="button" id="clearDraft">移除本机快照</button>
-      </div>
-    </section>
-    <details class="card" id="checks">
-      <summary>现场复核清单</summary>
-      <dl>
-        <dt>开题</dt><dd>核对湿干膜换算、线速及供胶流量单位。</dd>
-        <dt>安全</dt><dd>核对当批 SDS 和批准的控制要求。烘箱排风工具与 RTO 图表的默认计算条件不同，不能混用。</dd>
-        <dt>来料</dt><dd>依据批准标准核对物料代码、固含、黏度与检测频率。</dd>
-        <dt>上线</dt><dd>复核线速、测厚基准和烘箱分段。</dd>
-        <dt>异常</dt><dd>记录缺陷表现、位置与频率，核查原因和验证措施。</dd>
-      </dl>
-    </details>
-    <p class="route-note">仅供工程估算。安全、排放和放行结论须依据现场检测、当批 SDS 与批准文件复核。</p>
-  </main>
+<body>
+  <a href="index.html?view=route">打开路线估算</a>
+  <a href="index.html?view=report">打开路线报告</a>
 </body>
 </html>

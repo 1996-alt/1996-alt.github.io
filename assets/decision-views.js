@@ -7,7 +7,7 @@ window.createDecisionViews=function(ui){
   const trialPage=()=>document.querySelector('#sideNav [data-key="experiment"]').click();
   function costSummary(host,x){
     const {plan,basis:b,res}=x;
-    txt(host,plan.name+(plan.example?'（含示例）':'')+' · '+b.area+' m² · '+b.dry+' g/m² · 备料加成 '+b.loss+'% · 固含范围 '+res.low+'–'+res.high+'%');
+    txt(host,plan.name+(plan.example?'（含示例）':'')+' · '+b.area+' m² 合格 · 良率 '+b.yieldRate+'% · '+b.dry+' g/m² · 备料加成 '+b.loss+'% · 固含范围 '+res.low+'–'+res.high+'%');
     stats(host,[['原方案原料费',res.before.cost,'元'],['约束内最低成本',res.after.cost,'元'],[res.save<0?'增加成本':'可节约',Math.abs(res.save),'元'],['优化后每平米',res.after.perArea,'元/m²']]);
     txt(host,'质量固含 '+fmt(res.before.solid)+' → '+fmt(res.after.solid)+'%　·　备料 '+fmt(res.before.total)+' → '+fmt(res.after.total)+' kg　·　理论脱除 '+fmt(res.before.mass)+' → '+fmt(res.after.mass)+' kg。');
     if(res.changed)err(host,'配比已变，请重新测量湿液和干膜密度，核对黏度、相容性、反应比例与使用性能。');
@@ -26,7 +26,8 @@ window.createDecisionViews=function(ui){
     const pick=input(grid(box),'参考方案',plan.id,'select',plans.map(x=>[x.id,x.name]));
     pick.onchange=()=>{state.optId=+pick.value;state.optimized=null;render('optimize');};
     const shares=D.shares(r),initial=state.basis||{},saved=plan.opt;
-    const f=controls(box,[['area','净面积 m²'],['dry','目标干涂量 g/m²'],['loss','备料加成 %'],['min','最低固含 %'],['max','最高固含 %']],saved||{...initial,min:r.S*100,max:r.S*100});
+    const f=controls(box,[['area','合格面积 m²'],['yieldRate','面积良率 %'],['dry','目标干涂量 g/m²'],['loss','备料加成 %'],['min','最低固含 %'],['max','最高固含 %']],saved||{...initial,min:r.S*100,max:r.S*100});
+    if(state.optPending)err(box,'订单条件已更新，请重新计算最低成本。');
     txt(box,'各行按湿料质量占比约束。上下限相同即锁定，默认保持原配方和固含。单价须采用同一到货口径，空白不计作零。');
     const lines=r.list.map((x,i)=>{
       const row=add(box,'div',null,'dx-line');
@@ -43,9 +44,9 @@ window.createDecisionViews=function(ui){
       clear();
       try{
         if([f,...lines].some(m=>Object.values(m).some(c=>!c.validity.valid)))throw Error('请检查数值。');
-        const {area,dry,loss}=plan.opt,basis={area,dry,loss};
+        const {area,dry,loss,yieldRate}=plan.opt,basis={area,dry,loss,yieldRate};
         const res=D.optimize(r,basis,plan.opt);
-        state.optimized={res,basis,plan};
+        state.optPending=false;state.optimized={res,basis,plan};
         const result=panel(out,'同一干涂量下的原料成本');
         costSummary(result,state.optimized);
         table(result,['物料','原占比 %','建议占比 %','建议备料 kg','原料费 元','节约 元'],r.list.map((x,i)=>{
@@ -55,7 +56,7 @@ window.createDecisionViews=function(ui){
         txt(result,'按各行到货价与留膜比例求连续配比的最低原料成本，不含能耗、起订量、包装取整或质量成本。未设置的性能和反应约束不参与优化。');
         const row=bar(result);
         const name=plan.name+' · 成本试算'+(plan.example?'（含示例）':'');
-        button(row,'预览写入全局参数',()=>P.edit({...C.recipePatch(res.recipe),origin:name,refs:plan.sources},'仅带入优化后的质量口径。配比改变后需重新确认物性。'),true);
+        button(row,'预览写入全局参数',()=>P.edit({...C.recipePatch(res.recipe),trialDemo:plan.example,origin:name,refs:plan.sources},'仅带入优化后的质量口径。配比改变后需重新确认物性。'),true);
         button(row,'另存为对比方案',()=>{
           if(plans.length>=4){err(result,'已满四份，请先在方案对比中移除不需要的快照。');return;}
           const id=state.next++;
@@ -69,8 +70,8 @@ window.createDecisionViews=function(ui){
     }
     box.oninput=e=>{if(e.target!==pick)clear();};
     button(buttons,'计算最低成本',solve,true);
-    button(buttons,'读取对比条件',()=>{for(const k of ['dry','area','loss'])f[k].value=state.basis?.[k]??'';clear();});
-    button(buttons,'读取全局订单',()=>{const g=P.derive(P.shared());for(const k of ['dry','area','loss'])f[k].value=g[k]??'';clear();});
+    button(buttons,'读取对比条件',()=>{for(const k of ['dry','area','yieldRate','loss'])f[k].value=state.basis?.[k]??'';clear();});
+    button(buttons,'读取全局订单',()=>{const g=P.derive(P.shared());for(const k of ['dry','area','yieldRate','loss'])f[k].value=g[k]??'';clear();});
     button(buttons,'锁回原配比',()=>{lines.forEach((x,i)=>x.min.value=x.max.value=shares[i]);f.min.value=f.max.value=r.S*100;clear();});
     if(state.optimized?.plan===plan)solve();
   }
@@ -113,7 +114,7 @@ window.createDecisionViews=function(ui){
           const delta=[a,b].filter(t=>t!=null).map(t=>Math.abs(t-base));
           return {...x,a,b,label:units[x.k],size:delta.length?Math.max(...delta):null};
         }).sort((a,b)=>b.size-a.size);
-        session.sens={items,base,pct:z.pct,name:outputs[k],basis,thermal:z.thermal,cap:z.thermal?cap:null};
+        session.sens={costKey:k==='cost'?w.Engineering.costKey(g):null,items,base,pct:z.pct,name:outputs[k],basis,thermal:z.thermal,cap:z.thermal&&['margin','power'].includes(k)?cap:null};
         const result=panel(out,'影响排序');
         sensSummary(result,session.sens);
         table(result,['因素','原值','降低后输入','输出 ↓','升高后输入','输出 ↑','最大绝对变化'],items.map(x=>[x.label,x.center,x.down.x,x.a,x.up.x,x.b,x.size]));
@@ -152,15 +153,15 @@ window.createDecisionViews=function(ui){
     let data;
     try{data=readTrials();}catch(e){err(box,e.message);return;}
     const opt=state.filter||{scope:'matched',batch:'',route:'',status:''};
-    txt(box,'当前产品条件 '+data.matched.length+' 条 · 未标条件 '+data.legacy.length+' 条 · 其他条件 '+data.other+' 条 · 跳过异常 '+data.invalid+' 条。仅本机读取，未标条件的记录单列。');
+    txt(box,'当前产品条件 '+data.matched.length+' 条 · 示例 '+data.examples.length+' 条 · 未标条件 '+data.legacy.length+' 条 · 其他条件 '+data.other+' 条 · 跳过异常 '+data.invalid+' 条。仅本机读取，未标条件的记录单列。');
     const routes=[...new Set(data[opt.scope].map(x=>x.route).filter(Boolean))];
-    const f=controls(box,[['scope','记录范围','select',[['matched','当前产品条件'],['legacy','未标条件的旧记录']]],['route','工艺路线','select',[['','全部路线'],...routes.map(x=>[x,x])]],['status','试验判定','select',[['','全部判定'],...Object.entries(status)]],['batch','批次包含','text']],opt);
+    const f=controls(box,[['scope','记录范围','select',[['matched','当前产品条件'],['legacy','未标条件的旧记录'],['examples','同条件示例']]],['route','工艺路线','select',[['','全部路线'],...routes.map(x=>[x,x])]],['status','试验判定','select',[['','全部判定'],...Object.entries(status)]],['batch','批次包含','text']],opt);
     const list=add(host,'div');
     function draw(){
       list.replaceChildren();state.hist=null;
       const cfg=state.filter=values(f),rows=chooseHistory(data,cfg);
-      const legacy=cfg.scope==='legacy';
-      if(legacy)err(list,'旧批次缺少完整产品条件，仅供人工对照，不进入报告、全局参数或趋势。');
+      const legacy=cfg.scope!=='matched';
+      if(legacy)err(list,'旧记录或示例仅供人工对照，不进入报告、全局参数或趋势。');
       if(!rows.length){txt(panel(list,'没有符合条件的记录'),'可调整筛选，或在「试验优化」保存实测数据。历史试验只保存在原浏览器中。');return;}
       const info=panel(list,rows.length+' 条 · 按保存时间排列');
       stats(info,[['稳定记录',rows.filter(x=>x.status==='stable').length,'次'],['平均缺陷率',rows.reduce((a,x)=>a+x.defect,0)/rows.length,'%'],['最低缺陷率',Math.min(...rows.map(x=>x.defect)),'%']]);
@@ -267,7 +268,8 @@ window.createDecisionViews=function(ui){
   function report(article){
     const st=space(),s=run(),x=st.optimized;
     if(x&&st.plans.includes(x.plan))costSummary(panel(article,'成本优化 · 独立订单试算'),x);
-    if(s.sens&&(!s.sens.cap||s.sens.cap===C.read('capacity')?.v))sensSummary(panel(article,'敏感性 · 当前工况试算'),s.sens);
+    if(w.Engineering.validSens(s))sensSummary(panel(article,'敏感性 · 当前工况试算'),s.sens);
+    else if(s.sens)err(panel(article,'敏感性'),'价格、良率或干燥条件已更改，请重新打开敏感性分析。');
     if(st.hist||s.forecast?.trial){
       try{
         const data=readTrials();

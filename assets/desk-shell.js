@@ -3,7 +3,7 @@
   'use strict';
   const byId = id => document.getElementById(id);
   const model = window.CoatingRoute;
-  const integrated = !byId('tabs');
+  let showingReport=false;
   const groups = [
     ['工作台', [
       ['dashboard','工艺驾驶舱','M3 19a10 10 0 1 1 18 0H3zM12 15l5-7M7 12h.1M12 7h.1'],
@@ -41,8 +41,7 @@
     ['设置', [['admin', '本机数据与备份', 'M12 3C1 3 1 9 12 9S23 3 12 3M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0']]]
   ];
   const icon = d => '<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="' + d + '"/></svg>';
-  const href = key => key === 'route' ? 'integrated.html' :
-    key === 'report' ? 'integrated.html#reportCard' : 'index.html?view=' + key;
+  const href = key => 'index.html?view=' + key;
   const labels = {product:'当前产品', substrate:'基材', coating:'涂层体系'};
   byId('deskShell').innerHTML =
     '<aside id="rail" aria-label="工作区导航"><div class="desk-logo"><span>' + icon('M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5') +
@@ -56,7 +55,7 @@
     '<div class="context-fields">' + Object.entries(model.choices).map(([key, choices]) =>
       '<label><span>' + labels[key] + '</span><select id="' + key + '" aria-label="' + labels[key] + '">' +
       choices.map(x => '<option>' + x + '</option>').join('') + '</select></label>').join('') +
-    '<div class="desk-state"><span>数据状态</span><strong id="dataStatus" role="status">本机数据</strong></div></div></div></header>';
+    '<div class="desk-state"><span>数据状态</span><strong id="dataStatus" role="button" tabindex="0" aria-label="查看数据状态">本机数据</strong></div></div></div></header>';
 
   const rail = byId('rail'), open = byId('openRail'), shade = byId('shade');
   const small = matchMedia('(max-width: 850px)');
@@ -88,8 +87,24 @@
     const { snapshot, error } = model.load();
     if (error) return status('存储异常', true);
     const matches = snapshot && model.sameContext(snapshot.context, getContext());
-    status(matches ? '本机已保存' : snapshot ? '条件已变更' : '仅本机', snapshot && !matches);
+    const has=Object.keys(window.ProcessLink.shared()).length>1;
+    status((matches?'路线已存':'路线未存')+' · '+(has?'工况暂存':'工况未填'),false);
   }
+  function showStatus(){
+    const {add}=window.MaterialLibrary,dlg=add(document.body,'dialog',null,'pl-dialog');
+    const {snapshot,error}=model.load();
+    add(dlg,'strong','当前产品的数据状态');
+    add(dlg,'p','全局参数、工具草稿和分析仅在本页暂存，刷新或关闭前请导出报告。');
+    add(dlg,'p',error||(snapshot&&model.sameContext(snapshot.context,getContext())?'路线已保存 · '+new Date(snapshot.generated_at).toLocaleString('zh-CN'):'本机最近的路线快照不属于当前条件或尚未保存。'));
+    try{
+      const data=window.DecisionModel.trials(JSON.parse(localStorage.getItem(model.TRIALS)||'[]'),getContext(),model);
+      add(dlg,'p','本机已保存试验 '+data.matched.length+' 条'+(data.matched.length?' · 最近 '+new Date(data.matched.at(-1).time).toLocaleString('zh-CN'):''));
+    }catch{add(dlg,'p','试验记录暂不可读。');}
+    add(dlg,'button','关闭').onclick=()=>dlg.close();
+    dlg.onclose=()=>dlg.remove();dlg.showModal();
+  }
+  byId('dataStatus').onclick=showStatus;
+  byId('dataStatus').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();showStatus();}};
   setContext(model.context());
   reflect();
   keys.forEach(k => byId(k).addEventListener('change', () => {
@@ -100,7 +115,8 @@
   }));
   window.Desk = {getContext, setContext, status, reflect};
   function sync() {
-    const current = integrated ? (location.hash === '#reportCard' ? 'report' : 'route') : document.body.dataset.view;
+    const current = document.body.dataset.view==='route'&&showingReport?'report':document.body.dataset.view;
+    if(document.body.dataset.view!=='route')reflect();
     byId('sideNav').querySelectorAll('a').forEach(a => {
       if (a.dataset.key === current) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -109,12 +125,16 @@
   function tab(key) {
     return Array.from(byId('tabs').querySelectorAll('button[data-view]')).find(b => b.dataset.view === key);
   }
-  if (!integrated) {
+  {
     window.AnalysisDesk.initialize();
     new MutationObserver(sync).observe(document.body, {attributes:true, attributeFilter:['data-view']});
     const url = new URL(location.href);
     const hashView = /^#view-([a-z0-9]+)$/.exec(url.hash);
     const target = url.searchParams.get('view') || (hashView && hashView[1]) || (!url.search && !url.hash ? 'dashboard' : '');
+    if(['route','report'].includes(target)){
+      showingReport=target==='report';tab('route').click();
+      if(showingReport)window.addEventListener('load',()=>byId('reportCard').scrollIntoView(),{once:true});
+    }
     if (['experiment','slot','twin','r1desk',...Object.keys(window.AnalysisDesk.pages)].includes(target)) {
       const button = tab(target);
       if (button) button.click();
@@ -128,18 +148,11 @@
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const key = a.dataset.key;
     if (small.matches) menu(false);
-    if (integrated) {
-      if (key === 'route' || key === 'report') {
-        e.preventDefault();
-        if (key === 'route') {
-          history.replaceState(null, '', location.pathname + location.search);
-          window.scrollTo(0, 0);
-        } else {
-          location.hash = 'reportCard';
-          byId('reportCard').scrollIntoView();
-        }
-        sync();
-      }
+    if(key==='route'||key==='report'){
+      e.preventDefault();showingReport=key==='report';
+      tab('route').click();history.replaceState(null,'',a.href);
+      document.dispatchEvent(new Event('route-open'));sync();
+      if(showingReport)byId('reportCard').scrollIntoView();else window.scrollTo(0,0);
       return;
     }
     const button = tab(key);

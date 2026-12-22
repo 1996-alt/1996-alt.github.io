@@ -80,3 +80,10 @@ body[data-view=analysis] .wrap.foot>button:last-of-type{display:none}
 #view-doe .pl-grid:has(select[aria-label$="因素"]){grid-template-columns:repeat(2,minmax(0,1fr))}
 #view-doe .pl-grid:has(select[aria-label$="因素"])>label:first-child,#view-energy label:has(select),#view-multi label:has(select){grid-column:1/-1}
 }
+
+#dataStatus{cursor:pointer;line-height:1.45;font-size:13px}
+#dataStatus:hover{text-decoration:underline}
+#view-route .actions{margin-top:12px}
+@media print{
+  body[data-view="route"] :is(#deskShell,footer,.hero,#legacyControls){display:none!important}
+}
