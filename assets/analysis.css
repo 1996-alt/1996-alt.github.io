@@ -63,3 +63,20 @@ body[data-view=analysis] .wrap.foot>button:last-of-type{display:none}
 .dx-bars i{background:#168676;height:10px;border-radius:5px;border-top:7px solid #168676}
 .dx-bars b{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:640px){.dx-line .pl-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dx-line label{font-size:12px}}
+
+.ax-view .pl-grid[hidden]{display:none}
+.eng-hero{background:linear-gradient(115deg,#eff8ff,#f0fbf6);border-color:#cddfe8}
+.eng-hero>strong{display:block;font-size:14px;color:#087161;margin-bottom:8px}
+.eng-hero h3{font-size:22px}
+.eng-hero .ax-stats>div{background:#ffffffde}
+.eng-cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr))}
+.eng-cards>.ax-card{margin:0}
+.eng-cards .ax-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-doe .pl-grid{margin:12px 0}
+#view-doe .pl-grid:has(select[aria-label$="因素"]){grid-template-columns:1.35fr 1fr 1fr}
+#view-multi .pl-grid{margin-bottom:14px}
+#view-energy .pl-grid select,#view-doe .pl-grid select,#view-multi .pl-grid select{min-width:0;max-width:100%}
+@media(max-width:640px){
+#view-doe .pl-grid:has(select[aria-label$="因素"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-doe .pl-grid:has(select[aria-label$="因素"])>label:first-child,#view-energy label:has(select),#view-multi label:has(select){grid-column:1/-1}
+}

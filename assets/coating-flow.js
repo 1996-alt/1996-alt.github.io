@@ -223,6 +223,8 @@
     }
     if(data.envelope)button(bar,'核对干燥能力',()=>process().go('capacity'));
     else if(data.zones)button(bar,'查看工艺窗口',()=>process().go('window'));
+    if(data.zones)button(bar,'能耗与综合成本',()=>api.view('energy'));
+    if(data.envelope)button(bar,'试验设计 DOE',()=>api.view('doe'));
     button(bar,'按现象诊断',()=>api.diagnose());
   }
   w.CoatingFlow={read:id=>cache.get(id),rank,recipePatch,compatible,joint,evidence,diagnose,note,show,clear:()=>cache.clear()};

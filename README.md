@@ -2,6 +2,14 @@
 
 [打开工作台](https://1996-alt.github.io/) · [路线估算与报告](https://1996-alt.github.io/integrated.html) · [计算工具](https://1996-alt.github.io/index.html?view=calc) · [溶剂与材料](https://1996-alt.github.io/index.html?view=chem&sec=solvent)
 
+## 2026.12.22 工程分析更新
+
+- [工艺驾驶舱](https://1996-alt.github.io/index.html?view=dashboard)作为无参数首页，汇总同工况的供液、涂布、分区热量、质量提示与订单成本，单独列出同产品的方案和试验。无设备连接。可用「预览虚构工况」验证换算。
+- [智能试验设计 DOE](https://1996-alt.github.io/index.html?view=doe)支持 2–4 个因素、1–3 次角点重复和 0、3 或 5 个中心点。可参考敏感性选择因素，检查已匹配的窗口和分区干燥条件。按编号输入实测响应或匹配同产品试验，计算主效应、两因素交互和中心偏差。设计参考 [NIST 全因子设计](https://www.itl.nist.gov/div898/handbook/pri/section3/pri3331.htm)和[中心点安排](https://www.itl.nist.gov/div898/handbook/pri/section3/pri337.htm)。
+- [能耗与综合成本](https://1996-alt.github.io/index.html?view=energy)按合格面积和良率求毛面积，再按毛面积算用料、工时与电气费用。备料加成只用于采购量。可选择实测功率和用气流量，或根据已核对的分区热量估算全电加热。填写的成本项决定核算范围。
+- [多目标配方优化](https://1996-alt.github.io/index.html?view=multi)比较已有方案或在成本优化边界内生成候选。可选成本、理论脱除量、固含偏差、挥发需热和实测黏度偏差。筛选仅对本轮候选有效。入围配比需重新验证物性与性能。
+- 通过同一页的侧栏切换功能，工艺分析报告自动汇总。分析和导出均在浏览器本地完成，刷新前请导出所需结果。
+
 ## 2026.12.22 更新
 
 - [配方成本优化](https://1996-alt.github.io/index.html?view=optimize)从配方综合计算加入方案。按每行到货价、湿料质量占比上下限和总固含范围，在相同干涂量、面积与备料加成下比较原料费。默认锁定原配比。配比变更后不沿用原密度，需另核性能与反应配比。

@@ -232,7 +232,7 @@
       if(!calc||active.id!=='window')button(row,'工艺窗口',()=>go('window'));
       button(row,'缺陷诊断',()=>api.diagnose());
       if(!calc||active.id!=='capacity')button(row,'干燥能力',()=>go('capacity'));
-      const text=[global.trialDemo?'含反推示例':'',global.origin,summary(global),mixName(global.mix),present(global.area)?global.area+' m²':'',present(global.price)?global.price+' 元/kg':'',present(global.loss)?'备料加成 '+global.loss+'%':''].filter(Boolean).join(' · ');
+      const text=[global.trialDemo?'含示例参数':'',global.origin,summary(global),mixName(global.mix),present(global.area)?global.area+' m²':'',present(global.price)?global.price+' 元/kg':'',present(global.loss)?'备料加成 '+global.loss+'%':''].filter(Boolean).join(' · ');
       add(host,'div',text?'共享参考 · '+text+(calc&&linked(active.id)?'。预览并应用后才会更新工具。':''):'当前页面共享工况，刷新后清空。','pl-muted');
     }
   }
@@ -267,7 +267,7 @@
     let draft={...global,...changes};
     if(changes.origin&&!changes.refs)delete draft.refs;
     if(changes.origin&&!changes.planKey)delete draft.planKey;
-    if(changes.origin&&!changes.reverseKey){delete draft.reverseKey;delete draft.trialDemo;}
+    if(changes.origin&&!changes.reverseKey){delete draft.reverseKey;if(!changes.trialDemo)delete draft.trialDemo;}
     const dlg=modal('全局参数');
     add(dlg,'p','仅在本页共享。按单面连续、无损失、固体留膜计算。空白表示未知。','pl-muted');
     if(note)add(dlg,'p',note,'mat-warning');

@@ -19,6 +19,7 @@ window.createDecisionViews=function(ui){
     button(nav,'配方综合计算',()=>api().open('glue'),true);
     button(nav,'选取材料',()=>api().select());
     button(nav,'方案对比',()=>go('compare'));
+    button(nav,'多目标配方优化',()=>go('multi'));
     if(!plans.length){txt(panel(host,'先加入一份配方'),'从材料库带入原料或打开配方综合计算，在结果中点「加入方案对比」。单价可在本页补填。');return;}
     const box=panel(host,'订单与配比约束');
     const plan=plans.find(x=>x.id===state.optId)||plans[0],r=plan.recipe;
@@ -145,6 +146,7 @@ window.createDecisionViews=function(ui){
     const box=panel(host,'本机试验 · 选择两次记录');
     const nav=bar(box);
     button(nav,'记录试验',trialPage,true);
+    button(nav,'设计试验 DOE',()=>go('doe'));
     button(nav,'重新读取',()=>render('history'));
     button(nav,'质量趋势预测',()=>go('trend'));
     let data;

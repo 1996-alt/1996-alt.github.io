@@ -116,6 +116,7 @@
     button(actions,'打开配方综合计算',()=>api.open('glue'),true);
     button(actions,'选取材料',()=>api.select());
     button(actions,'配方成本优化',()=>go('optimize'));
+    button(actions,'多目标配方优化',()=>go('multi'));
     if(!plans.length){txt(panel(host,'先加入两份配方'),'在配方计算结果中点「加入方案对比」，修改投料或单价后再次加入。最多保留四份快照。');return;}
     const list=add(host,'div',null,'ax-plans');
     for(const p of plans){
@@ -359,7 +360,7 @@
     const top=panel(article,'01　当前工况');
     if(P.summary(g)){
       if(g.origin)add(top,'p',g.origin);
-      if(g.trialDemo)err(top,'当前工况来自演示反推，请勿用于生产。');
+      if(g.trialDemo)err(top,'当前工况含示例参数，请勿用于生产。');
       stats(top,[['涂宽',d.width,'mm'],['线速',d.speed,'m/min'],['质量固含',d.solid,'%'],['湿液密度',d.rho,'g/cm³'],['干膜密度',d.dryRho,'g/cm³'],['干涂量',d.dry,'g/m²'],['湿膜',d.film,'µm'],['干膜',d.dryFilm,'µm'],['净供液',d.flow,'L/min'],['理论脱除',d.mass,'kg/h']]);
       if(g.mix?.length)txt(top,'挥发组分质量份　'+g.mix.map(([id,p])=>w.SOLVENTS.find(t=>t.id===id).n+' '+fmt(p)).join('、'));
       files(top,g.refs||(g.url?[[g.origin,g.url]]:[]));
@@ -388,6 +389,7 @@
     for(const result of results)qualitySummary(qualityBox,result);
     if(!results.length)txt(qualityBox,'本工况尚无已分析样本。');
     decisions.report(article);
+    engineering.report(article);
     const suggestions=panel(article,'05　核对事项');
     const notes=[];
     if(!d.rho||!d.dryRho)notes.push('请补齐密度后再核对膜厚换算。');
@@ -400,17 +402,19 @@
     if(results.length)files(suggestions,refs);
     txt(suggestions,'工艺范围、热量和统计指标均不能单独用于生产放行。');
   }
-  const decisions=w.createDecisionViews({add,txt,err,bar,button,go,panel,input,grid,controls,values,stats,table,files,fmt,space,run,context,render,metrics,chart,api:()=>api});
-  Object.assign(pages,decisions.pages);
+  const sharedUi={add,txt,err,bar,button,go,panel,input,grid,controls,values,stats,table,files,fmt,space,run,context,render,metrics,chart,api:()=>api};
+  const decisions=w.createDecisionViews(sharedUi),engineering=w.createEngineeringViews(sharedUi);
+  Object.assign(pages,decisions.pages,engineering.pages);
   function render(id){
     if(!Object.hasOwn(pages,id))return;
     const host=byId('view-'+id);host.replaceChildren();
     const top=add(host,'div',null,'ax-top');add(top,'h2',pages[id]);
     const b=bar(top);
     button(b,'全局参数',()=>P.edit());
+    if(id!=='dashboard')button(b,'工艺驾驶舱',()=>go('dashboard'));
     if(id!=='analysis')button(b,'工艺分析报告',()=>go('analysis'));
     txt(host,'分析结果仅在本页暂存，刷新后清空。已保存的试验保留在本机。按顶部产品条件分组，质量读数还需匹配全局参数。');
-    ({compare,reverse,quality,analysis:report,...decisions.views})[id](host);
+    ({compare,reverse,quality,analysis:report,...decisions.views,...engineering.views})[id](host);
   }
   function applied(g){
     const pending=space().pending;
