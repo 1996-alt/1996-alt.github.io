@@ -166,6 +166,7 @@
     const shape=filter('表面形态','shape',['点状|麻点|晶点|泡点|无胶点|透光点','线状|划伤|拉丝|竖纹|横纹|线性','厚薄不均|厚度不均|胶厚','凹坑|缩孔|麻点','褶皱|折痕|印痕','气泡','橘皮','滑移|不齐|落层','分层|反粘','翘曲|卷曲']);
     const stage=filter('首次发现环节','stage',[...new Set(w.DEFECTS.cats.flatMap(c=>c.tag))]);
     const bar=add(form,'div',null,'pl-bar');
+    button(bar,'质量异常追溯',()=>w.AnalysisDesk.open('trace'));
     const start=button(bar,'分析可能原因',null);start.className='pl-primary';start.type='submit';
     button(bar,'清空条件',()=>{w.AnalysisDesk.diagnosis([]);last=null;host.replaceChildren();diagnose(host,api);});
     button(bar,'全局参数',()=>process().edit());
@@ -228,5 +229,5 @@
     if(data.envelope)button(bar,'试验设计 DOE',()=>api.view('doe'));
     button(bar,'按现象诊断',()=>api.diagnose());
   }
-  w.CoatingFlow={stash:()=>({cache,last}),restore:s=>{cache=s?.cache||new Map();last=s?.last||null;},read:id=>cache.get(id),rank,recipePatch,compatible,joint,evidence,diagnose,note,show,clear:()=>cache.clear()};
+  w.CoatingFlow={lookup:text=>{last={text,shape:'',stage:''};w.AnalysisDesk.diagnosis(rank(w.DEFECTS.cats,last).slice(0,3).map(x=>x.s.n));},stash:()=>({cache,last}),restore:s=>{cache=s?.cache||new Map();last=s?.last||null;},read:id=>cache.get(id),rank,recipePatch,compatible,joint,evidence,diagnose,note,show,clear:()=>cache.clear()};
 })();

@@ -251,7 +251,7 @@
       button(row,'缺陷诊断',()=>api.diagnose());
       if(!calc||active.id!=='capacity')button(row,'干燥能力',()=>go('capacity'));
       const text=[global.trialDemo?'含示例参数':'',global.origin,summary(global),mixName(global.mix),orderSummary(global),present(global.price)?global.price+' 元/kg':'',present(global.loss)?'备料加成 '+global.loss+'%':''].filter(Boolean).join(' · ');
-      add(host,'div',text?'共享参考 · '+text+(calc&&linked(active.id)?(['order','glue','cost'].includes(active.id)&&global.area?'。请核对下方订单同步状态。':'。预览并应用后才更新工具。'):''):'当前页面共享工况，刷新后清空。','pl-muted');
+      add(host,'div',text?'共享参考 · '+text+(calc&&linked(active.id)?(['order','glue','cost'].includes(active.id)&&global.area?'。请核对下方订单同步状态。':'。预览并应用后才更新工具。'):''):(w.Projects?.live()?'当前工程还未设置共享工况。':'临时工况，刷新前请先建档。'),'pl-muted');
     }
   }
   function modal(title){
@@ -295,7 +295,7 @@
     if(changes.origin&&!changes.planKey)delete draft.planKey;
     if(changes.origin&&!changes.reverseKey){delete draft.reverseKey;}
     const dlg=modal('全局参数');
-    add(dlg,'p','本页暂存，单面连续涂布。合格面积 ÷ 良率得到毛面积，良率默认 100%。备料加成仅计采购量，时间利用率仅计排产。','pl-muted');
+    add(dlg,'p',(w.Projects?.live()?'保存到本机项目。':'临时工作区，建档后保留。')+'按单面连续涂布估算。合格面积 ÷ 良率得到毛面积，良率默认 100%。备料加成仅计采购量，时间利用率仅计排产。','pl-muted');
     if(note)add(dlg,'p',note,'mat-warning');
     if(draft.trialDemo)add(dlg,'p','含示例参数。录入实际工况前请先清空共享参数。','mat-warning');
     source(dlg,draft);
@@ -466,5 +466,5 @@
     }
     if(data.requiredTime>0)button(host,'将达标时间用于干燥分析',()=>edit({target:data.requiredTime},'只适用于同一工况和残留基准。先核对拟合质量与外推范围。'),'pl-pick');
   }
-  w.ProcessLink={swapSelection:next=>{const old=selection;selection=next||{};return old;},orderSummary,setShared:g=>{global=g;headers();},edit,go,summary,recipeUsage,shared:()=>global,selectGoal:goal=>{selection={goal,kind:'助剂'};api.select();},derive,propose,screen,maps,pick,results,filters,connect:x=>{api=x;},mount:t=>{active=t;headers();}};
+  w.ProcessLink={selection:()=>selection,swapSelection:next=>{const old=selection;selection=next||{};return old;},orderSummary,setShared:g=>{global=g;headers();},edit,go,summary,recipeUsage,shared:()=>global,selectGoal:goal=>{selection={goal,kind:'助剂'};api.select();},derive,propose,screen,maps,pick,results,filters,connect:x=>{api=x;},mount:t=>{active=t;headers();}};
 })();

@@ -8,7 +8,7 @@ window.createEngineeringViews=function(ui){
   const reportLink=h=>jump(h,'analysis','查看工艺报告');
   function historyRows(){
     let raw;
-    try{raw=JSON.parse(localStorage.getItem(w.CoatingRoute.TRIALS)||'[]');}
+    try{raw=w.CoatingRoute.trialRows();}
     catch{throw Error('本机试验记录不可读。');}
     return D.trials(raw,context(),w.CoatingRoute).matched;
   }
@@ -83,6 +83,7 @@ window.createEngineeringViews=function(ui){
   const doeRefs=[['NIST · 两水平全因子设计','https://www.itl.nist.gov/div898/handbook/pri/section3/pri3331.htm'],['NIST · 中心点','https://www.itl.nist.gov/div898/handbook/pri/section3/pri337.htm']];
   function doeSummary(h,x){
     const {plan:p,result:r}=x;
+    txt(h,'设计编号 '+x.id.slice(0,8)+' · '+(x.mode==='points'?'逐点记录':'批量录入或计划阶段'));
     if(p.example)err(h,'含示例工况，仅供演示。');
     const issues=p.rows.filter(t=>t.flags.length).length;
     txt(h,p.axes.map(a=>E.factors[a.k]+' '+fmt(a.a)+'–'+fmt(a.b)).join(' · '));
@@ -97,7 +98,7 @@ window.createEngineeringViews=function(ui){
     }
   }
   function download(h,title,rows){
-    button(h,'下载试验表 CSV',()=>{
+    button(h,title.includes('逐点记录')?'下载逐点记录 CSV':'下载试验表 CSV',()=>{
       const file=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
       const a=add(h,'a');a.download=title+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+file],{type:'text/csv;charset=utf-8'}));a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     });
@@ -147,8 +148,8 @@ window.createEngineeringViews=function(ui){
       try{
         const v=snapshot();v.factors=v.factors.slice(0,+v.count);
         const plan=E.design(g,v,env,cap);
-        if(s.doe?.text?.trim()&&!w.confirm('重新生成将替换本页已有的试验设计和响应，继续吗？'))return;
-        s.doe={plan,text:''};show();
+        if(s.doe){s.pastDesigns??=[];s.pastDesigns.unshift(s.doe);}
+        s.doe=w.ProjectModel.newDesign(plan,v);w.Projects.mark();show();
       }catch(e){err(hint,e.message);}
     },true);
     function show(){
@@ -159,13 +160,23 @@ window.createEngineeringViews=function(ui){
       const designKeys=[...new Set([...p.axes.map(a=>a.k),'speed','film','solid','width',...(p.env?['gap']:[])])];
       const labels=['编号','点型',...designKeys.map(k=>E.factors[k]),'净供液 L/min','理论干涂量 g/m²','校核提示'];
       const rows=p.rows.map(r=>[r.id,r.code[0]?'角点':'中心',...designKeys.map(k=>r.x[k]),r.flow,r.dry,r.flags.join('、')||'—']);
-      table(card,labels,rows);
+      w.Projects.pointEditor(card,x,show);
+      const more=add(card,'details');add(more,'summary','展开计划全表与校核条件');
+      table(more,labels,rows);
       const actions=bar(card);download(actions,(p.example?'示例 · ':'')+'DOE 试验计划',[[p.example?'示例 · 编号':'编号',...labels.slice(1),'实测 '+E.responses[p.response]],...rows.map(r=>[...r,''])]);
+      if(x.points.some(t=>t.log.length)){
+        download(actions,(p.example?'示例 · ':'')+'DOE 逐点记录 '+x.id.slice(0,8),[['设计编号','点号','记录版本','状态','实测 '+E.responses[p.response],...designKeys.map(k=>'实测 '+E.factors[k])],
+          ...x.points.flatMap(t=>t.log.map((m,i)=>[x.id,t.id,i+1,m.accepted?'已核对':'偏差待核',m.value,...designKeys.map(k=>m.actual[k]??'')]))]);
+      }
+      if(x.mode==='points'){
+        txt(card,'当前采用逐点实测，未核或偏差待核的点不参与计算。');
+        reportLink(actions);return;
+      }
       const y=input(card,'实测响应 · 按编号顺序每行一个',x.text,'textarea');y.rows=4;
       const prefix=input(grid(card),'本机批次前缀','','text');
       txt(card,'示例前缀 A 对应 A-D01、A-D02。仅读取同产品条件、编号唯一且试验参数匹配的记录。');
       const act=bar(card),msg=add(card,'div');
-      const reset=()=>{x.text=y.value;x.result=null;info.replaceChildren();doeSummary(info,x);msg.replaceChildren();};
+      const reset=()=>{x.mode='manual';x.text=y.value;x.result=null;info.replaceChildren();doeSummary(info,x);msg.replaceChildren();};
       y.oninput=reset;
       button(act,'读取本机试验',()=>{
         msg.replaceChildren();
@@ -302,7 +313,12 @@ window.createEngineeringViews=function(ui){
     jump(nav,'compare','配方方案');jump(nav,'reverse','反推参数');
     if(P.summary(g))stats(hero,[['线速',d.speed,'m/min'],['湿膜',d.film,'µm'],['干涂量',d.dry,'g/m²'],['净供液',d.flow,'L/min'],['理论脱除',d.mass,'kg/h'],['合格品成本',e?.r.per,'元/m²']]);
     files(hero,g.refs||(g.url?[[g.origin,g.url]]:[]));
-    const issues=[];
+    const issues=[],project=w.Projects.summary();
+    if(project.designs||project.pending){
+      const strip=panel(host,'工程进度');
+      stats(strip,[['DOE 设计',project.designs],['已核试验点',project.done+' / '+project.points],['待处理异常',project.pending]]);
+      const buttons=bar(strip);jump(buttons,'history','试验档案');jump(buttons,'trace','异常追溯');
+    }
     if(st.optPending||st.rankPending)issues.push('订单已变，请复核配方成本优化和多目标排序。');
     if(s.sens&&!E.validSens(s))issues.push('敏感性分析条件已变，请重新打开核算。');
     if(s.doe&&!E.sameChecks(s.doe.plan,env,cap))issues.push('试验设计沿用生成时的校核，当前窗口或干燥条件不同。');
@@ -318,7 +334,7 @@ window.createEngineeringViews=function(ui){
     if(s.doe?.plan.rows.some(x=>x.flags.length))issues.push('已生成的试验包含约束提示。');
     let trialCount;
     try{trialCount=historyRows().length;}catch{trialCount=null;}
-    if(!P.summary(g)&&!d.area&&!s.energyDraft&&!records.length&&!s.doe&&!st.plans.length&&trialCount===0&&!s.energyError){
+    if(!project.designs&&!project.pending&&!P.summary(g)&&!d.area&&!s.energyDraft&&!records.length&&!s.doe&&!st.plans.length&&trialCount===0&&!s.energyError){
       const start=panel(host,'从哪里开始');
       txt(start,'已有订单可先填全局参数。首次体验可预览虚构工况，保存后在同一页切换分析工具。');
       const options=add(start,'div',null,'eng-cards');
@@ -352,7 +368,7 @@ window.createEngineeringViews=function(ui){
     if(r)multiSummary(plans,r);else txt(plans,'从配方综合计算加入快照，核对各行报价与试验边界。');
     const b=bar(plans);jump(b,'optimize','成本优化');jump(b,'multi','多目标优化');
     const quality=panel(cards,'质量与试验');
-    if(records.length)table(quality,['指标','样本数','均值','Cpk'],records.map(([k,x])=>[(x.quality.demo?'示例 · ':'')+(k==='other'?x.quality.input.title:metrics[k]),x.quality.result.n,x.quality.result.mean,x.quality.result.cpk]));
+    if(records.length)table(quality,['指标','样本数','均值','Cpk'],records.map(([k,x])=>[(x.quality.demo?'示例 · ':'')+(k==='other'?x.quality.input.title:metrics[k]),x.quality.result.n,x.quality.result.mean,x.quality.design?'多工况':x.quality.result.cpk]));
     else txt(quality,'暂无同工况质量数据。');
     if(trialCount===null)err(quality,'本机试验记录不可读。');else txt(quality,'同产品条件本机试验 '+trialCount+' 条。');
     if(s.forecast&&!s.forecast.trial)txt(quality,(s.forecast.demo?'示例 · ':'')+s.forecast.label+' · 下一点估计 '+fmt(s.forecast.data.points[0])+'，回测 MAE '+fmt(s.forecast.data.winner.mae)+'。');
@@ -367,6 +383,10 @@ window.createEngineeringViews=function(ui){
     if(r)multiSummary(panel(article,'多目标配方 · 独立比较条件'),r);
     if(s.doe){
       const h=panel(article,'DOE · 生成时的工况与约束');doeSummary(h,s.doe);
+      if(s.doe.mode==='points')table(h,['点号','响应 · '+E.responses[s.doe.plan.response],'偏差','复核'],s.doe.points.map(p=>{
+        const m=p.log.at(-1);
+        return [p.id,m?.value??'—',m?.deviations.map(x=>E.factors[x.k]+' '+fmt(x.diff)).join('、')||'—',!m?'待录入':m.accepted?'已核':'待核'];
+      }));
       const {cap,env}=E.matched(P.shared());
       if(!E.sameChecks(s.doe.plan,env,cap))err(h,'当前校核与生成时不同，请复核试验组合。');
     }

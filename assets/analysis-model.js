@@ -100,7 +100,7 @@
     return finite({x,n,mr,low,high,mean,sd,mrMean,within,lcl,ucl,mrUcl,min:Math.min(...x),max:Math.max(...x),
       cp:spread(within),cpk:side(within),pp:spread(sd),ppk:side(sd),out,signals,jumps,warnings});
   }
-  // 不把用户输入、测量序列或配方原料写入网址和持久存储。
+  // 工况键仅用于当前工作区与显式建档的本机项目，不写入网址。
   function key(c,g){
     const ignored=new Set(['refs','url','price','loss','area','yieldRate','reverseKey','planKey','range']);
     const signature=Object.keys(g).sort().filter(k=>has(g[k])&&!ignored.has(k)).map(k=>{

@@ -7,6 +7,7 @@
   const groups = [
     ['工作台', [
       ['dashboard','工艺驾驶舱','M3 19a10 10 0 1 1 18 0H3zM12 15l5-7M7 12h.1M12 7h.1'],
+      ['projects','工程项目','M3 6h7l2 2h9v12H3zM3 6V4h7l2 2h8v2'],
       ['route', '路线估算', 'M3 5h7v6H3zM14 5h7v14h-7zM3 15h7v4H3z'],
       ['r1desk', '工艺换算与记录', 'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4']
     ]],
@@ -27,6 +28,7 @@
     ]],
     ['质量', [
       ['quality','质量数据分析','M3 3v18h18M4 14l4-5 4 4 5-7 4 4'],
+      ['trace','质量异常追溯','M12 3L2 21h20L12 3zM12 9v5m0 3v.1'],
       ['trend','质量趋势预测','M3 18l6-7 4 3 8-10M15 4h6v6'],
       ['doe','智能试验设计 DOE','M9 3h6m-5 0v7L4 20h16L14 10V3M8 14h8'],
       ['experiment', '试验优化', 'M7 3h10v4H7zM7 5H4v16h16V5h-3M8 14l3 3 5-6'],
@@ -42,6 +44,7 @@
   ];
   const icon = d => '<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="' + d + '"/></svg>';
   const href = key => 'index.html?view=' + key;
+  const projects=window.Projects;
   const labels = {product:'当前产品', substrate:'基材', coating:'涂层体系'};
   byId('deskShell').innerHTML =
     '<aside id="rail" aria-label="工作区导航"><div class="desk-logo"><span>' + icon('M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5') +
@@ -84,6 +87,8 @@
     byId('dataStatus').classList.toggle('pending', warning);
   }
   function reflect() {
+    if(projects.live()){projects.status();return;}
+    byId('dataStatus').title='';
     const { snapshot, error } = model.load();
     if (error) return status('存储异常', true);
     const matches = snapshot && model.sameContext(snapshot.context, getContext());
@@ -94,10 +99,16 @@
     const {add}=window.MaterialLibrary,dlg=add(document.body,'dialog',null,'pl-dialog');
     const {snapshot,error}=model.load();
     add(dlg,'strong','当前产品的数据状态');
-    add(dlg,'p','全局参数、工具草稿和分析仅在本页暂存，刷新或关闭前请导出报告。');
+    if(projects.live()){
+      const m=projects.live();
+      add(dlg,'p',m.name+' · '+m.stage+' · '+m.id.slice(0,8));
+      add(dlg,'p','最近保存 '+new Date(m.updated).toLocaleString('zh-CN')+' · 第 '+m.rev+' 版');
+      const info=add(dlg,'p');info.dataset.projectStatus='';projects.status();
+    }else add(dlg,'p','临时工作区。建档后自动保存当前工程。');
+    add(dlg,'button','工程项目').onclick=()=>{dlg.close();window.AnalysisDesk.open('projects');};
     add(dlg,'p',error||(snapshot&&model.sameContext(snapshot.context,getContext())?'路线已保存 · '+new Date(snapshot.generated_at).toLocaleString('zh-CN'):'本机最近的路线快照不属于当前条件或尚未保存。'));
     try{
-      const data=window.DecisionModel.trials(JSON.parse(localStorage.getItem(model.TRIALS)||'[]'),getContext(),model);
+      const data=window.DecisionModel.trials(model.trialRows(),getContext(),model);
       add(dlg,'p','本机已保存试验 '+data.matched.length+' 条'+(data.matched.length?' · 最近 '+new Date(data.matched.at(-1).time).toLocaleString('zh-CN'):''));
     }catch{add(dlg,'p','试验记录暂不可读。');}
     add(dlg,'button','关闭').onclick=()=>dlg.close();
@@ -108,6 +119,7 @@
   setContext(model.context());
   reflect();
   keys.forEach(k => byId(k).addEventListener('change', () => {
+    if(projects.live()&&!projects.leave(getContext())){setContext(projects.live().context);return;}
     const saved = model.saveContext(getContext());
     reflect();
     document.dispatchEvent(new Event('desk-context'));
@@ -127,6 +139,7 @@
   }
   {
     window.AnalysisDesk.initialize();
+    byId('openProjects').onclick=e=>{e.preventDefault();window.AnalysisDesk.open('projects');};
     new MutationObserver(sync).observe(document.body, {attributes:true, attributeFilter:['data-view']});
     const url = new URL(location.href);
     const hashView = /^#view-([a-z0-9]+)$/.exec(url.hash);
@@ -140,7 +153,7 @@
       if (button) button.click();
     }
     window.addEventListener('pageshow', e => {
-      if (e.persisted) { setContext(model.context()); reflect(); document.dispatchEvent(new Event('desk-context')); }
+      if (e.persisted&&!projects.live()) { setContext(model.context()); reflect(); document.dispatchEvent(new Event('desk-context')); }
     });
   }
   byId('sideNav').addEventListener('click', e => {
@@ -161,7 +174,7 @@
     button.click();
     const next = new URL(a.href);
     const run = byId('expPlan')?.dataset.run;
-    if (key === 'experiment' && run && !byId('expPlan').hidden) next.searchParams.set('run', run);
+    if (!projects.live() && key === 'experiment' && run && !byId('expPlan').hidden) next.searchParams.set('run', run);
     history.replaceState(null, '', next);
     window.scrollTo(0, 0);
   });

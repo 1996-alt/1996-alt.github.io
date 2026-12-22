@@ -49,6 +49,7 @@
   }
   function load() {
     try {
+      if(root.Projects?.live())return {snapshot:root.Projects.data().route};
       const raw = localStorage.getItem(KEY);
       if (!raw) return { snapshot: null };
       const s = JSON.parse(raw);
@@ -84,17 +85,21 @@
     } catch (_) { return false; }
   }
   function save(snapshot) {
+    if(root.Projects?.live())return root.Projects.savePart('route',snapshot);
     if (load().error) throw new Error('原快照暂时无法读取，已停止覆盖。请先备份。');
     try {
       localStorage.setItem(KEY, JSON.stringify(snapshot));
     } catch (_) { throw new Error('本机保存失败。请检查浏览器存储权限和剩余空间。'); }
   }
+  function trialRows(){
+    return root.Projects?.data()?.trials??JSON.parse(localStorage.getItem(TRIALS)||'[]');
+  }
   function linkedTrials(id) {
-    const rows = JSON.parse(localStorage.getItem(TRIALS) || '[]');
+    const rows = trialRows();
     if (!Array.isArray(rows)) throw new Error('无法读取试验');
     return rows.filter(row => row && row.run_id === id);
   }
-  const api = { KEY, CONTEXT, TRIALS, choices, fields, validContext, sameContext, context, saveContext, calculate, load, read, save, linkedTrials };
+  const api = { trialRows,KEY, CONTEXT, TRIALS, choices, fields, validContext, sameContext, context, saveContext, calculate, load, read, save, linkedTrials };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CoatingRoute = api;
 })(globalThis);

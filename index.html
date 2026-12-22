@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-title" content="涂布工艺助手">
 <link rel="stylesheet" href="assets/materials.css?v=1221h">
 <link rel="stylesheet" href="assets/process-link.css?v=1221j">
-<link rel="stylesheet" href="assets/analysis.css?v=1222c">
+<link rel="stylesheet" href="assets/analysis.css?v=1222d">
 </head>
 <body>
 <div id="legacyControls" hidden>
@@ -37,6 +37,8 @@
       <button data-view="history">历史试验对比</button>
       <button data-view="trend">质量趋势预测</button>
       <button data-view="route">路线估算</button>
+      <button data-view="projects">工程项目</button>
+      <button data-view="trace">质量异常追溯</button>
       <button data-view="dashboard">工艺驾驶舱</button>
       <button data-view="multi">多目标配方优化</button>
       <button data-view="energy">能耗与综合成本</button>
@@ -220,6 +222,8 @@
     </details>
     <p class="route-note">仅供工程估算。安全、排放和放行结论须依据现场检测、当批 SDS 与批准文件复核。</p>
   </section>
+  <section class="view ax-view" id="view-projects" aria-label="工程项目"></section>
+  <section class="view ax-view" id="view-trace" aria-label="质量异常追溯"></section>
   <section class="view ax-view" id="view-dashboard" aria-label="工艺驾驶舱"></section>
   <section class="view ax-view" id="view-multi" aria-label="多目标配方优化"></section>
   <section class="view ax-view" id="view-energy" aria-label="能耗与综合成本"></section>
@@ -250,6 +254,8 @@
     <div class="card local-settings">
       <h2>本机数据与备份</h2>
       <p>无需登录。路线、试验和工艺记录保存在当前浏览器，不会自动同步到其他设备。更换浏览器或清理缓存前请先备份。</p>
+      <p>下方常规备份仅包含独立记录和设置。工程项目请在「工程项目」逐份导出与导入。</p>
+      <a href="index.html?view=projects" id="openProjects">管理本机项目</a>
       <div id="backupHome"></div>
       <h3>公开版收录范围</h3>
       <p>工艺资料、公开牌号、缺陷宝典、<span data-calc-count>49</span> 项计算工具和产线模型可直接使用。请勿录入涉密资料。</p>
@@ -312,23 +318,25 @@
 <script defer src="assets/defects.min.js?v=1221"></script>
 <script defer src="assets/xlsx-lite.min.js?v=1221"></script>
 <script defer src="assets/search.min.js?v=1221"></script>
-<script defer src="assets/version.min.js?v=1222c"></script>
+<script defer src="assets/version.min.js?v=1222d"></script>
 <script defer src="assets/material-library.js?v=1221i"></script>
 <script defer src="assets/material-tools.js?v=1221j"></script>
 <script defer src="assets/drying-capacity.js?v=1221i"></script>
-<script defer src="assets/process-link.js?v=1222c"></script>
-<script defer src="assets/coating-flow.js?v=1222c"></script>
-<script defer src="assets/analysis-model.js?v=1222c"></script>
+<script defer src="assets/process-link.js?v=1222d"></script>
+<script defer src="assets/coating-flow.js?v=1222d"></script>
+<script defer src="assets/analysis-model.js?v=1222d"></script>
 <script defer src="assets/decision-model.js?v=1222c"></script>
-<script defer src="assets/decision-views.js?v=1222c"></script>
+<script defer src="assets/decision-views.js?v=1222d"></script>
 <script defer src="assets/engineering.js?v=1222c"></script>
-<script defer src="assets/engineering-views.js?v=1222c"></script>
-<script defer src="assets/analysis-desk.js?v=1222c"></script>
-<script defer src="assets/app.min.js?v=1222c"></script>
+<script defer src="assets/engineering-views.js?v=1222d"></script>
+<script defer src="assets/project-model.js?v=1222d"></script>
+<script defer src="assets/project-views.js?v=1222d"></script>
+<script defer src="assets/analysis-desk.js?v=1222d"></script>
+<script defer src="assets/app.min.js?v=1222d"></script>
 <script defer src="assets/calc-cockpit-link.js?v=1222c"></script>
-<script defer src="assets/route-model.js?v=1222c"></script>
-<script defer src="assets/offline-enhance.js?v=1222c"></script>
-<script defer src="assets/desk-shell.js?v=1222c"></script>
-<script defer src="assets/route-page.js?v=1222c"></script>
+<script defer src="assets/route-model.js?v=1222d"></script>
+<script defer src="assets/offline-enhance.js?v=1222d"></script>
+<script defer src="assets/desk-shell.js?v=1222d"></script>
+<script defer src="assets/route-page.js?v=1222d"></script>
 </body>
 </html>

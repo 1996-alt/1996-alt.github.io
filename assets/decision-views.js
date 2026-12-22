@@ -128,7 +128,7 @@ window.createDecisionViews=function(ui){
   const status={stable:'稳定',unstable:'失稳',retest:'待复测'};
   function readTrials(){
     let rows;
-    try{rows=JSON.parse(localStorage.getItem(w.CoatingRoute.TRIALS)||'[]');}
+    try{rows=w.CoatingRoute.trialRows();}
     catch{throw Error('无法读取本机试验，请检查浏览器存储和备份。未修改原记录。');}
     return D.trials(rows,context(),w.CoatingRoute);
   }
@@ -144,6 +144,7 @@ window.createDecisionViews=function(ui){
   }
   function historyPage(host){
     const state=space();
+    w.Projects.designList(host);
     const box=panel(host,'本机试验 · 选择两次记录');
     const nav=bar(box);
     button(nav,'记录试验',trialPage,true);
@@ -231,7 +232,7 @@ window.createDecisionViews=function(ui){
     const sources=new Map();
     for(const [key,sample] of s.samples||[]){
       const q=sample.quality;
-      if(q)sources.set(key,{label:key==='other'?q.input.title:metrics[key],x:q.result.x,low:q.result.low,high:q.result.high,issue:!!(q.result.signals.length||q.result.jumps.length),demo:q.demo});
+      if(q&&!q.design)sources.set(key,{label:key==='other'?q.input.title:metrics[key],x:q.result.x,low:q.result.low,high:q.result.high,issue:!!(q.result.signals.length||q.result.jumps.length),demo:q.demo});
     }
     if(s.series){
       try{if(stillMatches(readTrials(),s.series))sources.set('trials',{...s.series,trial:true});else throw Error();}

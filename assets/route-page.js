@@ -24,16 +24,18 @@
   let latest = M.read();
   let report = null;
   const drafts=new Map(),P=window.ProcessLink;
-  const project=()=>JSON.stringify(desk.getContext());
+  const project=()=>window.Projects.scope()||JSON.stringify(desk.getContext());
   let currentProject=project(),demo=false;
+  window.RouteStudio={capture:()=>({demo,route:$('route').value,values:fields.map(k=>$(k).value)})};
   function remember(){
-    drafts.set(currentProject,{demo,route:$('route').value,values:fields.map(k=>$(k).value)});
+    if(currentProject.startsWith('{'))drafts.set(currentProject,window.RouteStudio.capture());
   }
   function restoreProject(){
     const next=project();
     if(next===currentProject)return;
     remember();currentProject=next;
-    const draft=drafts.get(next);
+    latest=M.read();
+    const draft=window.Projects.data()?.state.routeDraft||drafts.get(next);
     if(draft){
       $('route').value=draft.route;demo=draft.demo;
       fields.forEach((k,i)=>$(k).value=draft.values[i]);
@@ -123,7 +125,7 @@
     $('exportReport').disabled = $('printReport').disabled = !report;
     const d=P.derive(P.shared());
     $('routeHint').textContent=(demo?'含示例工况，仅供演示。':'')+'路线独立试算。'+(d.width||d.film||d.rho?'可带入全局值 · '+[d.width&&d.width+' mm',d.film&&fmt(d.film)+' µm',d.rho&&d.rho+' kg/L'].filter(Boolean).join(' · '):'尚无可带入的全局参数。');
-    if(document.body.dataset.view==='route')desk.status(error?'存储异常':ready?'路线已保存':'路线待保存',!ready);
+    if(document.body.dataset.view==='route'&&!window.Projects.live())desk.status(error?'存储异常':ready?'路线已保存':'路线待保存',!ready);
   }
   function calculate(e) {
     e.preventDefault();
@@ -192,7 +194,7 @@
   $('clearDraft').onclick = () => {
     const s = M.read();
     if (!s || !confirm('移除最近的路线快照 '+[s.context.product,s.context.substrate,s.context.coating,s.context.route].join(' · ')+'？试验历史将保留，当前报告将不可用。')) return;
-    try { localStorage.removeItem(M.KEY); latest = null; refresh(); }
+    try { if(window.Projects.live())window.Projects.savePart('route',null);else localStorage.removeItem(M.KEY); latest = null; refresh(); }
     catch (_) { $('reportMessage').textContent = '移除失败，请检查浏览器存储权限。'; }
   };
   $('toTrial').onclick = () => {

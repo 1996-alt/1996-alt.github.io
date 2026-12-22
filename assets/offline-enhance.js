@@ -308,7 +308,7 @@
       $('#expWet').value = plan.inputs.wet_thickness_um;
     }
     const drafts=new Map();
-    const project=()=>JSON.stringify(window.Desk?Desk.getContext():CoatingRoute.context());
+    const project=()=>window.Projects.scope()||JSON.stringify(window.Desk?Desk.getContext():CoatingRoute.context());
     let condition=project();
     const fields=$$('input,select,textarea',$('#expForm'));
     function bind(p,copy){
@@ -320,7 +320,7 @@
       $('#expPlanHint').textContent=(p.example?'含示例参数，记录不参与推荐。':'')+'线速、体积流量、有效宽度和湿厚来自估算，保存前请按实测值核对。';
       if(copy)refill();
     }
-    window.TrialStudio={open(p){
+    window.TrialStudio={capture:()=>({plan,exampleInput,values:fields.map(f=>f.value)}),open(p){
       if(!CoatingRoute.sameContext(p.context,Desk.getContext()))return;
       if(['#expSpeed','#expFlow','#expWidth','#expWet'].some(id=>$(id).value)&&!confirm('将替换当前试验的线速、流量、宽度和湿膜。其余字段保留，请核对批次。'))return;
       bind(p,true);
@@ -339,15 +339,15 @@
     }
     document.addEventListener('desk-context', function () {
       if(condition!==project()){
-        drafts.set(condition,{plan,exampleInput,values:fields.map(f=>f.value)});
+        if(condition.startsWith('{'))drafts.set(condition,window.TrialStudio.capture());
         condition=project();
-        const saved=drafts.get(condition);
+        const saved=window.Projects.data()?.state.trialDraft||drafts.get(condition);
         fields.forEach((f,i)=>f.value=saved?saved.values[i]:f.id==='expStatus'?'retest':'');
         exampleInput=!!saved?.exampleInput;
         bind(saved?.plan||null,false);
         message('已切换产品条件，仅显示当前条件的试验。');
         const url=new URL(location.href);url.searchParams.delete('run');
-        if(plan&&document.body.dataset.view==='experiment')url.searchParams.set('run',plan.run_id);
+        if(!window.Projects.live()&&plan&&document.body.dataset.view==='experiment')url.searchParams.set('run',plan.run_id);
         history.replaceState(history.state,'',url);
       }
       refresh();
@@ -374,8 +374,7 @@
     var key = 'coating_exp_trials', records = [], writable = false;
     function load() {
       try {
-        var raw = localStorage.getItem(key);
-        var data = raw === null ? [] : JSON.parse(raw);
+        var data=CoatingRoute.trialRows();
         if (!Array.isArray(data) || !data.every(function (r) {
           return r && typeof r.time === 'string' && typeof r.batch === 'string' &&
             Number.isFinite(r.speed) && Number.isFinite(r.wet);
@@ -386,6 +385,9 @@
         writable = false;
         message('无法读取本机试验记录，已暂停保存和清空。请检查浏览器存储或备份原数据。');
       }
+      $('#expClear').textContent=window.Projects.live()?'清空本项目试验':'清空独立试验';
+      $('#expAll').textContent=window.Projects.live()?'导出本项目 CSV':'导出独立试验 CSV';
+      $('.exp-badge',view).textContent=window.Projects.live()?'工程 · '+window.Projects.live().name:'独立试验 · 本机记录';
       $('#expSave').disabled = !writable;
       $('#expClear').disabled = !writable || !records.length;
       $('#expExport').disabled = !records.length;
@@ -393,9 +395,10 @@
     }
     function save(next) {
       try {
-        localStorage.setItem(key, JSON.stringify(next));
+        if(window.Projects.live())window.Projects.savePart('trials',next);
+        else localStorage.setItem(key, JSON.stringify(next));
       } catch (e) {
-        message('未能写入本机。请检查浏览器存储空间和权限，当前输入已保留。');
+        message(window.Projects.live()?e.message:'未能写入本机。请检查浏览器存储空间和权限，当前输入已保留。');
         return false;
       }
       refresh();
@@ -494,6 +497,7 @@
       if (!load() || !save(records.concat(trial))) return;
       ['#expBatch','#expGap','#expDry','#expDefect','#expNote'].forEach(function (id) { $(id).value = ''; });
       $('#expStatus').value = 'retest';
+      window.Projects.mark();
       message('已保存批次 ' + trial.batch + (plan ? '，关联路线 ' + trial.route : '') + '。已保留四项工艺参数，方便继续记录。');
     });
     function csvCell(value) {
@@ -505,7 +509,7 @@
     $('#expExport').onclick=()=>exportCsv(false);
     $('#expAll').onclick=()=>exportCsv(true);
     function exportCsv(all) {
-      if(all&&!confirm('导出本机所有产品、旧记录和示例，包括批次和备注。请妥善保管，继续吗？'))return;
+      if(all&&!confirm('导出当前工作区全部试验和示例，包括批次和备注。请妥善保管，继续吗？'))return;
       if (!load() || !records.length) return;
       var csv = '时间 (UTC),产品,基材,涂层体系,示例,批次,线速 (m/min),流量 (mL/min),有效宽度 (mm),间隙 (μm),湿厚 (μm),干面密度 (g/m²),缺陷率 (%),判定,备注,路线,计算记录 ID\r\n' +
         (all?records:currentRows()).map(function (r) {
@@ -518,7 +522,7 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     }
     $('#expClear').addEventListener('click', function () {
-      if (load() && records.length && window.confirm('清空本机全部 ' + records.length + ' 条试验记录？此操作无法撤销。')) {
+      if (load() && records.length && window.confirm('清空当前工作区全部 ' + records.length + ' 条试验记录？此操作无法撤销。')) {
         if (save([])) message('本机试验记录已清空。');
       }
     });
