@@ -115,6 +115,7 @@
     const actions=bar(host);
     button(actions,'打开配方综合计算',()=>api.open('glue'),true);
     button(actions,'选取材料',()=>api.select());
+    button(actions,'配方成本优化',()=>go('optimize'));
     if(!plans.length){txt(panel(host,'先加入两份配方'),'在配方计算结果中点「加入方案对比」，修改投料或单价后再次加入。最多保留四份快照。');return;}
     const list=add(host,'div',null,'ax-plans');
     for(const p of plans){
@@ -130,6 +131,7 @@
         if(b)Object.assign(patch,{basis:'dry',amount:b.dry,loss:b.loss,area:b.area,...(b.width&&b.speed?{width:b.width,speed:b.speed}:{})});
         P.edit(patch,'使用当前配比'+(b?'和统一比较条件':'和原方案条件')+'，请核对密度、单价和挥发组成。');
       });
+      button(row,'优化成本',()=>{state.optId=p.id;go('optimize');});
       button(row,'移除',()=>{state.plans=plans.filter(x=>x!==p);state.comparison=null;compareRefresh();});
     }
     const box=panel(host,'统一比较条件');
@@ -219,6 +221,7 @@
       fill(v);draw();
     });
     button(actions,'打开工艺窗口',()=>P.go('window'));
+    button(actions,'工艺敏感性分析',()=>go('sensitivity'));
     button(actions,'干燥能力',()=>P.go('capacity'));
     button(actions,'加载虚构算例',()=>{
       fill({thickness:16,dryRho:1.35,solid:40,rho:1.08,width:1200,vMin:20,vMax:60,hMin:40,hMax:60,hTol:2,speedTol:5,feed:'on',qMin:1,qMax:3});
@@ -296,11 +299,16 @@
     f.text=input(box,'连续读数',s.qdraft?.text,'textarea');
     f.text.placeholder='一列数字，每行一个，或用空格、逗号分隔。不要粘贴表头或序号。';f.text.rows=5;
     const actions=bar(box),out=add(h,'div');
+    const invalidate=()=>{
+      if(session.forecast?.sample===metric)session.forecast=null;
+      if(session.tuning)delete session.tuning[metric];
+    };
     const draft=()=>{
+      invalidate();
       s.qdraft=values(f);s.quality=null;out.replaceChildren();f.title.parentNode.hidden=f.metric.value!=='other';
     };
-    function analyze(){
-      draft();
+    function analyze(reuse=false){
+      if(reuse!==true)draft();
       try{
         if(Object.values(f).some(c=>!c.validity.valid))throw Error('请核对数值。');
         if(f.metric.value==='other'&&!f.title.value.trim())throw Error('请填写自定义指标和单位。');
@@ -309,6 +317,7 @@
         const card=panel(out);qualitySummary(card,s.quality);
         const b=bar(card);
         button(b,'查看工艺报告',()=>go('analysis'),true);
+        button(b,'质量趋势预测',()=>{session.trendSource=metric;go('trend');});
         button(b,'查看缺陷诊断',()=>api.diagnose());
         const more=add(card,'details');add(more,'summary','统计依据');files(more,refs);
       }catch(e){err(out,e.message);}
@@ -322,15 +331,17 @@
     button(actions,'加载虚构数据',()=>{
       if(session.samples.get('dryFilm')?.qdraft?.text?.trim()&&!w.confirm('加载示例会替换本工况的干膜厚度读数和规格，继续吗？'))return;
       const text=Array.from({length:60},(_,i)=>i===41?16.8:Number((16+.14*Math.sin(i*5)+.05*Math.cos(i*3)).toFixed(3))).join(' ');
+      if(session.forecast?.sample==='dryFilm')session.forecast=null;
+      if(session.tuning)delete session.tuning.dryFilm;
       session.metric='dryFilm';
       session.samples.set('dryFilm',{qdemo:true,autoAnalyze:true,qdraft:{metric:'dryFilm',low:15.5,high:16.5,target:16,text}});
       render('quality');
     });
-    button(actions,'清空数据',()=>{delete s.qdraft;s.quality=null;s.qdemo=false;render('quality');});
+    button(actions,'清空数据',()=>{invalidate();delete s.qdraft;s.quality=null;s.qdemo=false;render('quality');});
     box.oninput=e=>{if(e.target===f.metric){session.metric=f.metric.value;render('quality');return;}draft();};
     txt(box,'各指标分开暂存，报告汇总已分析的指标。自定义指标限一项。每项 2–2000 个读数，单位须一致。可只填单侧规格。演示数据使用后请先清空再输入实测值。修改后需重新分析。');
     f.title.parentNode.hidden=f.metric.value!=='other';
-    if(s.quality||s.autoAnalyze){delete s.autoAnalyze;analyze();}
+    if(s.quality||s.autoAnalyze){delete s.autoAnalyze;analyze(!!s.quality);}
   }
   function report(host){
     const s=run(),state=space(),g=P.shared(),ctx=context(),d=P.derive(g);
@@ -376,6 +387,7 @@
     const results=Array.from(s.samples?.values()||[],x=>x.quality).filter(Boolean);
     for(const result of results)qualitySummary(qualityBox,result);
     if(!results.length)txt(qualityBox,'本工况尚无已分析样本。');
+    decisions.report(article);
     const suggestions=panel(article,'05　核对事项');
     const notes=[];
     if(!d.rho||!d.dryRho)notes.push('请补齐密度后再核对膜厚换算。');
@@ -388,6 +400,8 @@
     if(results.length)files(suggestions,refs);
     txt(suggestions,'工艺范围、热量和统计指标均不能单独用于生产放行。');
   }
+  const decisions=w.createDecisionViews({add,txt,err,bar,button,go,panel,input,grid,controls,values,stats,table,files,fmt,space,run,context,render,metrics,chart,api:()=>api});
+  Object.assign(pages,decisions.pages);
   function render(id){
     if(!Object.hasOwn(pages,id))return;
     const host=byId('view-'+id);host.replaceChildren();
@@ -395,8 +409,8 @@
     const b=bar(top);
     button(b,'全局参数',()=>P.edit());
     if(id!=='analysis')button(b,'工艺分析报告',()=>go('analysis'));
-    txt(host,'当前页面暂存，刷新或离开本站页面后清空。按顶部产品条件分组，质量和反推记录还需匹配全局参数。');
-    ({compare,reverse,quality,analysis:report})[id](host);
+    txt(host,'分析结果仅在本页暂存，刷新后清空。已保存的试验保留在本机。按顶部产品条件分组，质量读数还需匹配全局参数。');
+    ({compare,reverse,quality,analysis:report,...decisions.views})[id](host);
   }
   function applied(g){
     const pending=space().pending;
@@ -418,7 +432,7 @@
       render(document.body.dataset.view);
     });
   }
-  w.AnalysisDesk={initialize,pages,diagnosis:items=>{run().diagnosis=items;},
+  w.AnalysisDesk={initialize,pages,open:go,diagnosis:items=>{run().diagnosis=items;},
     limits(g){
       if(!g.reverseKey||g!==P.shared())return null;
       const t=run().adopted;

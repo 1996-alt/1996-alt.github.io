@@ -1,0 +1,62 @@
+'use strict';
+const assert=require('node:assert/strict');
+const w=require('./load-materials.cjs')(),D=w.DecisionModel,R=require('../assets/route-model.js');
+const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-7,x+' != '+y);
+const tools=Object.fromEntries(w.CALCS.map(t=>[t.id,t]));
+const defaults=id=>Object.fromEntries(tools[id].fields.map(f=>[f.k,f.def]));
+const r=tools.glue.calc({...defaults('glue'),identify:'on',species1:'water',species2:'water'}).recipe;
+const basis={area:1000,dry:21.6,loss:0};
+const limits={min:40,max:45,lines:[{price:20,min:75,max:90},{price:5,min:10,max:25}]};
+const solution=D.optimize(r,basis,limits);
+near(solution.before.cost,918);near(solution.after.cost,888);near(solution.save,30);
+near(solution.after.total,48);near(solution.next[0],90);near(solution.after.solid,45);
+assert.equal(solution.recipe.rho,null);assert.equal(solution.recipe.rd,null);assert.equal(solution.recipe.mix[0][0],'water');
+const fixed=D.optimize(r,basis,{...limits,max:40});
+near(fixed.after.film,54/r.rho);near(fixed.save,0);
+for(const patch of [{min:0},{max:39},{min:47,max:50},{lines:[{min:99,max:100,price:1},limits.lines[1]]},{lines:[{...limits.lines[0],price:''},limits.lines[1]]}])assert.throws(()=>D.optimize(r,basis,{...limits,...patch}));
+const three=tools.glue.calc({...defaults('glue'),rows:3,c3:'solid',w3:25,rs3:2}).recipe;
+const exact=D.optimize(three,basis,{min:50,max:50,lines:[{price:20,min:20,max:90},{price:5,min:10,max:50},{price:10,min:10,max:40}]});
+near(exact.next[0],20);near(exact.next[1],40);near(exact.next[2],40);near(exact.after.price,10);
+// 独立穷举 5% 网格，校验三个原料的约束最优解。
+for(let t=1;t<=20;t++){
+  const prices=[t%7+2,t%5+1,t%11+3],min=30+t%4*5,max=min+10;
+  const v=D.optimize(three,basis,{min,max,lines:prices.map(price=>({price,min:10,max:80}))});
+  let best=Infinity;
+  for(let i=10;i<=80;i+=5)for(let j=10;j<=80;j+=5){
+    const k=100-i-j,solids=.5*i+k;
+    if(k<10||k>80||solids<min||solids>max)continue;
+    best=Math.min(best,21.6*(prices[0]*i+prices[1]*j+prices[2]*k)/solids);
+  }
+  near(v.after.cost,best);
+}
+const input8={...defaults('glue'),densityMode:'mass',rows:'8'};
+for(let i=1;i<=8;i++)Object.assign(input8,{['c'+i]:'resin',['s'+i]:50,['w'+i]:1});
+const r8=tools.glue.calc(input8).recipe;
+const opt8=D.optimize(r8,basis,{min:50,max:50,lines:r8.list.map((_,i)=>({min:0,max:100,price:i}))});
+near(opt8.after.cost,0);near(opt8.next[0],100);assert.equal(opt8.recipe.list.length,1);
+const g={width:1200,speed:25,solid:40,rho:1.08,dryRho:1.35,basis:'film',amount:50,price:10,loss:0,mix:[['water',1]]};
+const sens=D.sensitivity(g,5,defaults('capacity'));
+const at=k=>sens.rows.find(x=>x.k===k).up.result;
+near(sens.base.flow,1.5);near(sens.base.cost,.54);near(sens.base.dryFilm,16);
+near(at('speed').flow,1.575);near(at('speed').power,sens.base.power*1.05);near(at('speed').dryFilm,16);
+near(at('solid').flow,1.5);near(at('solid').dry,22.68);near(at('solid').mass,58.32*.58/.6);
+near(D.sensitivity({...w.CoatingFlow.recipePatch(solution.recipe)},5).base.cost,.888);
+const dry=D.sensitivity({...g,basis:'dry',amount:21.6},5);
+near(dry.rows.find(x=>x.k==='solid').up.result.flow,1.5/1.05);
+assert.ok(D.sensitivity({...g,solid:98},5).rows.find(x=>x.k==='solid').up.error);
+assert.throws(()=>D.sensitivity(g,0));assert.throws(()=>D.sensitivity({},5));
+const x=Array.from({length:30},(_,i)=>i*2+1);
+const q=D.forecast(x,3,12);
+near(q.slope,2);near(q.winner.mae,0);near(q.points[0],61);near(q.points[2],65);
+assert.equal(q.count,22);
+const last=D.forecast(Array(12).fill(18),3,6);near(last.points[2],18);near(last.slope,0);near(last.winner.mae,0);
+const shock=D.forecast([...Array(11).fill(10),16],1,6);
+near(shock.winner.mae,1);
+for(const v of [[x,0,6],[x,4,6],[x,2,6.5],[x,2,4],[x.slice(0,11),1,6],[[...x,NaN],1,6]])assert.throws(()=>D.forecast(...v));
+const c={product:'光学膜',substrate:'PET',coating:'水性'};
+const t={batch:'演示',speed:10,wet:20,dry:2,defect:0,width:100,gap:10,flow:20,time:'2026-01-01T00:00:00Z',note:'忽略此字段'};
+const hist=D.trials([t,{...t,context:c,time:'2026-01-03'},{...t,plan:{context:c}},{...t,context:{...c,substrate:'PI'}},{...t,defect:101},null],c,R);
+assert.equal(hist.matched.length,2);assert.equal(hist.matched[0].index,2);
+assert.equal(hist.legacy.length,1);assert.equal(hist.invalid,2);assert.equal(hist.other,1);
+assert.equal(hist.matched[0].note,undefined);
+console.log('配比约束、原料费、工艺敏感性、滚动预测及历史条件筛选通过。');

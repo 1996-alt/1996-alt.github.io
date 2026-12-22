@@ -2,6 +2,14 @@
 
 [打开工作台](https://1996-alt.github.io/) · [路线估算与报告](https://1996-alt.github.io/integrated.html) · [计算工具](https://1996-alt.github.io/index.html?view=calc) · [溶剂与材料](https://1996-alt.github.io/index.html?view=chem&sec=solvent)
 
+## 2026.12.22 更新
+
+- [配方成本优化](https://1996-alt.github.io/index.html?view=optimize)从配方综合计算加入方案。按每行到货价、湿料质量占比上下限和总固含范围，在相同干涂量、面积与备料加成下比较原料费。默认锁定原配比。配比变更后不沿用原密度，需另核性能与反应配比。
+- [工艺敏感性分析](https://1996-alt.github.io/index.html?view=sensitivity)读取当前全局参数，逐项施加相对扰动，比较供液、膜厚、成本和理论脱除量等结果。热量指标需先核对并带入分区干燥能力。
+- [历史试验对比](https://1996-alt.github.io/index.html?view=history)从原浏览器读取已保存试验，支持按路线、判定、批次筛选并比较两条记录。新记录附上当前产品条件，旧记录保持原样。缺少产品条件的记录单独查看。
+- [质量趋势预测](https://1996-alt.github.io/index.html?view=trend)从已分析的质量指标或筛选后的同产品试验带入 12–2000 点。用最多 24 个滚动起点比较末值延续、窗口均值和线性趋势的平均绝对误差，外推 1–3 步。方法参见 [OTexts 预测方法与时间序列交叉验证](https://otexts.com/fpp3/toolbox.html)。仅用于短期观察。
+- 以上结果自动进入工艺分析报告。请通过同一页面的导航切换，刷新会清空未保存的分析。历史试验仍保存在当前浏览器，分析工具不上传输入。
+
 ## 2026.12.21 更新
 
 - [配方方案对比](https://1996-alt.github.io/index.html?view=compare)从配方综合计算加入最多四份快照。统一干涂量、面积和备料加成，比较湿料、理论脱除量与成本。核对方案后可带入全局参数。

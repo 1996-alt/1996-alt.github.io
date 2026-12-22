@@ -17,12 +17,16 @@
     ['计算', [
       ['calc', '计算工具', 'M5 3h14v18H5zM8 7h8M9 11h.5M14 11h.5M9 15h.5M14 15h.5M9 18h.5M14 18h.5'],
       ['compare','配方方案对比','M4 4h6v16H4zM14 4h6v16h-6zM4 10h6M14 14h6'],
+      ['optimize','配方成本优化','M12 3v18M17 7c0-4-10-4-10 1s10 2 10 8-10 5-10 1'],
       ['reverse','工艺参数反推','M20 5H9a5 5 0 0 0 0 10h11M15 10l5 5-5 5'],
+      ['sensitivity','工艺敏感性分析','M3 5h18M3 12h18M3 19h18M8 3v4m8 3v4m-6 3v4'],
       ['chart', '参数图表', 'M3 3v18h18M7 16l4-6 4 3 6-9']
     ]],
     ['质量', [
       ['quality','质量数据分析','M3 3v18h18M4 14l4-5 4 4 5-7 4 4'],
+      ['trend','质量趋势预测','M3 18l6-7 4 3 8-10M15 4h6v6'],
       ['experiment', '试验优化', 'M7 3h10v4H7zM7 5H4v16h16V5h-3M8 14l3 3 5-6'],
+      ['history','历史试验对比','M3 11a9 9 0 1 1 2 7M3 4v7h6m3-5v6l4 2'],
       ['defect', '缺陷宝典', 'M12 4 3 8v12l9-4 9 4V8zM12 4v12']
     ]],
     ['产线', [
@@ -107,7 +111,7 @@
     const url = new URL(location.href);
     const hashView = /^#view-([a-z0-9]+)$/.exec(url.hash);
     const target = url.searchParams.get('view') || (hashView && hashView[1]);
-    if (['experiment','slot','twin','r1desk','compare','reverse','quality','analysis'].includes(target)) {
+    if (['experiment','slot','twin','r1desk',...Object.keys(window.AnalysisDesk.pages)].includes(target)) {
       const button = tab(target);
       if (button) button.click();
     }
