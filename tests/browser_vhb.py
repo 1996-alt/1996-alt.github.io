@@ -36,6 +36,11 @@ def exercise(page, url):
     p.goto(url + '?view=calc&calc=vhb')
     expect(L('#calcTitle')).to_contain_text('VHB')
     expect(L('#calcNavMeta')).to_contain_text('50')
+    cloud = L('#vhb-cloud')
+    expect(cloud).to_be_visible()
+    expect(cloud).to_have_attribute('href', 'https://vhb-private-recipes.jack-jack-8260.chatgpt.site/')
+    expect(cloud).to_have_attribute('target', '_blank')
+    assert {'noopener', 'noreferrer'} <= set(cloud.get_attribute('rel').split())
     assert len(L('.vhb-variants tbody tr').all()) == 5
     for k, n in dict(width=900, speed=8, h0=25, h1=150, h2=15, d0=2, d1=10, d2=1.5, c0=90, r2=80).items():
         field(k).fill(str(n))

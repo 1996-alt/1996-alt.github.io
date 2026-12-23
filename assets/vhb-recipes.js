@@ -66,7 +66,10 @@
       <section class="vhb-library" aria-labelledby="vhb-title">
         <div class="vhb-row">
           <strong id="vhb-title">三层供胶配方 <small id="vhb-count"></small></strong>
-          <button type="button" id="vhb-manage" aria-controls="vhb-extras" aria-expanded="false">管理与备份 ▾</button>
+          <div class="vhb-row">
+            <a id="vhb-cloud" href="https://vhb-private-recipes.jack-jack-8260.chatgpt.site/" target="_blank" rel="noopener noreferrer">个人云版 ↗</a>
+            <button type="button" id="vhb-manage" aria-controls="vhb-extras" aria-expanded="false">管理与备份 ▾</button>
+          </div>
         </div>
         <div class="vhb-entry">
           <label>调用配方<select id="vhb-recipes"></select></label>
@@ -75,7 +78,8 @@
         </div>
         <p id="vhb-status" role="status"></p>
         <p id="vhb-storageError" role="alert" hidden></p>
-        <p>配方库独立保存在本机浏览器，各工程可手动调用。请只填写非涉密数据。</p>
+        <p>本页只保存在当前浏览器。个人云版仅限站主登录，电脑和手机须使用同一 ChatGPT 账号。</p>
+        <p>迁移已有配方，请从“管理与备份”导出全部，再到云版导入。请只填写非涉密数据。</p>
         <div id="vhb-extras" hidden>
           <div class="vhb-row">
             <button type="button" id="vhb-resetRecipe">新建配方</button>
@@ -97,7 +101,9 @@
       .vhb-library{min-width:0;box-sizing:border-box;padding:12px 14px;border:1px solid #d3e3f7;border-radius:12px;background:#f4f8ff;color:#18375b;line-height:1.55;overflow-wrap:anywhere;font-size:14px}
       .vhb-library [hidden]{display:none!important}
       .vhb-library .vhb-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
-      .vhb-library .vhb-row:first-child{justify-content:space-between}
+      .vhb-library > .vhb-row:first-child{justify-content:space-between}
+      .vhb-library #vhb-cloud{display:inline-flex;align-items:center;box-sizing:border-box;padding:7px 10px;border:1px solid #a4c5ec;border-radius:7px;font-size:13px;font-weight:600;color:#11549f;background:#e7f1ff;text-decoration:none}
+      .vhb-library #vhb-cloud:is(:hover,:focus-visible){text-decoration:underline;background:#d8eaff}
       .vhb-library small{font-weight:400;color:#526d8e;margin-left:5px}
       .vhb-library .vhb-entry{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;align-items:end;gap:8px;margin-top:7px}
       .vhb-library .vhb-entry label{display:block;min-width:0;margin:0;color:#385578;font-size:13px}
