@@ -2,6 +2,15 @@
 
 [打开工作台](https://1996-alt.github.io/) · [路线估算与报告](https://1996-alt.github.io/integrated.html) · [计算工具](https://1996-alt.github.io/index.html?view=calc) · [溶剂与材料](https://1996-alt.github.io/index.html?view=chem&sec=solvent)
 
+## 2026.12.23 V15.0 数据一致性
+
+- 从[工程项目](https://1996-alt.github.io/index.html?view=projects)打开已保存的项目。V14 原件只读，选择「复制为 V15 并打开」继续编辑。导入 V14、V15 JSON 均创建新副本。未归属工程的记录不会自动迁移。
+- 项目名称、产线、阶段、计算草稿和试验点草稿一起保存。实测和复核仍需正式提交。工艺换算与记录、狭缝及产线孪生输入随项目保存。仿真结果需重算，内嵌驾驶舱在项目内仅临时模拟，切换或刷新前请单独导出。
+- 订单变更在全局参数中预览。历史 DOE 可只读查看或只应用工艺条件，保留本单面积、良率、湿料单价与备料加成。V15 新建且带订单的设计另可将当时的工况与订单复制为独立项目。新项目不复制实测记录。
+- DOE 逐点数据不能作为连续样本。修改原试验后请重新带入，核对规格后再分析。黏度与剥离力需逐点填写温度和一致的测试条件。关联试验的参数或配方版本未核实时只作历史参考。分析报告另外提供全部归档异常点 CSV，省略自由文本备注。
+- 产线孪生加工成本按一件对应一卷估算。等效卷数取工位节拍产出与线速乘班次分钟再除以卷长两者中的较小值。未含良率与物料，整单成本请使用能耗与综合成本模块。
+- 仅使用公开、非涉密数据。工程不上传，保存在本机当前浏览器，JSON 未加密。请定期导出并避免多个窗口同时修改同一项目。
+
 ## 2026.12.22 V14 工程管理
 
 - 从工作台打开[工程项目](https://1996-alt.github.io/index.html?view=projects)，可新建空白项目，也可把当前工况和分析建档。按项目名称、编号、产线、产品条件和阶段查找。相同产品条件的多个工程分别保存。切换顶部产品条件前会提示退出项目。
@@ -116,7 +125,7 @@
 - `index.html`、`integrated.html`、`assets/desk-shell.js`、`assets/route-*.js`、`assets/offline-enhance.*`、`assets/app.min.js`、`assets/*css` 和 `assets/coating-path.svg` 负责导航、排版、检索、路线、试验与报告。
 - `assets/calculators*.js`、`assets/r1/`、`assets/slot/`、`assets/twin/`、`assets/calc-cockpit-link.js`、`twin/coating-line-cockpit.html` 和 `charts/solvent-lel.html` 负责计算、图表和仿真。
 - `assets/coating-grades.js`、`assets/waterborne.js`、`assets/uv-materials.js`、`assets/functional-materials.js`、`assets/coating-solvents.js`、`assets/coating-chemicals.js`、`assets/material-library.js`、`assets/material-tools.js`、`assets/materials.css`、`assets/grades-*.js`、`assets/amine-refs.js`、`assets/film-refs.js`、`assets/public-materials.js`、`assets/solvent-*.js`、`assets/chemicals.min.js`、`assets/products.min.js`、`assets/knowledge.min.js` 和 `assets/peers*.js` 负责公开资料。版本信息见 `assets/version.min.js`。
-- 使用 Node.js 运行以下测试。共 16 组脚本，覆盖 23 项基础计算、11 项扩展计算、8 项化学品换算、输入边界、表格往返、排刀对照、路线关联、驾驶舱、CAS 校验位和静态资源。
+- 使用 Node.js 运行以下测试。共 17 组脚本，覆盖 23 项基础计算、11 项扩展计算、8 项化学品换算、输入边界、表格往返、排刀对照、路线关联、驾驶舱、CAS 校验位和静态资源。
 
 ```sh
 node tests/calculators-core.cjs

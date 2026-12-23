@@ -1229,8 +1229,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
   var OPT_MODE = 'max_capacity', OVEN_MODE = 'vmax', SELECTED_STATION = null, OPT_PLANS = [];
   var LAST_APPLY_SNAPSHOT = null;
 
-  function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+  const temporary=new URLSearchParams(location.search).get('temporary')==='1'?new Map():null;
+  function safeGet(k) { try { return temporary?temporary.get(k):localStorage.getItem(k); } catch (e) { return null; } }
+  function safeSet(k, v) { try { if(temporary)temporary.set(k,v);else localStorage.setItem(k, v); } catch (e) { } }
   function status(t) { $('ct_status').textContent = t; }
   function findStation(r, re) {
     var out = r.stations.filter(function (s) { return re.test(s.station); });
@@ -2029,7 +2030,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
   }
   function resetAll() {
     if (!window.confirm('确认清除全部录入并恢复当前基线的初始参数？')) return;
-    try { localStorage.removeItem(KEY_INPUT); } catch (e) { }
+    try { if(temporary)temporary.delete(KEY_INPUT);else localStorage.removeItem(KEY_INPUT); } catch (e) { }
     SELECTED_STATION = null;
     CFG = K.clone(BASE); syncControls(); recalc();
     status('已恢复初始参数。');
@@ -2163,7 +2164,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
         if (safeGet(KEY_INPUT) && !window.confirm('切换示例线会清除当前驾驶舱已保存的输入，继续吗？')) return;
         BASE = (base === 'slot' && SLOT) ? SLOT : CA_BASE;
         safeSet(KEY_BASE, base);
-        try { localStorage.removeItem(KEY_INPUT); } catch (er) { }
+        try { if(temporary)temporary.delete(KEY_INPUT);else localStorage.removeItem(KEY_INPUT); } catch (er) { }
         SELECTED_STATION = null; CFG = K.clone(BASE); syncControls(); recalc();
         status(base === 'slot' ? '已载入狭缝示例线（无溶剂反应型）。' : '已载入刮刀演示参数。');
         return;

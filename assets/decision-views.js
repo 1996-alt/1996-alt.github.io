@@ -194,7 +194,7 @@ window.createDecisionViews=function(ui){
         table(result,['指标','基准 A','对照 B','B − A','当前全局'],[...Object.entries(D.dimensions).map(([k,label])=>[label,a[k],b[k],b[k]-a[k],global[k]]),['判定',status[a.status]||'未知',status[b.status]||'未知','—','—']]);
         if(!legacy){
           const act=bar(result);
-          for(const [id,v] of [['A',a],['B',b]])button(act,'预览带入 '+id,()=>P.edit({origin:'本机试验 '+id,url:'',width:v.width,speed:v.speed,basis:'film',amount:v.wet,range:null,rho:'',solid:'',dryRho:'',visc:'',mix:[],price:'',target:'',length:'',loss:'',area:''},'只带入实测涂宽、线速和湿膜。批次未记载密度、固含、价格与烘区，请另行补充。'));
+          for(const [id,v] of [['A',a],['B',b]])button(act,'预览带入 '+id,()=>P.edit({origin:'本机试验 '+id,url:'',width:v.width,speed:v.speed,basis:'film',amount:v.wet,range:null,rho:'',solid:'',dryRho:'',visc:'',mix:[],target:'',length:''},'带入实测涂宽、线速和湿膜，保留本单面积、良率、加成和单价。请重新核对单价并补充密度、固含与烘区条件。'));
         }
       }
       sel.a.onchange=sel.b.onchange=diff;diff();
@@ -232,7 +232,7 @@ window.createDecisionViews=function(ui){
     const sources=new Map();
     for(const [key,sample] of s.samples||[]){
       const q=sample.quality;
-      if(q&&!q.design)sources.set(key,{label:key==='other'?q.input.title:metrics[key],x:q.result.x,low:q.result.low,high:q.result.high,issue:!!(q.result.signals.length||q.result.jumps.length),demo:q.demo});
+      if(q&&!q.design&&!w.Projects.invalid(sample))sources.set(key,{label:key==='other'?q.input.title:metrics[key],x:q.result.x,low:q.result.low,high:q.result.high,issue:!!(q.result.signals.length||q.result.jumps.length),demo:q.demo});
     }
     if(s.series){
       try{if(stillMatches(readTrials(),s.series))sources.set('trials',{...s.series,trial:true});else throw Error();}
@@ -279,7 +279,7 @@ window.createDecisionViews=function(ui){
         if(s.forecast?.trial&&stillMatches(data,s.forecast))forecastSummary(panel(article,'质量趋势 · 历史试验'),s.forecast);
       }catch{txt(article,'本机试验暂不可读，已跳过对应分析。');}
     }
-    if(s.forecast&&!s.forecast.trial)forecastSummary(panel(article,'质量趋势 · 当前工况'),s.forecast);
+    if(w.Projects.validForecast(s))forecastSummary(panel(article,'质量趋势 · 当前工况'),s.forecast);
   }
   return {pages,views:{optimize,sensitivity,history:historyPage,trend},report};
 };

@@ -307,6 +307,7 @@
     if(draft.mix?.length>1)options.unshift(['mix','沿用混合溶剂']);
     const solv=control(grid,'挥发组分',draft.mix?.length>1?'mix':draft.mix?.[0]?.[0],options);
     const info=add(dlg,'p',null,'pl-info');info.setAttribute('aria-live','polite');
+    const diff=add(dlg,'p','','mat-warning');
     const bar=add(dlg,'div',null,'pl-bar');
     function collect(){
       const next={...draft};
@@ -327,10 +328,15 @@
     function update(){
       try{
         const g=collect(),d=derive(g);
+        const before=derive(global);
+        const orderChanges=specs.filter(([k])=>['area','yieldRate','price','loss'].includes(k)&&d[k]!==before[k]);
+        diff.hidden=!orderChanges.length;
+        diff.textContent=orderChanges.length?'订单变更 · '+orderChanges.map(([k,name,u])=>name+' '+(before[k]??'未填')+' → '+(d[k]??'未填')+' '+u).join('　'):'';
+
         info.textContent=(draft.range&&!g.range?'已超出原规格，区间不再带入。':'')+([summary(g),orderSummary(g)].filter(Boolean).join(' · ')||'可从材料库或计算工具读取数值。')+
           (d.amount&&!d.wet?'　请补充湿液密度或质量固含以计算湿涂量。':'')+
           (d.wet&&!d.solid?'　请补充质量固含。':'');
-      }catch(e){info.textContent=e.message;}
+      }catch(e){diff.hidden=true;info.textContent=e.message;}
     }
     function save(action){
       try{

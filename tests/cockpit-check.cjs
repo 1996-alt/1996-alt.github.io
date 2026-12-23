@@ -100,11 +100,18 @@ context.document = {
   getElementById: id => elements[id],
   querySelectorAll: () => []
 };
+context.URLSearchParams=URLSearchParams;
+context.location={search:''};
 context.localStorage = { setItem() { saves++; } };
 const uiCode = scripts[2].slice(0, scripts[2].lastIndexOf('function init()'));
 vm.runInNewContext(uiCode + `
   globalThis.ui = { set(c){ CFG = c; }, get(){ return CFG; }, doCalib, commitAll };
 })();`, context);
+const isolated={...context,location:{search:'?temporary=1'}};
+vm.runInNewContext(uiCode+'globalThis.scratch={safeSet,safeGet};})();',isolated);
+isolated.scratch.safeSet('demo','123');
+assert.equal(isolated.scratch.safeGet('demo'),'123');
+assert.equal(saves,0);
 const uiConfig = K.clone(calibrated);
 context.ui.set(uiConfig);
 const oldFit = JSON.stringify(uiConfig.user_inputs['D_eff 反标']);

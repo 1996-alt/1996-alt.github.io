@@ -105,7 +105,7 @@
     '<div style="overflow-x:auto"><table><thead><tr><th>工序</th><th>仿真产出</th><th>利用率</th><th>空闲率</th><th>峰值队列</th><th>阻塞事件</th></tr></thead><tbody id="twSimBody"><tr><td colspan="6" style="color:#64748b">点上方「运行 DES 仿真」查看</td></tr></tbody></table></div>',
     '<div class="tw-note" id="twSimNote"></div></div>',
 
-    '<div class="tw-panel"><h3><span class="tw-dot"></span>成本测算（元/米 · 元/卷 · 元/㎡）</h3>',
+    '<div class="tw-panel"><h3><span class="tw-dot"></span>加工成本估算（按一件一卷，未计良率和物料）</h3>',
     '<div class="tw-grid2">',
     '<label class="tw-lb">人工单价 元/h<input id="twLabor" type="number" value="45"></label>',
     '<label class="tw-lb">电价 元/kWh<input id="twPower" type="number" step="0.01" value="0.8"></label>',
@@ -253,13 +253,45 @@
   }
 
   /* ---------- 计算与刷新 ---------- */
+  function resetSim(){
+    simResult=null;
+    $('twSimBody').replaceChildren();
+    $('twSimBadge').textContent='待仿真';
+    $('twSimMeta').textContent='尚未运行';
+    setOut('twSimNote','');
+  }
+  const keys=['Labor','Power','Kw','Wip','Oh','Roll','Speed','Width','Hours','Jitter'];
+  const capture=()=>({stations:Twin.cloneStations(stations),values:Object.fromEntries(keys.map(k=>[k,$('tw'+k).value]))});
+  const defaults=capture();
+  let scope='',standalone;
+  window.TwinProject={capture,apply(d){
+    $('twWidth').value=d.width/1000;$('twSpeed').value=d.speed;
+    setOut('twCostOut','已带入幅宽与线速，请重新计算加工成本。');
+  }};
+  for(const key of keys)$('tw'+key).addEventListener('input',()=>{
+    if(key==='Jitter')resetSim();
+    else setOut('twCostOut','参数已变更，请重新计算成本。');
+    window.Projects?.mark();
+  });
+  document.addEventListener('desk-context',()=>{
+    const next=window.Projects?.scope()||'';
+    if(next===scope)return;
+    if(!scope)standalone=capture();
+    scope=next;
+    const state=(scope?window.Projects.data().state.twin:standalone)||defaults;
+    stations=Twin.importConfig(JSON.stringify({stations:state.stations})).stations;
+    for(const k of keys)$('tw'+k).value=state.values?.[k]??defaults.values[k];
+    $('twCfg').value='';setOut('twCfgOut','');recompute();
+  });
   function recompute() {
     plans = Twin.comparePlans(stations, { extra: 2, targetUph: 72 });
     renderKpis();
     renderStations();
     renderTopology();
     renderPlans();
-    if (simResult) renderSim(simResult);
+    resetSim();
+    setOut('twCostOut','请按当前参数重新计算成本。');
+    window.Projects?.mark();
   }
 
   function setOut(id, text, err) {
@@ -336,9 +368,9 @@
       };
       var c = Twin.cost(stations, params);
       setOut('twCostOut', [
-        '理论产出 ' + c.outputUnits.toFixed(0) + ' 件 / ' + c.hours + 'h',
+        '等效产出 ' + c.outputUnits.toFixed(3) + ' 卷 · 受限于'+c.limit+' / ' + c.hours + 'h',
         '人工 ' + c.laborCost.toFixed(2) + ' + 能耗 ' + c.powerCost.toFixed(2) + ' + WIP ' + c.wipCost.toFixed(2) + ' + 公辅 ' + c.overheadCost.toFixed(2) + ' = ' + c.totalCost.toFixed(2) + ' 元',
-        '单件 ' + c.costPerUnit.toFixed(3) + ' 元 | 元/米 ' + c.costPerMeter.toFixed(4) + ' | 元/㎡ ' + c.costPerSquareMeter.toFixed(4) + ' | 元/卷 ' + c.costPerRoll.toFixed(2),
+        '元/米 ' + c.costPerMeter.toFixed(4) + ' | 元/㎡ ' + c.costPerSquareMeter.toFixed(4) + ' | 元/卷 ' + c.costPerRoll.toFixed(2),
         c.formula.join('\n'), c.note
       ].join('\n'));
     } catch (err) { setOut('twCostOut', '计算失败：' + err.message, true); }
@@ -351,6 +383,7 @@
   $('twImport').addEventListener('click', function () {
     try {
       var r = Twin.importConfig($('twCfg').value);
+      if(!r.stations.every(x=>typeof x.id==='string'&&x.id.trim()&&typeof x.name==='string'&&x.name.trim()))throw Error('工位需具备编号与名称。');
       stations = r.stations;
       if (r.cost && typeof r.cost === 'object') {
         ['Labor', 'Power', 'Kw', 'Wip', 'Oh', 'Roll', 'Speed', 'Width', 'Hours'].forEach(function (k) {

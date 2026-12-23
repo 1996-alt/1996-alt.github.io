@@ -279,11 +279,42 @@
 
   function lsAdapter() {
     return {
-      getItem: function (k) { return localStorage.getItem(k); },
-      setItem: function (k, v) { localStorage.setItem(k, v); }
+      getItem: function (k) { return window.Projects?.live()?window.Projects.data().processRecords||'[]':localStorage.getItem(k); },
+      setItem: function (k, v) { if(window.Projects?.live())window.Projects.savePart('processRecords',v);else localStorage.setItem(k, v); }
     };
   }
   var store = R1.createStore(lsAdapter());
+  const fields=Array.from(host.querySelectorAll('input[id],select[id],#rhData'));
+  const capture=()=>Object.fromEntries(fields.map(el=>[el.id,el.value]));
+  window.R1Project={capture,apply(d){
+    if(![d.wet,d.solid,d.rho,d.dryRho].every(v=>Number.isFinite(v)&&v>0))
+      return alert('请先补齐湿涂量、质量固含、湿液和干膜密度。');
+    if(!confirm('湿干转换 · 湿涂量 '+d.wet+' g/m²，质量固含 '+d.solid+'%，湿液 / 干膜密度 '+d.rho+' / '+d.dryRho+' g/cm³。确认带入？'))return;
+    $('wdWet').value=d.wet;$('wdSolid').value=d.solid/100;
+    $('wdRhoL').value=d.rho;$('wdRhoD').value=d.dryRho;
+    host.querySelector('[data-r1p="p-wd"]').click();$('wdRun').click();window.Projects.mark();
+  }};
+  let scope='',standalone,defaults;
+  if(document.readyState==='complete')defaults=capture();
+  else document.addEventListener('DOMContentLoaded',()=>{defaults=capture();},{once:true});
+  for(const event of ['input','change'])host.addEventListener(event,()=>window.Projects?.mark());
+  document.addEventListener('desk-context',()=>{
+    const next=window.Projects?.scope()||'';
+    if(scope===next)return;
+    if(!scope)standalone=capture();
+    scope=next;
+    const c=window.Desk.getContext();
+    const x=scope?window.Projects.data().state.conversion:standalone;
+    const values={...defaults,rcProd:c.product,rcSub:c.substrate,rcGlue:c.coating,rcForm:'',rcInputs:'{}',rcResults:'{}',...x};
+    for(const key of ['m1s','m2s','m3s']){
+      $(key).value=key==='m3s'&&values.m3f==='no'?'water':values[key]||'';$(key).dispatchEvent(new Event('change'));
+    }
+    for(const el of fields)el.value=values[el.id]??'';
+    for(const el of host.querySelectorAll('.r1-out'))el.replaceChildren();
+    $('chemTable').replaceChildren();
+    for(const el of host.querySelectorAll('#rcImport,#chemImport'))el.value='';
+    renderRecords();
+  });
   function renderRecords() {
     const parent=$('rcList');
     let all;

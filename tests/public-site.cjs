@@ -78,6 +78,13 @@ const stations = T.DEFAULT_STATIONS;
 const metrics=T.metrics(stations);
 close(metrics.theoreticalUph,3600/metrics.maxEffectiveCycleTime);
 assert.ok(T.cost(stations,{}).totalCost>=0);
+const shift={lineSpeedMPerMin:25,rollLengthM:1000,widthM:1.2,hoursPerShift:8,laborRate:0,powerRate:0,wipCost:0,overheadRate:18};
+const roll=T.cost(stations,shift);
+close(roll.totalCost,144);close(roll.outputUnits,12);close(roll.costPerMeter,0.012);close(roll.costPerSquareMeter,0.01);
+close(T.cost(stations,{...shift,lineSpeedMPerMin:12.5}).costPerMeter,0.024);
+close(T.cost(stations,{...shift,rollLengthM:1}).outputUnits,T.metrics(stations).theoreticalUph*8);
+for(const invalid of [{widthM:0},{laborRate:-1},{powerRate:''},{lineSpeedMPerMin:0},{hoursPerShift:25}])
+  assert.throws(()=>T.cost(stations,invalid));
 const ctx={};
 const cockpit = read('twin/coating-line-cockpit.html');
 const scripts = [...cockpit.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);

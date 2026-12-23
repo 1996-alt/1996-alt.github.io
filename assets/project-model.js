@@ -2,7 +2,7 @@
 (()=>{
   'use strict';
   const w=window,P=w.ProcessLink,A=w.AnalysisModel,E=w.Engineering;
-  const prefix='coating.project.v14.',schema='coating-project/14';
+  const legacy='coating.project.v14.',prefix='coating.project.v15.',schema='coating-project/15';
   const tools=new Map(w.CALCS.map(t=>[t.id,t]));
   const check=(ok,msg='项目数据格式无效，未修改原记录。')=>{if(!ok)throw Error(msg);};
   const id=()=>w.crypto.randomUUID();
@@ -27,11 +27,58 @@
     if(g.refs)check(sources(g.refs));
     if(g.url)check(safeUrl(g.url));
   }
+  // 读取历史设计时订单仍归当前工作区所有，空字段也不能从历史记录补入。
+  function processOnly(current,historical){
+    const next={...historical};
+    for(const k of ['area','yieldRate','price','loss']){
+      if(Object.hasOwn(current,k))next[k]=current[k];else delete next[k];
+    }
+    P.derive(next);return next;
+  }
+  function trialCheck(t,g,rows){
+    if(!t)return '';
+    const d=P.derive(g),errors=[],missing=[];
+    const found=rows?.find(r=>t.uid?r.uid===t.uid:r.batch===t.batch&&r.time===t.time);
+    if(!found||found.batch!==t.batch||found.time!==t.time||Object.keys(w.DecisionModel.dimensions).some(k=>found[k]!==t[k]))
+      return '来源试验已变更或移除';
+    for(const [k,label,val] of [['speed','线速',d.speed],['width','涂宽',d.width],['wet','湿膜',d.film],['dry','干涂量',d.dry],['flow','供液量',d.flow*1000]]){
+      if(!Number.isFinite(val))missing.push(label);
+      else if(Math.abs(t[k]-val)>1e-6*Math.max(1,Math.abs(val)))errors.push(label+'不一致');
+    }
+    if(g.recipeKey!==found.recipeKey)errors.push('配方版本未匹配');
+    else if(!g.recipeKey)missing.push('配方版本');
+    if(g.trialDemo)errors.push('当前为示例工况');
+    if(missing.length)errors.push(missing.join('、')+'未核实');
+    return errors.join('，');
+  }
+  const special=plan=>['visc','peel'].includes(plan.response);
+  const methodKey=m=>JSON.stringify([m.temp,String(m.test||'').normalize('NFKC').trim().replace(/\s+/g,' ')]);
+  function methodIssue(x){
+    if(!special(x.plan))return '';
+    const rows=x.points.map(p=>p.log.at(-1)).filter(Boolean);
+    if(rows.some(m=>!Number.isFinite(m.temp)))return '旧记录缺少独立测试温度，请逐点核实后再分析。';
+    if(new Set(rows.map(methodKey)).size>1)return '测试条件不一致，已暂停合并分析。请核实温度与方法，条件不同请分组另建设计。';
+    return '';
+  }
+  function pointResults(x){
+    const ys=pointValues(x);
+    return !methodIssue(x)&&ys.every(v=>v!=null)?E.effects(x.plan,ys):null;
+  }
+  function designIssue(x,refs,readings){
+    if(!x||!Array.isArray(refs)||refs.length!==x.points.length)return '来源设计缺失或点号不匹配';
+    if(x.points.some((p,i)=>{
+      const m=p.log.at(-1),r=refs[i];
+      return !m?.accepted||!r||p.id!==r.id||m.batch!==r.batch||m.time!==r.time||
+        (r.rev!=null&&r.rev!==p.log.length)||m.value!==readings?.[i]||m.test!==r.test||m.temp!==r.temp||
+        JSON.stringify(m.actual)!==JSON.stringify(r.actual);
+    }))return '源试验已更新，请重新带入并分析';
+    return methodIssue(x);
+  }
   function newDesign(plan,config){
     return {id:id(),created:now(),plan,config,points:plan.rows.map(row=>({id:row.id,log:[]})),text:'',mode:'manual'};
   }
   const actualKeys=(plan,row)=>Object.keys(row.x).filter(k=>row.x[k]!=null&&!(k==='film'&&plan.response==='wet'));
-  function measurement(design,index,data){
+  function measurement(design,index,data,restoring=false){
     const row=design.plan.rows[index],response=design.plan.response;
     check(row&&design.points[index]?.id===row.id,'试验点不匹配。');
     const number=(k,label,min,max=Infinity)=>{
@@ -49,9 +96,13 @@
       if(Math.abs(diff)>1e-9*Math.max(1,row.x[k]))deviations.push({k,diff});
     }
     const value=number('value',E.responses[response],0,response==='defect'?100:Infinity);
-    if(['visc','peel'].includes(response))check(nonempty(data.test),'黏度或剥离力需填写测试条件。');
+    let temp;
+    if(special(design.plan)){
+      check(nonempty(data.test),'黏度或剥离力需填写测试条件。');
+      if(!restoring||data.temp!=null)temp=number('temp','测试温度 ℃',-273.15);
+    }
     const reason=String(data.reason||'').trim();
-    return {batch,actual,value,deviations,reason,test:String(data.test||''),time:now(),
+    return {batch,actual,value,deviations,reason,temp,test:String(data.test||''),time:now(),
       accepted:!deviations.length||!!(data.review&&reason)};
   }
   function pointValues(x){
@@ -62,7 +113,7 @@
     x.points[index].log.push(m);
     const values=pointValues(x);
     x.mode='points';x.text=values.map(v=>v??'').join('\n');x.result=null;
-    if(values.every(v=>v!=null))x.result=E.effects(x.plan,values);
+    x.result=pointResults(x);
     return m;
   }
   function signals(q){
@@ -140,21 +191,35 @@
       }
       for(const m of p.log){
         check(date(m.time)&&object(m.actual));
-        const expected=measurement({...x,points:x.points.map(p=>({id:p.id,log:[]})),plan},i,{...m.actual,...m,review:m.accepted});
+        const expected=measurement({...x,points:x.points.map(p=>({id:p.id,log:[]})),plan},i,{...m.actual,...m,review:m.accepted},true);
         check(expected.accepted===m.accepted&&expected.value===m.value&&expected.batch===m.batch);
-        m.actual=expected.actual;
+        m.actual=expected.actual;m.temp=expected.temp;
         m.deviations=expected.deviations;
       }
     }
-    if(x.manual?.result)x.manual.result=E.effects(plan,A.parse(x.manual.text));
+    if(special(plan)){
+      if(x.manual)x.manual.result=null;
+      if(x.mode==='manual')x.result=null;
+    }else if(x.manual?.result)x.manual.result=E.effects(plan,A.parse(x.manual.text));
     if(x.mode==='points'){
       const ys=pointValues(x);x.text=ys.map(v=>v??'').join('\n');
-      x.result=ys.every(v=>v!=null)?E.effects(plan,ys):null;
+      x.result=pointResults(x);
     }else if(x.result)x.result=E.effects(plan,A.parse(x.text));
   }
   function decode(json){
     const doc=JSON.parse(json,revive);
-    check(doc?.schema===schema,'只接受 V14 工程项目文件。');
+    check(doc?.schema===schema||doc?.schema==='coating-project/14','只接受 V14 或 V15 工程项目文件。');
+    doc.schema=schema;
+    if(doc.processRecords!=null){
+      check(typeof doc.processRecords==='string');
+      const rows=JSON.parse(doc.processRecords);
+      check(Array.isArray(rows)&&rows.every(r=>object(r)&&!w.R1.validateRecord(r).length));
+    }
+    if(doc.state?.twin){
+      const a=doc.state.twin.stations;
+      check(Array.isArray(a)&&a.length>0&&a.every(x=>nonempty(x.id)&&nonempty(x.name)&&Number.isFinite(x.cycleTime)&&x.cycleTime>0));
+      w.Twin.importConfig(JSON.stringify({stations:a}));
+    }
     const {meta,state:s,trials,route}=doc;
     validateMeta(meta);condition(s.g);
     check(s.runs instanceof Map&&s.tools instanceof Map&&Array.isArray(s.plans)&&s.plans.length<=4);
@@ -213,7 +278,7 @@
         for(const [metric,sample] of r.samples)if(sample.quality){
           check(metric===sample.quality.input.metric&&sample.design===sample.quality.design&&JSON.stringify(sample.quality.input)===JSON.stringify(sample.qdraft));
           const q=A.quality(sample.quality.input);
-          if(sample.design){q.signals=[];q.jumps=[];}
+          if(sample.design||sample.quality.reference){q.signals=[];q.jumps=[];}
           sample.quality.result=q;
         }
       }
@@ -226,19 +291,20 @@
         f.n=series.length;f.last=series.at(-1);
       }
       for(const x of [r.doe,...r.pastDesigns||[]])if(x){
+        if(x.baseline){condition(x.baseline);check(A.key(meta.context,x.baseline)===key);}
         restoreDesign(x,r.condition);check(!designs.has(x.id));designs.set(x.id,{x,key});
       }
     }
     for(const a of s.batches||[]){
       check(uid(a.id)&&date(a.time)&&Array.isArray(a.issues));condition(a.g);
       check(!!a.design===!!a.pointRefs);
-      const q=A.quality(a.input),expected=signals(a.design?{...q,signals:[],jumps:[]}:q);
+      const q=A.quality(a.input),expected=signals(a.design||a.reference?{...q,signals:[],jumps:[]}:q);
       if(a.design){
         const d=designs.get(a.design);
         check(d&&d.key===A.key(meta.context,a.g)&&Array.isArray(a.pointRefs)&&a.pointRefs.length===q.n&&d.x.points.length===q.n);
         a.pointRefs.forEach((ref,i)=>{
           const point=d.x.points[i];
-          const snapshot=point.log.find(m=>m.time===ref.time&&m.batch===ref.batch&&m.accepted&&m.value===q.x[i]);
+          const snapshot=point.log.find((m,j)=>(ref.rev==null||ref.rev===j+1)&&m.temp===ref.temp&&m.time===ref.time&&m.batch===ref.batch&&m.accepted&&m.value===q.x[i]);
           check(snapshot&&ref.id===point.id&&JSON.stringify(ref.actual)===JSON.stringify(snapshot.actual)&&snapshot.test===ref.test);
         });
       }
@@ -254,5 +320,5 @@
     }
     return doc;
   }
-  w.ProjectModel={schema,prefix,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
+  w.ProjectModel={schema,prefix,legacy,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
 })();

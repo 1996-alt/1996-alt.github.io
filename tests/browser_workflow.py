@@ -10,7 +10,7 @@ url='http://127.0.0.1:'+str(server.server_port)+'/'
 with sync_playwright() as pw:
  browser=pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL','chromium'),headless=True)
  errors=[]
- for scenario in ('order','projects','tracking','thermal','navigation','projectA','projectB','projectC','projectD','projectE','projectF'):
+ for scenario in ('order','projects','tracking','thermal','navigation','projectA','projectB','projectC','projectD','projectE','projectF','orderHistory','scope','conditions','source','legacy','detail'):
   print(scenario)
   p=browser.new_context(viewport={'width':1400,'height':950}).new_page()
   p.on('pageerror',lambda e:errors.append(e.message))
@@ -142,6 +142,11 @@ with sync_playwright() as pw:
    nav('dashboard');edit(湿料单价=0);nav('calc');assert '待补单价' not in txt('#calcResult')
    hit('全局参数');dlg('读取当前工具');dlg('保存参数')
    nav('dashboard');assert '50 µm 湿膜' in txt()
+   nav('energy');hit('核对订单用量');dlg('应用到当前工具')
+   nav('dashboard');edit(订单合格面积='')
+   nav('calc');assert '暂停整单核算' in txt() and not L('#calcField-orderArea').input_value()
+   nav('dashboard');edit(订单合格面积=3600)
+   nav('calc');assert L('#calcField-orderArea').input_value()=='3600' and '订单已跟随' in txt()
    print('自动联动、手动解除、空单价和零单价通过')
   if scenario=='thermal':
    nav('dashboard');hit('预览虚构工况');dlg('保存参数')
@@ -204,6 +209,11 @@ with sync_playwright() as pw:
    val('#view-quality [aria-label="规格上限 USL"]',5)
    hit('分析数据')
    assert '追溯本批次 · 1 个异常点' in txt(),txt()[-500:]
+   raw=L('#view-quality textarea').input_value()
+   val('#view-quality textarea',raw+' ');hit('分析数据')
+   assert 'Cpk' not in txt() and '逐点对照' in txt()
+   val('#view-quality textarea',raw+'2');hit('分析数据');assert '原始响应' in txt() and 'Cpk' not in txt()
+   val('#view-quality textarea',raw);hit('分析数据')
    hit('追溯本批次 · 1 个异常点')
    assert '#4' in txt() and 'D04' in txt()
    val('#view-trace [aria-label="缺陷或现象"]','气泡')
@@ -223,7 +233,14 @@ with sync_playwright() as pw:
    assert 'D04' in content and 'TEST REVIEW' not in content and 'TEST-14' not in content
    nav('trace');L('#view-trace button').filter(has_text='查看设计').first.click()
    hit('复核 D04');val('dialog[open] [aria-label^="实测响应"]',2);dlg('保存实测')
-   nav('trace');assert '分析后更新' in txt() and '复测 3' in txt()
+   nav('dashboard');assert '源试验已更新' in txt()
+   nav('analysis');assert '源试验已更新' in txt()
+   with p.expect_download() as report:hit('下载文本报告')
+   assert '源试验已更新' in report.value.path().read_text(encoding='utf-8')
+   nav('quality');assert '源试验已更新' in txt()
+   nav('doe');hit('带入质量分析');assert L('#view-quality [aria-label="规格上限 USL"]').input_value()=='5'
+   hit('分析数据');assert '追溯本批次 · 0 个异常点' in txt()
+   nav('trace');choose('#view-trace [aria-label="分析批次"]',L('#view-trace [aria-label="分析批次"] option').last.get_attribute('value'));assert '分析后更新' in txt() and '复测 3' in txt()
    nav('projects');hit('保存项目')
    with p.expect_download() as download:hit('导出当前项目')
    data=download.value.path().read_bytes()
@@ -295,7 +312,7 @@ with sync_playwright() as pw:
    p2.on('pageerror',lambda e:errors.append(e.message))
    p2.goto(url+'?view=projects')
    p2.get_by_role('button',name='打开项目',exact=True).click()
-   val('[aria-label="项目名称"]','NEW-NAME');hit('更新项目信息')
+   val('[aria-label="项目名称"]','NEW-NAME');hit('保存项目')
    p2.get_by_role('button',name='保存项目',exact=True).first.click()
    assert '其他窗口已修改' in p2.locator('.view.active').inner_text()
    p2.close()
@@ -348,10 +365,10 @@ with sync_playwright() as pw:
    nav('calc');assert note==txt('#materialLink .mat-notes')
    nav('projects')
    p.evaluate("""() => {const prev=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.startsWith('coating.project.'))throw new DOMException('QuotaExceededError');return prev.call(this,k,v)}}""")
-   val('[aria-label="项目名称"]','SAMPLE-NEW');hit('更新项目信息')
+   val('[aria-label="项目名称"]','SAMPLE-NEW');hit('保存项目')
    assert '本机空间不足' in txt()
    with p.expect_download() as backup:hit('导出当前项目')
-   assert b'SAMPLE-E' in backup.value.path().read_bytes()
+   assert b'SAMPLE-NEW' in backup.value.path().read_bytes()
    print('多目标排序、材料库带入恢复和存储失败导出通过')
   if scenario=='projectF':
    nav('projects');val('[aria-label="新项目名称"]','AUTO');hit('新建空白项目')
@@ -360,7 +377,7 @@ with sync_playwright() as pw:
    p.reload();nav('projects');hit('打开项目')
    nav('experiment');assert L('#expBatch').input_value()=='DRAFT-F'
    nav('projects');choose('[aria-label="项目阶段"]','待复核')
-   val('[aria-label="产线或设备代号"]','LINE-1');hit('更新项目信息')
+   val('[aria-label="产线或设备代号"]','LINE-1');hit('保存项目')
    with p.expect_download() as d:hit('导出当前项目')
    L('#view-projects input[type=file]').set_input_files({'name':'copy.json','mimeType':'application/json','buffer':d.value.path().read_bytes()})
    p.get_by_text('已导入独立副本，请从列表打开。').wait_for()
@@ -377,6 +394,108 @@ with sync_playwright() as pw:
    hit('打开项目');nav('experiment')
    assert L('#expBatch').input_value()=='DRAFT-F'
    print('自动保存、阶段与搜索、导入副本编辑和删除隔离通过')
+  if scenario=='orderHistory':
+   nav('projects');val('[aria-label="新项目名称"]','ORDER-A');hit('新建空白项目')
+   hit('预览虚构工况');dlg('保存参数')
+   nav('doe');hit('按基准上下浮动 5%');hit('生成试验设计')
+   nav('dashboard');edit(线速=26,湿料单价=15,订单合格面积=3600)
+   nav('history');L('#view-history summary').first.click();hit('打开该设计')
+   assert '只读' in txt('dialog[open]');dlg('关闭')
+   nav('dashboard');assert '26 m/min' in txt() and '3061.8' in txt()
+   nav('history');L('#view-history summary').first.click();hit('打开该设计');dlg('仅应用工艺条件')
+   nav('dashboard');assert '25 m/min' in txt() and '3061.8' in txt() and '3600 m²' in txt()
+   nav('projects');hit('保存项目');p.reload();hit('打开项目');assert '3061.8' in txt()
+   nav('history');L('#view-history summary').first.click();hit('复制历史订单为新项目')
+   assert '3600' in txt('dialog[open]') and '1800' in txt('dialog[open]')
+   dlg('确认创建独立项目');assert '1020.6' in txt() and '7 / 7' not in txt()
+   nav('projects');L('#view-projects .ax-plans .ax-card').filter(has_text='ORDER-A').get_by_role('button',name='打开项目').click()
+   assert '3061.8' in txt()
+   print('历史设计只读、切工况保留订单、重开通过')
+  if scenario=='scope':
+   def create(k):
+    nav('projects');val('[aria-label="新项目名称"]',k);hit('新建空白项目')
+   create('TEST-A')
+   hit('预览虚构工况');dlg('保存参数');edit(线速=28)
+   nav('slot');hit('预览全局工况')
+   assert L('[data-line=speedMPerMin]').input_value()=='28' and L('[data-line=widthM]').input_value()=='1.2'
+   nav('twin');hit('预览全局工况')
+   assert L('#twSpeed').input_value()=='28' and L('#t3dCockpit').get_attribute('src').endswith('temporary=1')
+   hit('运行 DES 仿真');assert '仿真完成' in txt()
+   val('#twJitter',0.05);assert '仿真完成' not in txt()
+   nav('r1desk');hit('预览全局工况');assert '21.600' in txt('#wdOut') and '32.00' in txt('#wdOut')
+   hit('流变拟合');val('#rhData','[{"shear":2,"viscosity":123}]')
+   hit('工艺记录');val('#rcBatch','A-ONLY');val('#rcOp','TEST');hit('保存记录');assert 'A-ONLY' in txt('#rcList')
+   nav('slot');val('#view-slot [data-line=speedMPerMin]',37)
+   nav('twin');val('#twSpeed',38);hit('计算成本');assert '元/米' in txt('#twCostOut')
+   val('#twSpeed',39);assert '元/米' not in txt('#twCostOut')
+   create('TEST-B')
+   nav('slot');assert L('#view-slot [data-line=speedMPerMin]').input_value()!='37'
+   nav('r1desk');hit('工艺记录');assert 'A-ONLY' not in txt('#rcList') and not L('#rcBatch').input_value()
+   nav('twin');assert L('#twSpeed').input_value()!='39'
+   nav('projects');p.reload();L('#view-projects .ax-plans .ax-card').filter(has_text='TEST-A').get_by_role('button',name='打开项目').click()
+   nav('twin');assert L('#twSpeed').input_value()=='39'
+   nav('slot');assert L('#view-slot [data-line=speedMPerMin]').input_value()=='37'
+   nav('r1desk');hit('工艺记录');assert 'A-ONLY' in txt('#rcList') and L('#rcBatch').input_value()=='A-ONLY'
+   hit('流变拟合');assert '123' in L('#rhData').input_value()
+   nav('projects');hit('返回临时工作区');nav('r1desk');hit('工艺记录')
+   assert 'A-ONLY' not in txt('#rcList')
+   nav('twin');assert 'temporary' not in L('#t3dCockpit').get_attribute('src')
+   print('工艺记录、狭缝与孪生参数按项目保存和恢复通过')
+  if scenario=='conditions':
+   hit('预览虚构工况');dlg('保存参数')
+   nav('doe');choose('#view-doe [aria-label="实测响应"]','visc');hit('按基准上下浮动 5%');hit('生成试验设计')
+   for i in range(1,8):
+    hit('录入 D0'+str(i));dlg('已核对与计划一致')
+    val('dialog[open] [aria-label^="实测响应"]',100+i)
+    val('dialog[open] [aria-label="测试温度 ℃"]',35 if i==7 else 20)
+    val('dialog[open] [aria-label="测试条件"]','DEMO')
+    dlg('保存实测')
+   assert '测试条件不一致' in txt() and '带入质量分析' not in txt() and '最大效应项' not in txt()
+   nav('analysis');assert '测试条件不一致' in txt()
+   nav('doe');hit('复核 D07');val('dialog[open] [aria-label="测试温度 ℃"]',20);dlg('保存实测')
+   assert '带入质量分析' in txt()
+   print('黏度多条件禁止合并、修订恢复通过')
+  if scenario=='source':
+   nav('projects');val('[aria-label="新项目名称"]','REF');hit('新建空白项目')
+   nav('experiment')
+   for k,v in dict(Batch='SAMPLE-15',Speed=12,Flow=720,Width=1200,Gap=100,Wet=50,Dry=21.6,Defect=0.4).items():val('#exp'+k,v)
+   choose('#expStatus','stable');hit('保存试验')
+   nav('dashboard');edit(线速=25)
+   nav('quality');choose('#view-quality [aria-label="关联历史试验"]',0)
+   val('#view-quality textarea','1 1 1 1 20');val('#view-quality [aria-label="规格上限 USL"]',10)
+   hit('分析数据');assert '线速不一致' in txt() and '质量趋势预测' not in txt() and 'Cpk' not in txt()
+   nav('analysis');assert '线速不一致' in txt() and 'Cpk' not in txt()
+   nav('quality');val('#view-quality [aria-label="参考目标"]',5);hit('分析数据')
+   nav('trace');assert L('#view-trace [aria-label="分析批次"] option').count()==1
+   nav('projects');hit('保存项目');p.reload();hit('打开项目');nav('analysis');assert '线速不一致' in txt()
+   print('不同工况转历史参考、单改目标不重复建档通过')
+  if scenario=='legacy':
+   import json
+   nav('projects');val('[aria-label="新项目名称"]','OLD');hit('新建空白项目')
+   hit('预览虚构工况');dlg('保存参数')
+   nav('projects');hit('保存项目')
+   with p.expect_download() as d:hit('导出当前项目')
+   obj=json.loads(d.value.path().read_text(encoding='utf-8-sig'))
+   obj['schema']='coating-project/14'
+   for key in ('slot','conversion','twin'):obj['state'].pop(key,None)
+   old='coating.project.v14.'+obj['meta']['id'];raw=json.dumps(obj)
+   hit('返回临时工作区')
+   p.evaluate('([k,v])=>localStorage.setItem(k,v)',[old,raw])
+   p.reload();hit('复制为 V15 并打开');assert '1020.6' in txt()
+   edit(湿料单价=15);nav('projects');hit('保存项目')
+   assert p.evaluate('(k)=>localStorage.getItem(k)',old)==raw
+   L('#view-projects input[type=file]').set_input_files({'name':'old.json','mimeType':'application/json','buffer':raw.encode()})
+   p.get_by_text('已导入独立副本，请从列表打开。').wait_for()
+   assert 'OLD · 副本' in txt()
+   print('旧版存储键升级、原件保护及旧文件副本通过')
+  if scenario=='detail':
+   nav('quality');val('#view-quality textarea',' '.join(['7']*20));val('#view-quality [aria-label="规格上限 USL"]',5)
+   hit('分析数据');nav('analysis');assert '前 12 点' in txt()
+   with p.expect_download() as d:hit('下载异常明细 CSV')
+   assert len(d.value.path().read_text(encoding='utf-8-sig').splitlines())==21
+   nav('quality');val('#view-quality textarea','1 2 3');nav('analysis')
+   assert '质量输入已更新' in txt() and 'Cpk' not in txt()
+   print('异常明细不截断和输入改动后报告失效通过')
   p.context.close()
   assert not errors,errors
  browser.close()

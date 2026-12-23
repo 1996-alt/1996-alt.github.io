@@ -32,7 +32,7 @@
   host.appendChild(panel);
 
   function cockpitSrcWithParentCk() {
-    var base = 'twin/coating-line-cockpit.html?v=1219';
+    var base = 'twin/coating-line-cockpit.html?v=1223a'+(window.Projects?.live()?'&temporary=1':'');
     try {
       var sp = new URL(location.href).searchParams;
       var parts = [];
@@ -54,7 +54,7 @@
     setParams: function (qs) {
       var frame = document.getElementById('t3dCockpit');
       if (!frame) return false;
-      var base = 'twin/coating-line-cockpit.html?v=1219';
+      var base = 'twin/coating-line-cockpit.html?v=1223a'+(window.Projects?.live()?'&temporary=1':'');
       var q = qs ? String(qs).replace(/^\?/, '') : '';
       var next = q ? (base + '#' + q) : base;
       try {
@@ -150,7 +150,7 @@
       n.querySelector('.t3d-stt').textContent = txt + ' · ' + (m.effectiveCycleTimes[s.id] || 0).toFixed(0) + 's';
     });
     hud.innerHTML = [
-      ['瓶颈工位', m.bottleneckNames.join(' / '), true],
+      ['瓶颈工位', m.bottleneckNames.join(' / ').replace(/&/g,'&amp;').replace(/</g,'&lt;'), true],
       ['等效节拍', m.maxEffectiveCycleTime.toFixed(1) + ' s', false],
       ['理论产能', m.theoreticalUph.toFixed(1) + ' 件/h', false],
       ['产线平衡率', m.lineBalanceRatePct.toFixed(1) + ' %', false],
@@ -190,11 +190,22 @@
       (d.status ? ' · ' + d.status : '');
   });
   var frame = $('t3dCockpit');
-  if (frame) {
-    frame.addEventListener('load', function () {
-      try { frame.contentWindow.postMessage({ type: 'ct-twin-hello' }, location.origin); } catch (e) { /* file:// 限制时忽略 */ }
-    });
+  function hello(){
+    try{frame.contentWindow.postMessage({type:'ct-twin-hello'},location.origin);}catch{}
   }
+  frame.addEventListener('load',hello);
+  let scope='';
+  document.addEventListener('desk-context',()=>{
+    const next=window.Projects?.scope()||'';
+    if(next===scope)return;
+    scope=next;
+    $('t3dBridge').textContent='';
+    cockpit.querySelector('.tw-pill').textContent=scope?'临时模拟 · 切换项目或刷新会清空，请单独导出':'演示模型';
+    const fresh=frame.cloneNode(false);
+    fresh.src='twin/coating-line-cockpit.html?v=1223a'+(scope?'&temporary=1':'');
+    fresh.addEventListener('load',hello);
+    frame.replaceWith(fresh);frame=fresh;
+  });
 
   syncFromTable();
   readSim();

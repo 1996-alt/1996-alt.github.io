@@ -84,6 +84,8 @@ window.createEngineeringViews=function(ui){
   function doeSummary(h,x){
     const {plan:p,result:r}=x;
     txt(h,'设计编号 '+x.id.slice(0,8)+' · '+(x.mode==='points'?'逐点记录':'批量录入或计划阶段'));
+    const problem=w.ProjectModel.methodIssue(x);
+    if(problem)err(h,problem);
     if(p.example)err(h,'含示例工况，仅供演示。');
     const issues=p.rows.filter(t=>t.flags.length).length;
     txt(h,p.axes.map(a=>E.factors[a.k]+' '+fmt(a.a)+'–'+fmt(a.b)).join(' · '));
@@ -149,7 +151,7 @@ window.createEngineeringViews=function(ui){
         const v=snapshot();v.factors=v.factors.slice(0,+v.count);
         const plan=E.design(g,v,env,cap);
         if(s.doe){s.pastDesigns??=[];s.pastDesigns.unshift(s.doe);}
-        s.doe=w.ProjectModel.newDesign(plan,v);w.Projects.mark();show();
+        s.doe=w.ProjectModel.newDesign(plan,v);s.doe.baseline={...g};w.Projects.mark();show();
       }catch(e){err(hint,e.message);}
     },true);
     function show(){
@@ -165,11 +167,16 @@ window.createEngineeringViews=function(ui){
       table(more,labels,rows);
       const actions=bar(card);download(actions,(p.example?'示例 · ':'')+'DOE 试验计划',[[p.example?'示例 · 编号':'编号',...labels.slice(1),'实测 '+E.responses[p.response]],...rows.map(r=>[...r,''])]);
       if(x.points.some(t=>t.log.length)){
-        download(actions,(p.example?'示例 · ':'')+'DOE 逐点记录 '+x.id.slice(0,8),[['设计编号','点号','记录版本','状态','实测 '+E.responses[p.response],...designKeys.map(k=>'实测 '+E.factors[k])],
-          ...x.points.flatMap(t=>t.log.map((m,i)=>[x.id,t.id,i+1,m.accepted?'已核对':'偏差待核',m.value,...designKeys.map(k=>m.actual[k]??'')]))]);
+        download(actions,(p.example?'示例 · ':'')+'DOE 逐点记录 '+x.id.slice(0,8),[['设计编号','点号','记录版本','状态','测试温度 ℃','实测 '+E.responses[p.response],...designKeys.map(k=>'实测 '+E.factors[k])],
+          ...x.points.flatMap(t=>t.log.map((m,i)=>[x.id,t.id,i+1,m.accepted?'已核对':'偏差待核',m.temp??'',m.value,...designKeys.map(k=>m.actual[k]??'')]))]);
       }
       if(x.mode==='points'){
         txt(card,'当前采用逐点实测，未核或偏差待核的点不参与计算。');
+        reportLink(actions);return;
+      }
+      if(w.ProjectModel.special(p)){
+        txt(card,'黏度与剥离力请逐点填写温度及测试方法。仅全部核对且条件一致时计算效应。');
+        if(x.text){const old=input(card,'原批量数据 · 待核实',x.text,'textarea');old.readOnly=true;}
         reportLink(actions);return;
       }
       const y=input(card,'实测响应 · 按编号顺序每行一个',x.text,'textarea');y.rows=4;
@@ -325,16 +332,25 @@ window.createEngineeringViews=function(ui){
     if(!d.flow)issues.push('供液换算未完成，请补齐涂宽、线速与湿膜换算条件。');
     if(env?.flags.length)issues.push('窗口提示 · '+env.flags.join('、'));
     if(cap&&cap.data.limit<d.speed)issues.push('干燥约束不足 · '+cap.data.bottleneck);
-    const records=Array.from(s.samples?.entries()||[]).filter(([,x])=>x.quality);
+    const records=[];
+    for(const pair of s.samples||[]){
+      const [k,sample]=pair;
+      const issue=w.Projects.invalid(sample);
+      if(issue)issues.push(metrics[k]+' · 历史参考 · '+issue);
+      else if(sample.quality)records.push(pair);
+      else if(sample.qdraft?.text)issues.push(metrics[k]+' · 输入已更新，请重新分析。');
+    }
+    if(s.doe&&w.ProjectModel.methodIssue(s.doe))issues.push(w.ProjectModel.methodIssue(s.doe));
     for(const [k,x] of records){
       const q=x.quality.result;
-      if(q.out.length||q.signals.length||q.jumps.length)issues.push((x.quality.demo?'示例 · ':'')+(k==='other'?x.quality.input.title:metrics[k])+' · 超规格 '+q.out.length+'，单值越界 '+q.signals.length+'，极差越界 '+q.jumps.length);
+      const count=w.Projects.pendingCount(x.quality);
+      if(count)issues.push((x.quality.demo?'示例 · ':'')+(k==='other'?x.quality.input.title:metrics[k])+' · 待处理 '+count+' 点，原始超规格 '+q.out.length+' 点');
     }
-    if(s.forecast&&!s.forecast.trial&&s.forecast.data.points.some(x=>s.forecast.low!=null&&x<s.forecast.low||s.forecast.high!=null&&x>s.forecast.high))issues.push('质量预测点越过所填规格，请核对实测走势。');
+    if(w.Projects.validForecast(s)&&s.forecast.data.points.some(x=>s.forecast.low!=null&&x<s.forecast.low||s.forecast.high!=null&&x>s.forecast.high))issues.push('质量预测点越过所填规格，请核对实测走势。');
     if(s.doe?.plan.rows.some(x=>x.flags.length))issues.push('已生成的试验包含约束提示。');
     let trialCount;
     try{trialCount=historyRows().length;}catch{trialCount=null;}
-    if(!project.designs&&!project.pending&&!P.summary(g)&&!d.area&&!s.energyDraft&&!records.length&&!s.doe&&!st.plans.length&&trialCount===0&&!s.energyError){
+    if(!s.samples?.size&&!project.designs&&!project.pending&&!P.summary(g)&&!d.area&&!s.energyDraft&&!records.length&&!s.doe&&!st.plans.length&&trialCount===0&&!s.energyError){
       const start=panel(host,'从哪里开始');
       txt(start,'已有订单可先填全局参数。首次体验可预览虚构工况，保存后在同一页切换分析工具。');
       const options=add(start,'div',null,'eng-cards');
@@ -371,7 +387,7 @@ window.createEngineeringViews=function(ui){
     if(records.length)table(quality,['指标','样本数','均值','Cpk'],records.map(([k,x])=>[(x.quality.demo?'示例 · ':'')+(k==='other'?x.quality.input.title:metrics[k]),x.quality.result.n,x.quality.result.mean,x.quality.design?'多工况':x.quality.result.cpk]));
     else txt(quality,'暂无同工况质量数据。');
     if(trialCount===null)err(quality,'本机试验记录不可读。');else txt(quality,'同产品条件本机试验 '+trialCount+' 条。');
-    if(s.forecast&&!s.forecast.trial)txt(quality,(s.forecast.demo?'示例 · ':'')+s.forecast.label+' · 下一点估计 '+fmt(s.forecast.data.points[0])+'，回测 MAE '+fmt(s.forecast.data.winner.mae)+'。');
+    if(w.Projects.validForecast(s))txt(quality,(s.forecast.demo?'示例 · ':'')+s.forecast.label+' · 下一点估计 '+fmt(s.forecast.data.points[0])+'，回测 MAE '+fmt(s.forecast.data.winner.mae)+'。');
     if(s.doe)txt(quality,'DOE 共 '+s.doe.plan.rows.length+' 次 · '+(s.doe.result?s.doe.result.conclusion:'待填实测响应'));
     const c=bar(quality);jump(c,'quality','质量分析');jump(c,'trend','趋势');jump(c,'doe','设计试验');jump(c,'history','历史对比');
     txt(host,'数据来自当前页面计算与本机记录。页面没有连接生产设备，也不会下发参数。');

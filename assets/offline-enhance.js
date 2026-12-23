@@ -472,6 +472,7 @@
     $('#expForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var trial = {
+        uid:crypto.randomUUID(),recipeKey:window.ProcessLink.shared().recipeKey,
         time: new Date().toISOString(), context: window.Desk.getContext(), batch: $('#expBatch').value.trim(),
         speed: $('#expSpeed').valueAsNumber, flow: $('#expFlow').valueAsNumber, width: $('#expWidth').valueAsNumber,
         gap: $('#expGap').valueAsNumber, wet: $('#expWet').valueAsNumber, dry: $('#expDry').valueAsNumber,

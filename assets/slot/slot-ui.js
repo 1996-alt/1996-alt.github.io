@@ -34,6 +34,7 @@
     } catch (e) { return null; }
   }
   function save() {
+    if(window.Projects?.live()){window.Projects.mark();return;}
     if (![...Object.values(calc), ...Object.values(line)].every(Number.isFinite)) return;
     try { localStorage.setItem(KEY, JSON.stringify({ states: states, calc: calc, line: line, selected: selected })); }
     catch (e) { /* 隐私模式或配额满：不影响本机计算 */ }
@@ -42,7 +43,7 @@
     var out = clone(Slot.SLOT_MODEL.defaults);
     if (raw && typeof raw === 'object') {
       Object.keys(out).forEach(function (k) {
-        if (raw[k] !== undefined && isNum(raw[k])) out[k] = Number(raw[k]);
+        if (raw[k] !== undefined && (isNum(raw[k]) || Number.isNaN(raw[k]))) out[k] = Number(raw[k]);
       });
     }
     return out;
@@ -51,7 +52,7 @@
     var out = clone(Slot.LINE.defaults);
     if (raw && typeof raw === 'object') {
       Object.keys(out).forEach(function (k) {
-        if (raw[k] !== undefined && isNum(raw[k])) out[k] = Number(raw[k]);
+        if (raw[k] !== undefined && (isNum(raw[k]) || Number.isNaN(raw[k]))) out[k] = Number(raw[k]);
       });
     }
     return out;
@@ -314,6 +315,7 @@
     }).join('');
   }
   function renderLine() {
+    lineResult=null;
     var r, out = $('slLineOut');
     try { r = Slot.lineCalculate(line); }
     catch (err) {
@@ -457,7 +459,7 @@
     $(id).addEventListener('input', function (e) {
       var raw = e.target.value;
       if (raw === '' || !isNum(raw)) {
-        calc[calcMap[id]] = NaN;
+        calc[calcMap[id]] = NaN; save();
         $('slCalcMetrics').replaceChildren();
         var out = $('slCalcOut');
         out.className = 'sl-out err';
@@ -474,7 +476,7 @@
     var k = t.getAttribute && t.getAttribute('data-line');
     if (!k) return;
     var n = t.valueAsNumber === undefined ? Number(t.value) : t.valueAsNumber;
-    if (!isFinite(n)) { line[k] = NaN; renderLine(); return; }
+    if (!isFinite(n)) { line[k] = NaN; save(); renderLine(); return; }
     line[k] = n;
     save();
     renderLine();
@@ -498,7 +500,7 @@
       states = cleanStates(r.states);
       if (r.calc) calc = mergeDefaults(r.calc);
       if (r.line) line = mergeLine(r.line);
-      renderAll();
+      renderAll();save();
       setCfgOut('导入成功：8 个工序参数、参考模型与产线孪生参数已恢复。');
     } catch (err) { setCfgOut('导入失败：' + err.message, true); }
   });
@@ -526,7 +528,22 @@
   }
 
   /* 供 bio.js 拟人化叙事读取：只读快照，不提供写接口 */
+  let scope='';
+  document.addEventListener('desk-context',()=>{
+    const next=window.Projects?.scope()||'';
+    if(next===scope)return;
+    scope=next;
+    const x=scope?window.Projects.data().state.slot:load();
+    states=cleanStates(x?.states);calc=mergeDefaults(x?.calc);line=mergeLine(x?.line);
+    selected=findOrgan(x?.selected)?x.selected:'glue';
+    $('slCfg').value='';setCfgOut('',false);renderAll();
+  });
   window.SlotUI = {
+    capture:()=>({states,calc,line,selected}),
+    apply(d){
+      Object.assign(line,{widthM:d.width/1000,speedMPerMin:d.speed,wetThicknessUm:d.film});
+      renderLineFields();renderLine();save();
+    },
     version: '1.1.0',
     getStates: function () { return clone(states); },
     getOverall: function () { return Slot.overall(states); },

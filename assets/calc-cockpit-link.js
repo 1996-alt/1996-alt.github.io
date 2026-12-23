@@ -129,7 +129,7 @@
     }
     var iframe = $('t3dCockpit');
     if (!iframe) return false;
-    var base = 'twin/coating-line-cockpit.html?v=1219';
+    var base = 'twin/coating-line-cockpit.html?v=1223a'+(window.Projects?.live()?'&temporary=1':'');
     var next = qs ? (base + '#' + String(qs).replace(/^\?/, '')) : base;
     var cur = '';
     try { cur = iframe.getAttribute('src') || iframe.src || ''; } catch (e) {}

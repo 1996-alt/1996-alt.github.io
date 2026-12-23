@@ -329,22 +329,27 @@
   api.cost = function (stations, params) {
     params = params || {};
     var m = api.metrics(stations);
-    var laborRate = Math.max(0, num(params.laborRate) || 45);       // 元/工时
-    var powerRate = Math.max(0, num(params.powerRate) || 0.8);      // 元/kWh
-    var machineKw = Math.max(0, num(params.machineKw) || 12);       // 单工位功率 kW
-    var wipCost = Math.max(0, num(params.wipCost) || 3);            // 元/件·小时
-    var overheadRate = Math.max(0, num(params.overheadRate) || 20); // 元/h 管理公辅
-    var rollLengthM = Math.max(0.1, num(params.rollLengthM) || 1000);
-    var lineSpeed = Math.max(0.1, num(params.lineSpeedMPerMin) || 30);
-    var widthM = Math.max(0.01, num(params.widthM) || 1);
-    var hours = clamp(num(params.hoursPerShift) || 8, 1, 24);
-    var output = Math.max(0, m.theoreticalUph * hours);
+    function field(k,initial,min=0,max=Infinity){
+      const value=params[k]===undefined?initial:params[k];
+      if(value==null||String(value).trim()===''||!Number.isFinite(+value)||+value<min||+value>max)
+        throw Error('请填写有效的费率、正数线速、幅宽、卷长及 1–24 小时的班次时长。费用可为零。');
+      return +value;
+    }
+    const laborRate=field('laborRate',45),powerRate=field('powerRate',0.8);
+    const machineKw=field('machineKw',12),wipCost=field('wipCost',3),overheadRate=field('overheadRate',20);
+    const rollLengthM=field('rollLengthM',1000,Number.MIN_VALUE);
+    const lineSpeed=field('lineSpeedMPerMin',30,Number.MIN_VALUE),widthM=field('widthM',1,Number.MIN_VALUE);
+    const hours=field('hoursPerShift',8,1,24);
+    const bySpeed=lineSpeed*60*hours/rollLengthM,byStation=m.theoreticalUph*hours;
+    const output=Math.min(bySpeed,byStation);
+    if(!Number.isFinite(output)||output<=0)throw Error('无法核算产出，请检查节拍与卷长。');
     var labor = m.totalOperators * laborRate * hours;
     var power = m.totalOperators * machineKw * powerRate * hours * 0.7;
     var wip = m.totalInitialWip * wipCost * hours;
     var overhead = overheadRate * hours;
     var total = labor + power + wip + overhead;
-    var perUnit = output > 0 ? total / output : 0;
+    const perUnit=total/output;
+    if(![total,perUnit,perUnit/rollLengthM,perUnit/(rollLengthM*widthM),60/lineSpeed].every(Number.isFinite))throw Error('计算超出范围，请核对输入。');
     return {
       status: '估算', hours: hours, outputUnits: output,
       laborCost: labor, powerCost: power, wipCost: wip, overheadCost: overhead, totalCost: total,
@@ -352,12 +357,14 @@
       costPerMeter: perUnit / rollLengthM,
       costPerRoll: perUnit,
       costPerSquareMeter: perUnit / (rollLengthM * widthM),
-      materialPerMeter: 1 / Math.max(0.01, lineSpeed / 60),
+      materialPerMeter: 60/lineSpeed,
+      limit: bySpeed<byStation?'线速':'工位节拍',
       formula: [
-        '人工 = 工位数 × 工时单价 × 班次小时',
-        '能耗 = 工位功率 × 电价 × 班次小时 × 负载系数0.7',
+        '按一件对应一卷，等效卷数取节拍产出和线速 × 班次分钟 ÷ 卷长的较小值',
+        '人工 = 并行岗位数 × 工时单价 × 班次小时',
+        '能耗 = 并行岗位数 × 单工位功率 × 电价 × 班次小时 × 负载系数0.7',
         'WIP 持有 = 初始在制品 × 单件持有成本 × 小时',
-        '单件成本 = 总成本 ÷ 理论产出；元/米 = 单件成本 ÷ 每卷米数'
+        '每卷成本 = 总成本 ÷ 等效卷数，元/米 = 每卷成本 ÷ 每卷米数'
       ],
       note: '未含胶料/基材/溶剂物料成本、折旧与良率损耗；不含税。用于相对比较，不作报价或财务结算依据。'
     };
