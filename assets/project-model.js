@@ -2,7 +2,7 @@
 (()=>{
   'use strict';
   const w=window,P=w.ProcessLink,A=w.AnalysisModel,E=w.Engineering;
-  const legacy='coating.project.v14.',prefix='coating.project.v15.',schema='coating-project/15';
+  const legacy='coating.project.v14.',previous='coating.project.v15.',prefix='coating.project.v15.1.',schema='coating-project/15.1';
   const tools=new Map(w.CALCS.map(t=>[t.id,t]));
   const check=(ok,msg='项目数据格式无效，未修改原记录。')=>{if(!ok)throw Error(msg);};
   const id=()=>w.crypto.randomUUID();
@@ -11,9 +11,14 @@
   const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
   const date=x=>typeof x==='string'&&Number.isFinite(Date.parse(x));
   const nonempty=x=>typeof x==='string'&&x.trim().length>0;
-  const stages=['立项','试验中','待复核','已完成','已归档'];
+  const stages=['立项','试验中','待复核','已完成','已归档','已中止'];
+  const locked=m=>['已归档','已中止'].includes(m?.stage);
+  const day=x=>!x||typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&date(x)&&new Date(x).toISOString().slice(0,10)===x;
   function validateMeta(m){
     check(typeof m.line==='string'&&m.line.length<=40&&uid(m.id)&&nonempty(m.name)&&m.name.length<=50&&stages.includes(m.stage)&&date(m.created)&&date(m.updated));
+    check(day(m.due)&&(!m.owner||typeof m.owner==='string')&&(!m.goal||typeof m.goal==='string'));
+    if(m.originId)check(uid(m.originId));
+    if(m.events)check(Array.isArray(m.events)&&m.events.every(e=>date(e.time)&&nonempty(e.action)));
     check(w.CoatingRoute.validContext(m.context)&&Number.isSafeInteger(m.rev)&&m.rev>0);
   }
   const safeUrl=v=>typeof v==='string'&&/^https:\/\/[^\s/]+(?:\/|$)/i.test(v);
@@ -45,6 +50,7 @@
       if(!Number.isFinite(val))missing.push(label);
       else if(Math.abs(t[k]-val)>1e-6*Math.max(1,Math.abs(val)))errors.push(label+'不一致');
     }
+    if(g.formulaId!==found.formulaId)errors.push('配方快照未匹配');
     if(g.recipeKey!==found.recipeKey)errors.push('配方版本未匹配');
     else if(!g.recipeKey)missing.push('配方版本');
     if(g.trialDemo)errors.push('当前为示例工况');
@@ -132,7 +138,7 @@
     const within=value==null||q.low==null&&q.high==null?null:(q.low==null||value>=q.low)&&(q.high==null||value<=q.high);
     if(data.close)check(value!=null&&within!==false,'关闭前需要复测，超规格的复测不能关闭。');
     const status=data.close?'已复核':value==null?'待复测':'待复核';
-    const event={action,defect,value,within,status,time:now()};
+    const event={action,defect,value,within,status,time:now(),cause:data.cause,owner:data.owner,due:data.due};
     issue.log.push(event);return event;
   }
   function snapshot(k,x){
@@ -208,7 +214,7 @@
   }
   function decode(json){
     const doc=JSON.parse(json,revive);
-    check(doc?.schema===schema||doc?.schema==='coating-project/14','只接受 V14 或 V15 工程项目文件。');
+    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'只接受 V14 或 V15 工程项目文件。');
     doc.schema=schema;
     if(doc.processRecords!=null){
       check(typeof doc.processRecords==='string');
@@ -245,10 +251,27 @@
       for(const a of d.refs.active)check(a.c?.tool===k&&w.MaterialTools.choices.includes(a.c)&&object(a.values));
     }
     restoreFlow(s.flow);
-    for(const p of s.plans){
+    const versions=s.versions??=[];
+    check(new Set(s.plans.map(v=>v.id)).size===s.plans.length);
+    check(Array.isArray(versions)&&new Set(versions.map(v=>v.id)).size===versions.length);
+    for(const v of versions)check(Number.isSafeInteger(v.id)&&v.id>0&&v.id<s.next&&(!v.time||date(v.time))&&
+      (!v.parent||versions.some(x=>x.id===v.parent&&x.id<v.id))&&(!v.inputs||object(v.inputs)&&Object.values(v.inputs).every(x=>typeof x==='string')));
+    for(const p of [...s.plans,...versions]){
       check(nonempty(p.name)&&Array.isArray(p.recipe.list)&&p.recipe.list.length>0&&p.recipe.list.length<=8&&sources(p.sources));
       A.compare(p.recipe,{dry:1,loss:0,area:1});
     }
+    retain(s);
+    for(const p of s.plans){
+      const v=versions.find(v=>v.id===p.id);
+      check(v.name===p.name&&JSON.stringify(v.recipe)===JSON.stringify(p.recipe),'配方快照不一致，请核对项目原件。');
+    }
+    const verifyFormula=record=>{
+      if(record?.formulaId==null)return;
+      const v=versions.find(v=>v.id===record.formulaId);
+      check(v&&record.recipeKey===w.CoatingFlow.recipePatch(v.recipe).recipeKey,'配方版本或原料引用不匹配。');
+    };
+    verifyFormula(s.g);
+    for(const t of trials)verifyFormula(t);
     if(s.comparison&&!s.plans.length)s.comparison=null;
     if(s.comparison)s.comparison={basis:s.basis,plans:s.plans,output:s.plans.map(p=>A.compare(p.recipe,s.basis))};
     if(s.optimized){
@@ -268,7 +291,7 @@
     }
     const designs=new Map();
     for(const [key,r] of s.runs){
-      condition(r.condition);check(key===A.key(meta.context,r.condition));
+      condition(r.condition);verifyFormula(r.condition);check(key===A.key(meta.context,r.condition));
       for(const rec of [r.reverse,r.adopted])if(rec)rec.data=A.reverse(rec.v,rec.cap);
       if(r.series)check(r.series.filter?.scope==='matched'&&Array.isArray(r.series.x));
       if(r.sens)check(Array.isArray(r.sens.items));
@@ -279,6 +302,7 @@
           check(metric===sample.quality.input.metric&&sample.design===sample.quality.design&&JSON.stringify(sample.quality.input)===JSON.stringify(sample.qdraft));
           const q=A.quality(sample.quality.input);
           if(sample.design||sample.quality.reference){q.signals=[];q.jumps=[];}
+          sample.analysisId??=sample.quality.batchId;
           sample.quality.result=q;
         }
       }
@@ -292,11 +316,12 @@
       }
       for(const x of [r.doe,...r.pastDesigns||[]])if(x){
         if(x.baseline){condition(x.baseline);check(A.key(meta.context,x.baseline)===key);}
+        if(x.route)restoreRoute(x.route);
         restoreDesign(x,r.condition);check(!designs.has(x.id));designs.set(x.id,{x,key});
       }
     }
     for(const a of s.batches||[]){
-      check(uid(a.id)&&date(a.time)&&Array.isArray(a.issues));condition(a.g);
+      check(uid(a.id)&&date(a.time)&&Array.isArray(a.issues));condition(a.g);verifyFormula(a.g);
       check(!!a.design===!!a.pointRefs);
       const q=A.quality(a.input),expected=signals(a.design||a.reference?{...q,signals:[],jumps:[]}:q);
       if(a.design){
@@ -318,7 +343,104 @@
         Object.assign(t,{value:expected[i].value,flags:expected[i].flags});
       });
     }
+    const tasks=s.tasks||[];
+    check(Array.isArray(tasks)&&new Set(tasks.map(t=>t.id)).size===tasks.length);
+    for(const t of tasks){
+      check(uid(t.id)&&nonempty(t.title)&&day(t.due)&&date(t.created)&&Number.isSafeInteger(t.target)&&t.target>=1&&t.target<=9999);
+      condition(t.g);verifyFormula(t.g);
+      if(t.changes)check(Array.isArray(t.changes)&&t.changes.every(c=>date(c.time)&&day(c.due)&&Number.isSafeInteger(c.target)));
+    }
+    const validTask=id=>id===''||tasks.some(t=>t.id===id);
+    if(s.taskSelection!=null)check(validTask(s.taskSelection));
+    if(s.taskDrafts){
+      check(s.taskDrafts instanceof Map);
+      for(const [id,d] of s.taskDrafts){
+        check(validTask(id)&&Array.isArray(d.values)&&d.values.length===10&&d.values.every(x=>typeof x==='string'));
+        if(d.plan)restoreRoute(d.plan);
+      }
+    }
+    const taskBatches=new Set();
+    for(const t of trials)if(t.taskId){
+      const task=tasks.find(x=>x.id===t.taskId);
+      check(task&&!t.example&&task.g.formulaId===t.formulaId&&task.g.recipeKey===t.recipeKey);
+      const batchKey=JSON.stringify([t.taskId,t.batch]);
+      check(!taskBatches.has(batchKey));taskBatches.add(batchKey);
+    }
+    for(const {x} of designs.values())if(x.schedule)check(day(x.schedule.due));
+    const batches=s.batches||[],byId=new Map(batches.map(b=>[b.id,b]));
+    check(batches.length===byId.size);
+    batches.forEach((b,i)=>{
+      if(b.replacedBy)check(byId.get(b.replacedBy)?.prior===b.id&&batches.indexOf(byId.get(b.replacedBy))<i);
+      if(b.prior)check(byId.get(b.prior)?.replacedBy===b.id&&batches.indexOf(byId.get(b.prior))>i);
+      if(b.sampleId)check(uid(b.sampleId)&&Number.isSafeInteger(b.edition)&&b.edition>=1);
+      if(b.prior){
+        const prev=byId.get(b.prior);
+        check(b.sampleId===(prev.sampleId||prev.id)&&b.edition===(prev.edition||1)+1&&
+          b.input.metric===prev.input.metric&&b.design===prev.design&&A.key(meta.context,b.g)===A.key(meta.context,prev.g));
+      }
+      if(b.change){
+        const prior=new Set((byId.get(b.prior)?.issues||[]).map(x=>x.i));
+        const now=new Set(b.issues.map(x=>x.i));
+        const expected={added:[...now].filter(i=>!prior.has(i)),continued:[...now].filter(i=>prior.has(i)),released:[...prior].filter(i=>!now.has(i))};
+        check(Object.keys(expected).every(k=>JSON.stringify(expected[k])===JSON.stringify(b.change[k])));
+      }
+    });
     return doc;
   }
-  w.ProjectModel={schema,prefix,legacy,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
+  // 比较区只放四份，版本历史不随槽位替换而丢失。
+  function retain(s){
+    s.versions??=[];
+    for(const p of s.plans)if(!s.versions.some(v=>v.id===p.id)){
+      const {id,name,recipe,sources,example,time,parent,reason,inputs}=p;
+      s.versions.push({id,name,recipe,sources,example,time,parent,reason,inputs});
+    }
+    return s.versions;
+  }
+  function template(g){
+    const out={basis:g.basis};
+    for(const k of ['width','speed','solid','rho','dryRho','amount','visc','length','target','trialDemo'])
+      if(g[k]!=null)out[k]=g[k];
+    if(Object.keys(out).length>1)out.origin='模板工况 · 待核实';
+    return out;
+  }
+  const activeBatches=s=>(s.batches||[]).filter(b=>!b.replacedBy);
+  const unresolved=t=>t.log.at(-1)?.status!=='已复核';
+  function revise(previous,b,q){
+    b.sampleId=previous?.sampleId||previous?.id||b.id;
+    b.edition=(previous?(previous.edition||1):0)+1;
+    const prior=new Map((previous?.issues||[]).map(t=>[t.i,t]));
+    const changes=b.change={added:[],continued:[],released:[]};
+    for(const t of b.issues){
+      const old=prior.get(t.i);
+      t.eventId=old?.eventId||id();
+      if(!old){changes.added.push(t.i);continue;}
+      changes.continued.push(t.i);prior.delete(t.i);
+      const same=t.value===old.value&&t.flags.join()===old.flags.join()&&
+        JSON.stringify(previous.pointRefs?.[t.i-1])===JSON.stringify(b.pointRefs?.[t.i-1]);
+      if(same){
+        t.draft=old.draft;
+        for(const entry of old.log){
+          const value=entry.value;
+          const within=value==null||q.low==null&&q.high==null?null:(q.low==null||value>=q.low)&&(q.high==null||value<=q.high);
+          t.log.push({...entry,within,status:entry.status==='已复核'&&within===false?'待复核':entry.status});
+        }
+      }
+    }
+    changes.released=[...prior.keys()];
+    if(previous){previous.replacedBy=b.id;b.prior=previous.id;}
+  }
+  function progress(s,trials=[]){
+    const items=[...s.runs.values()].flatMap(r=>[r.doe,...r.pastDesigns||[]].filter(Boolean));
+    const points=items.flatMap(x=>x.points),issues=activeBatches(s).flatMap(b=>b.issues);
+    const remaining=(s.tasks||[]).reduce((n,t)=>n+Math.max(0,t.target-trials.filter(a=>a.taskId===t.id&&!a.example).length),0);
+    const dates=[...(s.tasks||[]).filter(t=>trials.filter(a=>a.taskId===t.id&&!a.example).length<t.target).map(t=>t.due),
+      ...items.filter(x=>x.points.some(p=>p.draft||!p.log.at(-1)?.accepted)).map(x=>x.schedule?.due),
+      ...issues.filter(unresolved).map(t=>t.log.at(-1)?.due)].filter(Boolean).sort();
+    return {due:dates[0],designs:items.length,points:points.length,done:points.filter(p=>p.log.at(-1)?.accepted).length,
+      review:points.filter(p=>p.log.length&&!p.log.at(-1).accepted).length,drafts:points.filter(p=>p.draft).length,
+      blocked:items.filter(x=>methodIssue(x)).length,examples:items.filter(x=>x.plan.example).length,
+      remaining,pending:issues.filter(unresolved).length,signals:issues.length,
+      out:issues.filter(t=>t.flags.includes('超规格')).length};
+  }
+  w.ProjectModel={schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
 })();

@@ -128,3 +128,40 @@ body[data-view=analysis] .wrap.foot>button:last-of-type{display:none}
 
 #view-projects p[role=status]:empty{display:none}
 .pj-point,.pj-strip,#view-trace .ax-card{overflow-wrap:anywhere}
+
+.pm-list{display:grid;gap:8px}
+.pm-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;padding:12px 14px;border-radius:12px;background:#f5f8fb;border:1px solid #e2eaf1}
+.pm-row>div:first-child{flex:1 1 220px;min-width:0}
+.pm-row progress{display:block;width:100%;height:10px;accent-color:#087661;margin:5px 0}
+.pm-row span{font-size:13px;color:#536477}
+.pm-row .pl-bar{margin:0}
+.pm-detail{overflow-wrap:anywhere}
+.pm-detail summary{cursor:pointer;padding:10px 0;color:#1564a7}
+.pm-detail .pl-bar:first-child{justify-content:space-between}
+.pj-point[hidden],#expTaskBox[hidden]{display:none!important}
+#expTaskBox{margin-bottom:12px}
+#expTaskNote{font-size:13px;line-height:1.55;color:#536477}
+#pmPlans{scroll-margin-top:80px}
+@media(max-width:640px){.pm-row .pl-bar{width:100%}.pm-row .pl-bar button{flex:1}.pm-detail input{font-size:16px}}
+
+#view-projects .eng-hero>.ax-stats,#view-dashboard .pm-board .ax-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+.pm-board .pm-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+.pm-board .pm-line h3,.pm-board .pm-line .pl-bar{margin:0}
+.pm-board .pm-line p{flex:1;margin:0}
+#view-projects .pm-board{border-left:4px solid #087661}
+#view-projects .pm-board>p:last-child{margin:4px 0 0}
+#view-projects .eng-hero>.pl-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#view-projects .pm-list .pl-bar{margin:0}
+#view-projects .pm-list progress{width:min(450px,100%)}
+#view-projects .pm-list .pm-row:has(.pm-alert){background:#fff9f0;border-color:#f3ddb6}
+#view-projects .pm-list .pm-alert{color:#96500b}
+@media(max-width:1150px){
+ #view-projects .eng-hero>.ax-stats,#view-dashboard .pm-board .ax-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:640px){
+ #view-projects .eng-hero>.ax-stats,#view-dashboard .pm-board .ax-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #view-projects .eng-hero>.pl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #view-projects .eng-hero>.pl-grid label:has(input[type=date]),#view-projects .eng-hero>.pl-grid label:last-child{grid-column:1/-1}
+ #view-projects .pm-board .pm-line{gap:8px}
+ #view-projects .pm-board .pm-line p{flex-basis:100%}
+}

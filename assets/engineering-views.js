@@ -151,7 +151,9 @@ window.createEngineeringViews=function(ui){
         const v=snapshot();v.factors=v.factors.slice(0,+v.count);
         const plan=E.design(g,v,env,cap);
         if(s.doe){s.pastDesigns??=[];s.pastDesigns.unshift(s.doe);}
-        s.doe=w.ProjectModel.newDesign(plan,v);s.doe.baseline={...g};w.Projects.mark();show();
+        s.doe=w.ProjectModel.newDesign(plan,v);s.doe.baseline={...g};
+        if(w.Projects.live())s.doe.route=w.Projects.data().route;
+        w.Projects.mark();show();
       }catch(e){err(hint,e.message);}
     },true);
     function show(){
@@ -188,7 +190,7 @@ window.createEngineeringViews=function(ui){
       button(act,'读取本机试验',()=>{
         msg.replaceChildren();
         try{
-          const result=E.importTrials(p,historyRows(),prefix.value);
+          const result=E.importTrials(p,historyRows().filter(t=>t.formulaId===x.baseline?.formulaId),prefix.value);
           if(y.value.trim()&&!w.confirm('用匹配的试验记录替换本页响应吗？'))return;
           y.value=result.join('\n');reset();
         }catch(e){err(msg,e.message);}
@@ -291,10 +293,10 @@ window.createEngineeringViews=function(ui){
           table(detail,['原料','湿料占比 %','备料 kg'],recipe.list.map((a,i)=>[a.name,parts[i],parts[i]*out.total/100]));
           files(detail,x.sources);
           const a=bar(detail);
-          button(a,'预览写入全局参数',()=>P.edit({...C.recipePatch(recipe),basis:'dry',amount:b.dry,loss:b.loss,area:b.area,yieldRate:b.yieldRate,speed:b.speed||g.speed,width:b.width||g.width,visc:measured[x.id],trialDemo:x.example||!!(g.trialDemo&&(!b.width||!b.speed)),origin:'多目标 · '+(origin?origin.name+' · ':'')+x.name+(x.example?'（含示例）':''),refs:x.sources,planKey:origin?null:x.id},'请核对密度、黏度、反应比例、相容性及实际性能。'),true);
+          button(a,'预览写入全局参数',()=>P.edit({...C.recipePatch(recipe),basis:'dry',amount:b.dry,loss:b.loss,area:b.area,yieldRate:b.yieldRate,speed:b.speed||g.speed,width:b.width||g.width,visc:measured[x.id],trialDemo:x.example||!!(g.trialDemo&&(!b.width||!b.speed)),origin:'多目标 · '+(origin?origin.name+' · ':'')+x.name+(x.example?'（含示例）':''),refs:x.sources,planKey:origin?null:x.id,formulaId:origin?null:x.id},'请核对密度、黏度、反应比例、相容性及实际性能。'),true);
           if(origin)button(a,'另存为对比方案',()=>{
             if(st.plans.length>=4){err(detail,'对比区已满，请先移除不需要的快照。');return;}
-            const id=st.next++;st.plans.push({...x,id,name:'多目标试算 '+id});st.basis=b;st.comparison=null;go('compare');
+            const id=st.next++;st.plans.push({...x,id,name:'多目标试算 '+id,parent:origin.id,time:w.ProjectModel.now()});w.Projects.life.changed();st.basis=b;st.comparison=null;go('compare');
           });
           jump(a,'energy');jump(a,'dashboard');
         }
@@ -321,7 +323,8 @@ window.createEngineeringViews=function(ui){
     if(P.summary(g))stats(hero,[['线速',d.speed,'m/min'],['湿膜',d.film,'µm'],['干涂量',d.dry,'g/m²'],['净供液',d.flow,'L/min'],['理论脱除',d.mass,'kg/h'],['合格品成本',e?.r.per,'元/m²']]);
     files(hero,g.refs||(g.url?[[g.origin,g.url]]:[]));
     const issues=[],project=w.Projects.summary();
-    if(project.designs||project.pending){
+    if(w.Projects.live())w.Projects.life.board(host);
+    else if(project.designs||project.pending){
       const strip=panel(host,'工程进度');
       stats(strip,[['DOE 设计',project.designs],['已核试验点',project.done+' / '+project.points],['待处理异常',project.pending]]);
       const buttons=bar(strip);jump(buttons,'history','试验档案');jump(buttons,'trace','异常追溯');

@@ -80,16 +80,20 @@
       txt(dlg,w.Projects.live()?'保存在当前本机项目。请使用方案代号。':'临时对比区，刷新前请先建档。建议使用方案代号。');
       const name=input(grid(dlg),'方案代号','方案 '+state.next,'text');name.maxLength=30;
       const select=input(grid(dlg),'保存位置','new','select',[['new','新增方案'],...state.plans.map(p=>[String(p.id),'替换 '+p.name])]);
+      select.onchange=()=>{name.value=state.plans.find(p=>String(p.id)===select.value)?.name||'方案 '+state.next;};
+      const reason=input(grid(dlg),'版本说明','','text');reason.maxLength=120;
       const note=add(dlg,'p','','ax-error');
       const buttons=bar(dlg);
       button(buttons,'保存并对比',()=>{
         const title=name.value.trim(),i=state.plans.findIndex(p=>String(p.id)===select.value);
         if(!title||state.plans.some((p,j)=>j!==i&&p.name===title)){note.textContent='请填写未重复的代号。';return;}
         if(i<0&&state.plans.length>=4){note.textContent='最多四个方案，请选择替换位置。';return;}
-        const record={name:title,id:state.next++,recipe,sources,example:recipe.example||recipe.list.some(x=>x.name.startsWith('示例'))};
+        w.ProjectModel.retain(state);
+        const record={name:title,id:state.next++,time:w.ProjectModel.now(),parent:state.plans[i]?.id,reason:reason.value.trim(),
+          inputs:{...api.captureTools().get('glue').values},recipe,sources,example:recipe.example||recipe.list.some(x=>x.name.startsWith('示例'))};
         if(i<0)state.plans.push(record);else state.plans[i]=record;
         if(!state.basis)state.basis={yieldRate:recipe.yieldRate??P.derive(P.shared()).yieldRate,dry:recipe.dry??P.derive(P.shared()).dry??(recipe.tw&&recipe.rho?recipe.tw*recipe.rho*recipe.S:''),area:recipe.area??P.shared().area??1000,loss:recipe.loss??P.shared().loss??0,width:P.shared().width??'',speed:P.shared().speed??'',tin:25};
-        state.comparison=null;
+        w.Projects.life.changed();
         dlg.close();go('compare');
       },true);
       button(buttons,'取消',()=>dlg.close());
@@ -103,7 +107,7 @@
     const metrics=[['质量固含 %','solid'],['湿涂量 g/m²','wet'],['湿膜 µm','film'],['净用量 kg','net'],['含加成备料 kg','total'],['理论脱除 kg','mass'],['净供液 L/min','flow'],['理论脱除 kg/h','evap'],['挥发组分需热 kW','power'],['湿料单价 元/kg','price'],['原料成本 元/m²','perArea'],['原料总成本 元','cost']];
     const lines=metrics.map(([label,k])=>[label,...output.map(x=>x[k])]);
     lines.push(['相对首列成本差 元',...output.map(x=>x.cost==null||output[0].cost==null?null:x.cost-output[0].cost)]);
-    table(h,['指标',...plans.map(x=>x.name+(x.example?'（含示例）':''))],lines);
+    table(h,['指标',...plans.map(x=>'F'+x.id+' · '+x.name+(x.example?'（含示例）':''))],lines);
     if(plans.length>1){
       const best=k=>output.every(x=>x[k]!=null)?plans.filter((_,i)=>output[i][k]===Math.min(...output.map(x=>x[k]))).map(x=>x.name).join('、'):'数据不全，暂不排名';
       add(h,'p','原料总成本最低　'+best('cost')+'　·　理论脱除量最少　'+best('mass'),'pl-info');
@@ -117,10 +121,11 @@
     button(actions,'选取材料',()=>api.select());
     button(actions,'配方成本优化',()=>go('optimize'));
     button(actions,'多目标配方优化',()=>go('multi'));
+    w.Projects.life.versions(host);
     if(!plans.length){txt(panel(host,'先加入两份配方'),'在配方计算结果中点「加入方案对比」，修改投料或单价后再次加入。最多保留四份快照。');return;}
     const list=add(host,'div',null,'ax-plans');
     for(const p of plans){
-      const box=panel(list,p.name),r=p.recipe;
+      const box=panel(list,'F'+p.id+' · '+p.name),r=p.recipe;
       txt(box,(p.example?'含示例 · ':'')+r.list.length+' 行 · 质量固含 '+fmt(r.S*100)+'%');
       const more=add(box,'details');add(more,'summary','配比和来源');
       table(more,['物料','质量占比 %','留膜 %'],r.list.map(x=>[x.name,100*x.w/r.list.reduce((s,y)=>s+y.w,0),100*x.f]));
@@ -128,12 +133,12 @@
       const row=bar(box);
       button(row,'采用方案',()=>{
         const b=state.comparison?.basis;
-        const patch={...C.recipePatch(r),trialDemo:p.example,origin:'对比方案 · '+p.name+(p.example?'（含示例）':''),refs:p.sources,planKey:p.id};
+        const patch={...C.recipePatch(r),trialDemo:p.example,origin:'对比方案 · '+p.name+(p.example?'（含示例）':''),refs:p.sources,planKey:p.id,formulaId:p.id};
         if(b)Object.assign(patch,{basis:'dry',amount:b.dry,loss:b.loss,area:b.area,yieldRate:b.yieldRate,...(b.width&&b.speed?{width:b.width,speed:b.speed}:{})});
         P.edit(patch,'使用当前配比'+(b?'和统一比较条件':'和原方案条件')+'，请核对密度、单价和挥发组成。');
       });
       button(row,'优化成本',()=>{state.optId=p.id;go('optimize');});
-      button(row,'移除',()=>{state.plans=plans.filter(x=>x!==p);state.comparison=null;compareRefresh();});
+      button(row,'移除',()=>{state.plans=plans.filter(x=>x!==p);w.Projects.life.changed();compareRefresh();});
     }
     const box=panel(host,'统一比较条件');
     const f=controls(box,comparisonFields,state.basis);
@@ -409,7 +414,7 @@
       session.samples.set('dryFilm',{qdemo:true,autoAnalyze:true,qdraft:{metric:'dryFilm',low:15.5,high:16.5,target:16,text}});
       render('quality');
     });
-    button(actions,'清空数据',()=>{invalidate();delete s.qdraft;delete s.trialRef;delete s.design;delete s.pointRefs;s.quality=null;s.qdemo=false;render('quality');});
+    button(actions,'清空数据',()=>{invalidate();delete s.qdraft;delete s.analysisId;s.fresh=true;delete s.trialRef;delete s.design;delete s.pointRefs;s.quality=null;s.qdemo=false;render('quality');});
     box.oninput=e=>{
       if(e.target===f.metric){session.metric=f.metric.value;render('quality');return;}
       draft();
@@ -447,7 +452,7 @@
       if(!d.area||['area','yieldRate','loss','dry'].some(k=>d[k]==null||Math.abs(Number(state.comparison.basis[k])-d[k])>1e-10*Math.max(1,d[k])))err(comp,'此处采用独立比较条件，与全局订单不同。');
       compareTable(comp,state.comparison);
       if(g.planKey){
-        const chosen=state.plans.find(p=>p.id===g.planKey);
+        const chosen=w.ProjectModel.retain(state).find(p=>p.id===g.planKey);
         txt(comp,chosen?'全局参数初始来源为 '+chosen.name+'。编辑后的工况请以上方记录为准。':'原参考方案已移除或替换。');
       }
     }else txt(comp,'尚无方案快照或比较条件不完整。');

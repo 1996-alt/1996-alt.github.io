@@ -49,7 +49,7 @@ const c=w.MaterialTools.choices[0];
 const state={g,next:1,plans:[],tools:{$map:[[c.tool,{values:{},refs:{active:[{c,values:{}}]}}]]},
   runs:{$map:[[key,{condition:g,doe:x,pastDesigns:[peel]}]]},batches:[{id:M.id(),time:M.now(),g,input:qdata,issues}]};
 const data=M.encode({schema:M.schema,meta,state,trials:[],route:null});
-assert.equal(M.decode(data.replace('coating-project/15','coating-project/14')).schema,M.schema);
+assert.equal(M.decode(data.replace(M.schema,'coating-project/14')).schema,M.schema);
 const copy=M.decode(M.encode(M.decode(data)));
 assert.equal(copy.state.tools.get(c.tool).refs.active[0].c,c);
 assert.equal(copy.state.runs.get(key).doe.points[0].log.length,2);
@@ -63,9 +63,14 @@ for(const change of [
  a=>a.state.runs.$map[0][1].doe.config.seed=37,
  a=>a.state.batches[0].issues[0].log[1].value=8,
  a=>a.state.trialDraft={values:null},
+ a=>a.state.taskDrafts={$map:[['',{values:[]}]]},
+ a=>a.state.taskSelection='unknown',
  a=>a.schema='old',
  a=>a.trials.push({context:{...context,coating:'UV'}})
 ]){
  const a=JSON.parse(data);change(a);assert.throws(()=>M.decode(JSON.stringify(a)),String(change));
 }
+assert.equal(M.decode(data.replace(M.schema,'coating-project/15')).schema,M.schema);
+assert.ok(M.locked({stage:'已中止'}));
+assert.equal(M.template({price:12,area:20,recipeKey:'X'}).price,undefined);
 console.log('工程项目、DOE 批次与偏差、异常复核、材料引用和导入校验通过');

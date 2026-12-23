@@ -293,6 +293,7 @@
     if(changes.origin&&!changes.refs)delete draft.refs;
     if(changes.origin&&!changes.recipeKey)delete draft.recipeKey;
     if(changes.origin&&!changes.planKey)delete draft.planKey;
+    if(changes.origin&&!changes.formulaId)delete draft.formulaId;
     if(changes.origin&&!changes.reverseKey){delete draft.reverseKey;}
     const dlg=modal('全局参数');
     add(dlg,'p',(w.Projects?.live()?'保存到本机项目。':'临时工作区，建档后保留。')+'按单面连续涂布估算。合格面积 ÷ 良率得到毛面积，良率默认 100%。备料加成仅计采购量，时间利用率仅计排产。','pl-muted');

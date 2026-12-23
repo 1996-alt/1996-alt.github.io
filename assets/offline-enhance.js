@@ -284,7 +284,7 @@
       '<div class="exp-actions"><button class="primary" type="submit" id="expSave">保存试验</button><button type="button" class="ghost" id="expReport">查看路线报告</button></div>' +
       '<div id="expMessage" role="status" aria-live="polite"></div></form>' +
       '<div class="exp-card"><h3>涂布窗口</h3><p class="muted">横轴为线速 (m/min)，纵轴为湿厚 (μm)。绿色为稳定，橙色为待复测，红色为失稳。</p><canvas id="expChart" width="640" height="300" style="width:100%;height:auto"></canvas><div id="expStats" class="exp-stats"></div></div>' +
-      '<div class="exp-card exp-wide"><div class="exp-card-head"><h3>历史试验</h3><span id="expCount" class="muted"></span></div><div class="table-wrap"><table class="exp-table"><thead><tr><th>本地时间</th><th>路线</th><th>批次</th><th>线速 (m/min)</th><th>流量 (mL/min)</th><th>湿厚 (μm)</th><th>干面密度 (g/m²)</th><th>缺陷率 (%)</th><th>判定</th></tr></thead><tbody id="expRows"></tbody></table></div>' +
+      '<div class="exp-card exp-wide"><div class="exp-card-head"><h3>历史试验</h3><span id="expCount" class="muted"></span></div><div class="table-wrap"><table class="exp-table"><thead><tr><th>本地时间</th><th>路线</th><th>批次</th><th>计划 / 配方</th><th>线速 (m/min)</th><th>流量 (mL/min)</th><th>湿厚 (μm)</th><th>干面密度 (g/m²)</th><th>缺陷率 (%)</th><th>判定</th></tr></thead><tbody id="expRows"></tbody></table></div>' +
       '<div class="exp-actions"><button class="ghost" type="button" id="expHistory">历史试验对比</button><button class="ghost" type="button" id="expExport">导出当前条件 CSV</button><button class="ghost" type="button" id="expAll">导出全部 CSV</button><button class="ghost" type="button" id="expClear">清空全部记录</button></div></div>' +
       '<div class="exp-card exp-wide"><h3>方案对比</h3><p class="muted">按缺陷率从低到高排列稳定试验，缺陷率相同时优先显示线速较高的方案。</p><div id="expCompare" class="exp-compare"></div></div></div>';
     main.appendChild(view);
@@ -311,6 +311,10 @@
     const project=()=>window.Projects.scope()||JSON.stringify(window.Desk?Desk.getContext():CoatingRoute.context());
     let condition=project();
     const fields=$$('input,select,textarea',$('#expForm'));
+    const taskBox=document.createElement('label');
+    taskBox.className='exp-label';taskBox.id='expTaskBox';taskBox.hidden=true;
+    taskBox.innerHTML='关联试验计划<select id="expTask"></select><span id="expTaskNote"></span>';
+    $('#expForm .exp-fields').before(taskBox);
     function bind(p,copy){
       plan=p;
       $('#expPlan').hidden=!p;
@@ -320,7 +324,12 @@
       $('#expPlanHint').textContent=(p.example?'含示例参数，记录不参与推荐。':'')+'线速、体积流量、有效宽度和湿厚来自估算，保存前请按实测值核对。';
       if(copy)refill();
     }
-    window.TrialStudio={capture:()=>({plan,exampleInput,values:fields.map(f=>f.value)}),open(p){
+    window.TrialStudio={capture:()=>({plan,exampleInput,values:fields.map(f=>f.value)}),restore(saved){
+      fields.forEach((f,i)=>f.value=saved?saved.values[i]:f.id==='expStatus'?'retest':'');
+      exampleInput=!!saved?.exampleInput;
+      bind(saved?.plan||null,false);
+      message('已切换试验草稿。');
+    },open(p){
       if(!CoatingRoute.sameContext(p.context,Desk.getContext()))return;
       if(['#expSpeed','#expFlow','#expWidth','#expWet'].some(id=>$(id).value)&&!confirm('将替换当前试验的线速、流量、宽度和湿膜。其余字段保留，请核对批次。'))return;
       bind(p,true);
@@ -342,9 +351,7 @@
         if(condition.startsWith('{'))drafts.set(condition,window.TrialStudio.capture());
         condition=project();
         const saved=window.Projects.data()?.state.trialDraft||drafts.get(condition);
-        fields.forEach((f,i)=>f.value=saved?saved.values[i]:f.id==='expStatus'?'retest':'');
-        exampleInput=!!saved?.exampleInput;
-        bind(saved?.plan||null,false);
+        window.TrialStudio.restore(saved);
         message('已切换产品条件，仅显示当前条件的试验。');
         const url=new URL(location.href);url.searchParams.delete('run');
         if(!window.Projects.live()&&plan&&document.body.dataset.view==='experiment')url.searchParams.set('run',plan.run_id);
@@ -414,6 +421,7 @@
       return data.matched.map(v=>records[v.index]);
     }
     function refresh() {
+      window.Projects.life.syncTasks();
       if(!load())records=[];
       const selected=currentRows();
       $('#expExport').disabled=!selected.length;
@@ -423,7 +431,7 @@
         var tr = document.createElement('tr');
         var time = new Date(r.time);
         var label = isNaN(time.getTime()) ? r.time : time.toLocaleString('zh-CN', {hour12:false});
-        [label, r.route || '未关联', r.batch, r.speed, r.flow, r.wet, r.dry, r.defect,
+        [label, r.route || '未关联', r.batch, [window.Projects.data()?.state.tasks?.find(t=>t.id===r.taskId)?.title,r.formulaId?'F'+r.formulaId:''].filter(Boolean).join(' · ')||'—', r.speed, r.flow, r.wet, r.dry, r.defect,
           r.status === 'stable' ? '稳定' : r.status === 'unstable' ? '失稳' : '待复测'].forEach(function (x) {
           append(tr, 'td', x);
         });
@@ -471,8 +479,10 @@
 
     $('#expForm').addEventListener('submit', function (e) {
       e.preventDefault();
+      let taskId;
+      try{taskId=window.Projects.life.trialTask();}catch(e){message(e.message);return;}
       var trial = {
-        uid:crypto.randomUUID(),recipeKey:window.ProcessLink.shared().recipeKey,
+        taskId,formulaId:window.Projects.live()?window.ProcessLink.shared().formulaId:undefined,uid:crypto.randomUUID(),recipeKey:window.ProcessLink.shared().recipeKey,
         time: new Date().toISOString(), context: window.Desk.getContext(), batch: $('#expBatch').value.trim(),
         speed: $('#expSpeed').valueAsNumber, flow: $('#expFlow').valueAsNumber, width: $('#expWidth').valueAsNumber,
         gap: $('#expGap').valueAsNumber, wet: $('#expWet').valueAsNumber, dry: $('#expDry').valueAsNumber,
@@ -495,7 +505,11 @@
         trial.plan = plan;
         trial.example=!!plan.example;
       }
-      if (!load() || !save(records.concat(trial))) return;
+      if(taskId&&trial.example){message('示例不能作为正式计划的实测记录。');return;}
+      if (!load())return;
+      if(taskId&&records.some(r=>r.taskId===taskId&&r.batch===trial.batch)){message('此计划已有相同批次，请核对后再提交。');return;}
+      if (!save(records.concat(trial))) return;
+      window.Projects.life.syncTasks();
       ['#expBatch','#expGap','#expDry','#expDefect','#expNote'].forEach(function (id) { $(id).value = ''; });
       $('#expStatus').value = 'retest';
       window.Projects.mark();
@@ -512,10 +526,10 @@
     function exportCsv(all) {
       if(all&&!confirm('导出当前工作区全部试验和示例，包括批次和备注。请妥善保管，继续吗？'))return;
       if (!load() || !records.length) return;
-      var csv = '时间 (UTC),产品,基材,涂层体系,示例,批次,线速 (m/min),流量 (mL/min),有效宽度 (mm),间隙 (μm),湿厚 (μm),干面密度 (g/m²),缺陷率 (%),判定,备注,路线,计算记录 ID\r\n' +
+      var csv = '时间 (UTC),产品,基材,涂层体系,示例,批次,线速 (m/min),流量 (mL/min),有效宽度 (mm),间隙 (μm),湿厚 (μm),干面密度 (g/m²),缺陷率 (%),判定,备注,路线,计算记录 ID,配方版本,计划编号,试验编号\r\n' +
         (all?records:currentRows()).map(function (r) {
           const c=r.context||r.plan?.context||{};
-          return [r.time,c.product,c.substrate,c.coating,r.example||r.plan?.example?'是':'',r.batch,r.speed,r.flow,r.width,r.gap,r.wet,r.dry,r.defect,r.status,r.note,r.route,r.run_id].map(csvCell).join(',');
+          return [r.time,c.product,c.substrate,c.coating,r.example||r.plan?.example?'是':'',r.batch,r.speed,r.flow,r.width,r.gap,r.wet,r.dry,r.defect,r.status,r.note,r.route,r.run_id,r.formulaId?'F'+r.formulaId:'',r.taskId,r.uid].map(csvCell).join(',');
         }).join('\r\n');
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'}));

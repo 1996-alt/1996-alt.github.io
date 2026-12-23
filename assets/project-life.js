@@ -1,0 +1,312 @@
+// 本机工程的计划、配方版本与追溯。项目数据只通过项目存储层写入。
+window.createLifecycle=function(ui,repo){
+  'use strict';
+  const {space,run,context,api,go,add,panel,grid,controls,values,input,txt,err,button,bar,table,stats,fmt,files,render}=ui;
+  const {live,mark,summary,trials,openDesign}=repo;
+  const M=window.ProjectModel,P=window.ProcessLink,A=window.AnalysisModel,C=window.CoatingFlow;
+  const today=()=>{const d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
+  const overdue=due=>!!due&&due<today();
+  const date=t=>t?new Date(t).toLocaleString('zh-CN',{hour12:false}):'旧版未记录';
+  const label=g=>g?.formulaId?'F'+g.formulaId:g?.recipeKey?'未定版':'未绑定';
+  const designRows=s=>[...s.runs.values()].flatMap(r=>[r.doe,...r.pastDesigns||[]].filter(Boolean).map(x=>({r,x})));
+  const count=(t,rows=trials())=>rows.filter(x=>x.taskId===t.id&&!x.example).length;
+  function fold(host,title,open=false){
+    const d=add(host,'details');add(d,'summary',title);d.open=open;return d;
+  }
+  function modal(title){
+    const d=add(document.body,'dialog',null,'pl-dialog pm-detail');
+    d.onclose=()=>d.remove();
+    const row=bar(d);add(row,'strong',title);button(row,'关闭',()=>d.close());d.showModal();return d;
+  }
+  function changed(){
+    const s=space();M.retain(s);
+    s.comparison=null;s.ranking=null;s.optimized=null;
+    mark();
+  }
+  function fromTemplate(s,c){
+    const g=M.template(s.g),r=s.runs.get(A.key(c,s.g));
+    const runs=new Map();
+    const draft=r?.doe?.config||r?.doeDraft;
+    if(draft?.factors)runs.set(A.key(c,g),{condition:g,doeDraft:{count:draft.count??draft.factors.length,
+      seed:draft.seed,reps:draft.reps,centers:draft.centers,response:draft.response,
+      factors:draft.factors.map(({k,low,high})=>({k,low,high}))}});
+    const tasks=(s.tasks||[]).map((t,i)=>({id:M.id(),title:'常规试验 '+(i+1),target:t.target,created:M.now(),g:M.template(t.g)}));
+    return {next:1,plans:[],runs,tools:new Map(),g,tasks};
+  }
+  function versions(host){
+    const s=space(),list=M.retain(s).slice().sort((a,b)=>b.id-a.id);
+    if(!list.length)return;
+    const box=panel(host,'配方版本 · '+list.length+' 版');
+    const options=list.map(v=>[v.id,'F'+v.id+' · '+v.name+(v.example?' · 示例':'')]);
+    const f=controls(box,[['a','对照版本','select',options],['b','查看版本','select',options]],{a:list[1]?.id||list[0].id,b:list[0].id});
+    const out=add(box,'div');
+    function draw(){
+      out.replaceChildren();
+      const [a,b]=[f.a,f.b].map(el=>list.find(v=>v.id===+el.value));
+      const x=a.recipe,y=b.recipe;
+      txt(out,['F'+b.id,b.parent?'源自 F'+b.parent:'',date(b.time),b.reason].filter(Boolean).join(' · '));
+      txt(out,'当前工况 '+label(P.shared())+' · 本版常规试验 '+trials().filter(t=>t.formulaId===b.id).length+' 条 · DOE '+designRows(s).filter(({x})=>x.baseline?.formulaId===b.id).length+' 份 · 质量分析 '+(s.batches||[]).filter(t=>t.g.formulaId===b.id).length+' 版');
+      const diff=fold(out,'配比及价格差异',list.length>1);
+      const rows=[['质量固含 %',100*x.S,100*y.S],['湿料单价 元/kg',x.price,y.price],['湿液密度 g/cm³',x.rho,y.rho],['干膜密度 g/cm³',x.rd,y.rd]];
+      for(let i=0;i<Math.max(x.list.length,y.list.length);i++){
+        const l=x.list[i],r=y.list[i];
+        rows.push(['第 '+(i+1)+' 行',l?.name||'—',r?.name||'—'],['投料 kg',l?.w,r?.w],['质量占比 %',window.DecisionModel.shares(x)[i],window.DecisionModel.shares(y)[i]],['留膜 %',l?l.f*100:null,r?r.f*100:null],['到货价 元/kg',l?.price,r?.price]);
+      }
+      table(diff,['项目','F'+a.id,'F'+b.id,'变化'],rows.map(([n,v,z])=>[n,v,z,Number.isFinite(v)&&Number.isFinite(z)?z-v:v===z?'—':'有差异']));
+      if(a.id!==b.id&&a.sources.length)files(fold(out,'对照版本资料 · F'+a.id),a.sources);
+      files(out,b.sources);
+      const buttons=bar(out);
+      button(buttons,'预览采用此版',()=>{
+        const patch=C.recipePatch(y);
+        for(const k of ['area','yieldRate','loss'])delete patch[k];
+        if(P.shared().amount){delete patch.amount;delete patch.basis;}
+        P.edit({...patch,origin:'配方 F'+b.id+' · '+b.name,refs:b.sources,planKey:b.id,formulaId:b.id,trialDemo:!!b.example},
+          '保留当前订单面积、良率与加成，湿料单价和物性读取本版。请核对缺项，原始试验仍在对应版本下。');
+      },true);
+      if(trials().some(t=>t.formulaId===b.id))button(buttons,'查看本版试验',()=>{
+        s.filter={scope:'matched',formula:String(b.id)};go('history');
+      });
+      const uses=designRows(s).filter(({x})=>x.baseline?.formulaId===b.id);
+      if(uses.length){
+        const ref=fold(out,'关联试验设计 · '+uses.length);
+        for(const {r,x} of uses)button(bar(ref),'查看 DOE '+x.id.slice(0,8),()=>openDesign(r,x));
+      }
+      if(b.inputs)button(buttons,'复制到配方草稿',()=>{
+        if(!confirm('替换配方计算器的草稿与报价？已保存的版本和全局参数不变。'))return;
+        api().restoreFormula(b.inputs);mark();
+      });
+      if(!s.plans.some(p=>p.id===b.id))button(buttons,'放回对比区',()=>{
+        if(s.plans.length>=4){err(out,'请先从对比区移除一个方案，历史版本仍保留。');return;}
+        s.plans.push({...b});changed();render('compare');
+      });
+    }
+    f.a.onchange=f.b.onchange=draw;draw();
+  }
+  function schedule(host,x){
+    if(!live())return;
+    const d=fold(host,'试验安排 · '+(x.schedule?.owner||'未分派')+' · '+(x.schedule?.due||'未定日期'));
+    const f=controls(d,[['owner','DOE 负责人代号','text'],['due','DOE 计划日期','date'],['goal','验证目标','text']],x.schedule||{});
+    f.owner.maxLength=24;f.goal.maxLength=120;
+    d.oninput=()=>{x.schedule=values(f);d.querySelector('summary').textContent='试验安排 · '+(x.schedule.owner||'未分派')+' · '+(x.schedule.due||'未定日期');mark();};
+    txt(d,'配方版本 '+label(x.baseline)+' · '+(x.route?'路线 '+x.route.context.route:'没有关联路线'));
+  }
+  function activeIssues(){
+    return M.activeBatches(space()).filter(b=>b.issues.some(M.unresolved));
+  }
+  function stale(){
+    let n=0;
+    for(const r of space().runs.values())for(const s of r.samples?.values()||[]){
+      if(s.design&&repo.sourceIssue(s,r.condition)||!s.quality&&s.qdraft?.text?.trim())n++;
+    }
+    return n;
+  }
+  function resumePoint(r,x){
+    const p=x.points.find(p=>p.draft)||x.points.find(p=>!p.log.at(-1)?.accepted);
+    openDesign(r,x,p?.id);
+  }
+  function jumpIssue(b){
+    space().traceId=b.id;space().showOpen=true;go('trace');
+  }
+  function board(host,compact=false){
+    const s=space(),p=summary(),m=live();
+    const card=panel(host,compact?'下一步':'工程进度 · '+m.stage);
+    card.classList.add('pm-board');
+    const line=compact?add(card,'div',null,'pm-line'):card;
+    if(compact)line.append(card.querySelector('h3'));
+    const work=designRows(s).filter(({x})=>x.points.some(p=>p.draft||!p.log.at(-1)?.accepted)||M.methodIssue(x));
+    const tasks=(s.tasks||[]).filter(t=>count(t)<t.target);
+    const issues=activeIssues(),check=stale();
+    if(!compact)stats(card,[['已核试验点',p.done+' / '+p.points],['偏差待核',p.review],['常规计划剩余',p.remaining],['原始超规格',p.out],['待处理异常',p.pending],['待重算',check]]);
+    const late=tasks.filter(t=>overdue(t.due)).length+work.filter(({x})=>overdue(x.schedule?.due)).length;
+    txt(line,[label(P.shared())+' · 配方 '+M.retain(s).length+' 版',m.owner,m.due?'计划 '+m.due:'',late?'逾期计划 '+late+' 项':'',p.drafts?'点位草稿 '+p.drafts:'',p.examples?'示例 DOE '+p.examples+' 份':''].filter(Boolean).join('　'));
+    if(m.goal&&!compact)txt(card,m.goal);
+    const a=bar(line);
+    if(issues.length)button(a,'处理异常 · '+p.pending,()=>jumpIssue(issues[0]),true);
+    if(work.length){
+      const {r,x}=work.find(v=>v.r===run())||work[0];
+      button(a,'继续 DOE · '+x.id.slice(0,8),()=>resumePoint(r,x),!issues.length);
+    }
+    if(tasks.length)button(a,'继续常规试验',()=>startTask(tasks[0]));
+    if(check)button(a,'复查质量数据',()=>{
+      for(const r of s.runs.values())for(const [key,sample] of r.samples||[]){
+        if(!(sample.design&&repo.sourceIssue(sample,r.condition)||!sample.quality&&sample.qdraft?.text?.trim()))continue;
+        if(r!==run()){
+          if(!confirm('此记录在其他工况，切换工艺条件并保留本单面积、良率、单价与加成？'))return;
+          ui.useCondition(M.processOnly(P.shared(),r.condition));
+        }
+        r.metric=key;go('quality');return;
+      }
+    });
+    button(a,'配方版本',()=>go('compare'));
+    if(!compact)button(a,'管理试验计划',()=>{go('projects');document.getElementById('pmPlans')?.scrollIntoView();});
+    if(compact)button(a,'查看计划',()=>document.getElementById('pmPlans').scrollIntoView());
+    if(!work.length&&!issues.length&&!tasks.length&&!check&&!compact)txt(card,'暂无未完成的计划或异常。');
+  }
+  function startTask(t){
+    if(A.key(context(),t.g)!==A.key(context(),P.shared())){
+      if(!confirm('计划 '+t.title+' · '+label(t.g)+' · '+(P.summary(t.g)||'未设工况')+'。切换到此计划的工艺条件？将保留当前订单，请核对单价。'))return;
+      ui.useCondition(M.processOnly(P.shared(),t.g));
+    }
+    selectTask(t.id);document.querySelector('#sideNav [data-key=experiment]').click();syncTasks();mark();
+  }
+  function selectTask(next){
+    const s=space(),current=s.taskSelection||'';
+    if(next===current)return;
+    s.taskDrafts??=new Map();
+    s.taskDrafts.set(current,window.TrialStudio.capture());
+    window.TrialStudio.restore(s.taskDrafts.get(next));
+    s.taskDrafts.delete(next);
+    s.taskSelection=next;
+    mark();
+  }
+  function syncTasks(){
+    const el=document.getElementById('expTask');
+    if(!el)return;
+    el.parentElement.hidden=!live();el.replaceChildren();
+    add(el,'option','独立试验').value='';
+    if(!live()){el.onchange=null;document.getElementById('expTaskNote').textContent='';return;}
+    const s=space();
+    for(const t of s.tasks||[])add(el,'option',t.title+' · '+label(t.g)+' · '+count(t)+'/'+t.target).value=t.id;
+    el.value=s.taskSelection||'';
+    el.onchange=()=>{selectTask(el.value);taskNote();};
+    taskNote();
+  }
+  function taskNote(){
+    const h=document.getElementById('expTaskNote'),t=space().tasks?.find(t=>t.id===space().taskSelection);
+    h.textContent=t?'计划工况 · '+(P.summary(t.g)||'未设定')+'。请独立填写实际测量值。':'';
+  }
+  function trialTask(){
+    if(!live())return;
+    const t=space().tasks?.find(t=>t.id===space().taskSelection);
+    if(!t)return;
+    if(P.shared().trialDemo)throw Error('请先退出示例工况，再记录正式计划。');
+    if(t.g.formulaId!==P.shared().formulaId||t.g.recipeKey!==P.shared().recipeKey)throw Error('计划对应配方与当前版本不同，请核对或改为独立试验。');
+    return t.id;
+  }
+  function plans(host){
+    const s=space(),h=panel(host,'试验计划与进度');h.id='pmPlans';
+    const a=bar(h);
+    button(a,'新建常规计划',()=>{
+      const d=modal('新建常规试验计划');
+      const f=controls(d,[['title','计划代号','text'],['target','计划批次数'],['owner','执行人代号','text'],['due','截止日期','date']],{target:1,owner:live().owner,due:live().due});
+      f.title.maxLength=50;f.owner.maxLength=24;
+      txt(d,'绑定 '+label(P.shared())+' · '+(P.summary(P.shared())||'未设工况')+'。仅计入明确关联的正式试验，示例不计进度。');
+      const msg=add(d,'p','','ax-error');
+      button(bar(d),'保存计划',()=>{
+        const v=values(f),n=Number(v.target);
+        if(!v.title.trim()||!Number.isInteger(n)||n<1||n>9999||!f.due.validity.valid){msg.textContent='请填写计划代号、1–9999 的整数批次数并核对日期。';return;}
+        if(P.shared().trialDemo){msg.textContent='当前为示例工况，请先清空共享参数再建立正式计划。';return;}
+        s.tasks??=[];
+        s.tasks.unshift({...v,id:M.id(),target:n,created:M.now(),g:{...P.shared()}});
+        mark();d.close();render('projects');
+      },true);
+    },true);
+    button(a,'设计 DOE',()=>go('doe'));button(a,'历史试验',()=>go('history'));button(a,'异常追溯',()=>go('trace'));
+    const rows=add(h,'div',null,'pm-list');
+    const row=(name,done,total,meta,action,text,extra='')=>{
+      const box=add(rows,'div',null,'pm-row'),data=add(box,'div');
+      add(data,'strong',name+' · '+done+' / '+total);
+      const p=add(data,'progress');p.max=total;p.value=done;
+      const late=done<total&&overdue(meta?.due);
+      add(data,'span',[meta?.owner,meta?.due,meta?.goal,late?'已逾期':'',extra].filter(Boolean).join(' · '),late?'pm-alert':'');
+      button(bar(box),text,action);
+      return box;
+    };
+    for(const t of s.tasks||[]){
+      const n=count(t);
+      const box=row(t.title,n,t.target,t,()=>startTask(t),n>=t.target?'追加试验':'录入试验',label(t.g)+(n>=t.target?' · 已完成':''));
+      if(n)button(box.querySelector('.pl-bar'),'查看记录',()=>{s.filter={scope:'matched',task:t.id};go('history');});
+      button(box.querySelector('.pl-bar'),'调整计划',()=>{
+        const dlg=modal(t.title);
+        const f=controls(dlg,[['target','计划批次数'],['owner','执行人代号','text'],['due','截止日期','date']],t);
+        const msg=add(dlg,'p','','ax-error');
+        button(bar(dlg),'确认调整',()=>{
+          const v=values(f),target=Number(v.target);
+          if(!Number.isInteger(target)||target<1||target>9999||target<n||!f.due.validity.valid){msg.textContent='计划数须为 1–9999 的整数，且不小于已录批次数。';return;}
+          (t.changes??=[]).push({target:t.target,owner:t.owner,due:t.due,time:M.now()});
+          Object.assign(t,v,{target});mark();dlg.close();render('projects');
+        });
+        if(t.changes?.length)table(dlg,['变更时间','原批次数','原负责人','原日期'],t.changes.map(x=>[date(x.time),x.target,x.owner,x.due]));
+      });
+    }
+    for(const {r,x} of designRows(s)){
+      const n=M.pointValues(x).filter(v=>v!=null).length;
+      row((x.plan.example?'示例 · ':'')+'DOE '+x.id.slice(0,8),n,x.points.length,x.schedule,()=>resumePoint(r,x),'查看与续录',
+        [label(x.baseline),M.methodIssue(x),x.points.some(t=>t.draft)?'含草稿':''].filter(Boolean).join(' · '));
+    }
+    if(!rows.children.length)txt(h,'新建计划后，在试验记录中选择计划。DOE 生成后会自动列入进度。');
+    for(const b of activeIssues()){
+      const left=b.issues.filter(M.unresolved),event=left.map(t=>t.log.at(-1)).filter(Boolean).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'))[0];
+      const box=add(rows,'div',null,'pm-row');
+      add(box,'strong',[b.demo?'示例':'','异常 '+b.id.slice(0,8),left.length+' 点待处理',label(b.g),event?.owner,event?.due,overdue(event?.due)?'已逾期':''].filter(Boolean).join(' · '));
+      button(bar(box),'进入复核',()=>jumpIssue(b));
+    }
+  }
+  function timeline(host,m){
+    const box=fold(host,'项目历程 · '+(m.events?.length||0)+' 条');
+    if(m.originId)txt(box,'来源项目 '+m.originId.slice(0,8));
+    table(box,['时间','事件','阶段','项目','负责人','计划完成','说明'],[...m.events||[]].reverse().map(e=>[date(e.time),e.action,e.stage,e.name,e.owner,e.due,e.reason]));
+  }
+  function overview(host,box,a,finish,copy){
+    button(a,'复制为模板',copy);
+    button(a,'归档项目',()=>finish('已归档'));
+    button(a,'中止项目',()=>finish('已中止'));
+    timeline(box,live());
+    board(host,true);host.insertBefore(host.lastElementChild,box);plans(host);
+  }
+  function archive(doc){
+    const {meta:m,state:s,trials:records}=doc;
+    const h=modal('只读归档 · '+m.name),p=M.progress(s,records);
+    txt(h,[m.stage,m.line,m.owner,m.goal,m.endReason,date(m.updated)].filter(Boolean).join(' · '));
+    txt(h,[label(s.g),P.summary(s.g),P.orderSummary(s.g)].filter(Boolean).join(' · '));
+    stats(h,[['常规试验',records.length],['已核试验点',p.done+' / '+p.points],['待处理异常',p.pending]]);
+    timeline(h,m);
+    for(const v of M.retain(s)){
+      const d=fold(h,'F'+v.id+' · '+v.name);
+      txt(d,[date(v.time),v.reason].filter(Boolean).join(' · '));
+      table(d,['原料','投料 kg','留膜 %','元/kg'],v.recipe.list.map(x=>[x.name,x.w,x.f*100,x.price]));files(d,v.sources);
+    }
+    if(records.length)table(fold(h,'常规试验'),['批次','配方','线速 m/min','湿厚 μm','缺陷率 %'],records.map(t=>[t.batch,label(t),t.speed,t.wet,t.defect]));
+    for(const {x} of designRows(s)){
+      const d=fold(h,'DOE '+x.id.slice(0,8)+' · '+label(x.baseline));
+      table(d,['点号','版本','批次',window.Engineering.responses[x.plan.response],'状态'],x.points.flatMap(p=>p.log.map((e,i)=>[p.id,i+1,e.batch,e.value,e.accepted?'已核':'待核'])));
+    }
+    for(const b of s.batches||[]){
+      const d=fold(h,'分析 '+b.id.slice(0,8)+' · R'+(b.edition||1)+(b.replacedBy?' · 历史':''));
+      txt(d,'原始读数 '+b.input.text);
+      for(const t of b.issues)txt(d,'#'+t.i+' · '+t.value+' · '+t.flags.join('、')+' · '+(t.log.map(e=>[e.status,e.value,e.cause,e.action].join(' ')).join(' → ')||'待处理'));
+    }
+  }
+  function batchInfo(h,b,open){
+    if(b.targets?.length){
+      const d=fold(h,'参考目标变更 · '+b.targets.length+' 次');
+      table(d,['时间','原目标','新目标'],b.targets.map(t=>[date(t.time),t.from||'未填',t.to||'未填']));
+    }
+    const c=b.change;
+    txt(h,'样本 '+(b.sampleId||b.id).slice(0,8)+' · 规格 R'+(b.edition||1)+' · '+label(b.g));
+    if(c)txt(h,'新增 '+c.added.length+' · 持续 '+c.continued.length+' · 解除 '+c.released.length+(c.released.length?'（序号 '+c.released.join('、')+'）':''));
+    if(b.g.formulaId){
+      const v=M.retain(space()).find(v=>v.id===b.g.formulaId);
+      if(v)button(bar(h),'查看配方 F'+v.id,()=>{
+        go('compare');const field=document.querySelector('#view-compare [aria-label="查看版本"]');
+        field.value=v.id;field.onchange();
+      });
+    }
+    if(b.replacedBy)err(h,'此版已重判，仅供查阅。待办按最新版本统计。');
+    if(b.prior||b.replacedBy){
+      const a=bar(h);
+      if(b.prior)button(a,'查看上一版',()=>open(b.prior));
+      if(b.replacedBy)button(a,'查看后续版本',()=>open(b.replacedBy));
+    }
+  }
+  function report(article){
+    if(!live())return;
+    const s=space(),p=summary(),h=panel(article,'工程进度与版本');
+    txt(h,'当前配方 '+label(P.shared())+' · 版本数 '+M.retain(s).length+' · 常规试验 '+trials().length+' · 计划剩余 '+p.remaining+' 批 · DOE 偏差待核 '+p.review+' 点 · 示例设计 '+p.examples+' 份');
+    txt(h,'当前原始超规格 '+p.out+' 点 · 未关闭异常 '+p.pending+' 点 · 待重算 '+stale()+' 项。复核状态不代表产品放行。');
+    const rows=(s.tasks||[]).map((t,i)=>['常规 '+(i+1),label(t.g),count(t),t.target]);
+    for(const {x} of designRows(s))rows.push([(x.plan.example?'示例 ':'')+'DOE '+x.id.slice(0,8),label(x.baseline),M.pointValues(x).filter(y=>y!=null).length,x.points.length]);
+    if(rows.length)table(h,['计划','配方','已录或已核','计划数'],rows);
+  }
+  return {overview,versions,changed,schedule,board,batchInfo,fromTemplate,syncTasks,trialTask,stale,overdue,archive,report};
+};

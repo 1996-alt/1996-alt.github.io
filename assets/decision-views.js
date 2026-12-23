@@ -62,7 +62,7 @@ window.createDecisionViews=function(ui){
           const id=state.next++;
           const title='成本试算 '+id;
           if(plans.some(p=>p.name===title)){err(result,'方案代号重复，请再试一次。');return;}
-          plans.push({id,name:title,recipe:res.recipe,sources:plan.sources,example:plan.example});
+          plans.push({id,name:title,recipe:res.recipe,sources:plan.sources,example:plan.example,parent:plan.id,time:w.ProjectModel.now()});w.Projects.life.changed();
           state.basis={...state.basis,...basis};state.comparison=null;go('compare');
         });
         txt(result,'保存全局参数后，可从「工艺敏感性分析」查看原料成本对各输入的响应。');
@@ -134,12 +134,13 @@ window.createDecisionViews=function(ui){
   }
   function chooseHistory(data,opt){
     return data[opt.scope].filter(x=>(!opt.batch||x.batch.toLowerCase().includes(opt.batch.trim().toLowerCase()))&&
-      (!opt.route||x.route===opt.route)&&(!opt.status||x.status===opt.status));
+      (!opt.formula||String(x.formulaId||'none')===opt.formula)&&(!opt.task||opt.task===x.taskId)&&(!opt.route||x.route===opt.route)&&(!opt.status||x.status===opt.status));
   }
   function historySummary(h,r){
     const {a,b}=r;
     const diff=b.defect-a.defect;
     stats(h,[['线速差',b.speed-a.speed,'m/min'],['干涂量差',b.dry-a.dry,'g/m²'],['缺陷率差',diff,'个百分点']]);
+    if(a.formulaId||b.formulaId)txt(h,'配方 A '+(a.formulaId?'F'+a.formulaId:'未绑定')+' · B '+(b.formulaId?'F'+b.formulaId:'未绑定'));
     txt(h,'按 B − A 比较。'+(a.route!==b.route?'两次试验路线不同。':'')+'未控制的条件可能同时变化，差值不能说明因果。');
   }
   function historyPage(host){
@@ -157,6 +158,11 @@ window.createDecisionViews=function(ui){
     txt(box,'当前产品条件 '+data.matched.length+' 条 · 示例 '+data.examples.length+' 条 · 未标条件 '+data.legacy.length+' 条 · 其他条件 '+data.other+' 条 · 跳过异常 '+data.invalid+' 条。仅本机读取，未标条件的记录单列。');
     const routes=[...new Set(data[opt.scope].map(x=>x.route).filter(Boolean))];
     const f=controls(box,[['scope','记录范围','select',[['matched','当前产品条件'],['legacy','未标条件的旧记录'],['examples','同条件示例']]],['route','工艺路线','select',[['','全部路线'],...routes.map(x=>[x,x])]],['status','试验判定','select',[['','全部判定'],...Object.entries(status)]],['batch','批次包含','text']],opt);
+    if(w.Projects.live()){
+      const more=grid(box);
+      f.formula=input(more,'按配方版本',opt.formula||'','select',[['','全部版本'],['none','未绑定'],...w.ProjectModel.retain(state).map(v=>[v.id,'F'+v.id+' · '+v.name])]);
+      f.task=input(more,'按试验计划',opt.task||'','select',[['','全部计划'],...(state.tasks||[]).map(t=>[t.id,t.title])]);
+    }
     const list=add(host,'div');
     function draw(){
       list.replaceChildren();state.hist=null;
@@ -171,9 +177,10 @@ window.createDecisionViews=function(ui){
         const tools=bar(info),field=input(grid(info),'按试验顺序分析','defect','select',[['defect','缺陷率 %'],['dry','干涂量 g/m²'],['wet','湿膜 µm']]);
         button(tools,'用筛选结果查看趋势',()=>{
           const s=run(),k=field.value;
+          if(new Set(rows.map(x=>x.formulaId||0)).size>1){err(info,'含不同配方版本，请先按版本筛选。');return;}
           if(rows.length<12||rows.length>2000){err(info,'请筛选 12–2000 条记录。');return;}
           if(s.tuning)delete s.tuning.trials;
-          s.series={x:rows.map(x=>x[k]),label:D.dimensions[k],filter:{...cfg},k};
+          s.series={ids:rows.map(t=>t.uid||t.time),x:rows.map(x=>x[k]),label:D.dimensions[k],filter:{...cfg},k};
           s.trendSource='trials';s.forecast=null;go('trend');
         });
       }
@@ -200,12 +207,12 @@ window.createDecisionViews=function(ui){
       sel.a.onchange=sel.b.onchange=diff;diff();
     }
     f.scope.onchange=()=>{state.filter={scope:f.scope.value};state.first=state.second=null;state.hist=null;render('history');};
-    for(const k of ['route','status','batch'])f[k].oninput=()=>{state.first=state.second=null;draw();};
+    for(const k of ['route','status','batch','formula','task'])if(f[k])f[k].oninput=()=>{state.first=state.second=null;draw();};
     draw();
   }
   function stillMatches(rows,series){
     const current=chooseHistory(rows,series.filter);
-    return current.length===series.x.length&&current.every((x,i)=>x[series.k]===series.x[i]);
+    return current.length===series.x.length&&new Set(current.map(t=>t.formulaId||0)).size===1&&current.every((x,i)=>x[series.k]===series.x[i]&&(!series.ids||series.ids[i]===(x.uid||x.time)));
   }
   const methodUrl='https://otexts.com/fpp3/toolbox.html';
   function forecastSummary(h,r){
