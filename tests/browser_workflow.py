@@ -180,12 +180,12 @@ with sync_playwright() as pw:
    p.set_viewport_size({'width':1400,'height':950})
    nav('calc')
    items=L('#calcNav button').all_text_contents()
-   assert len(items)==49
+   assert len(items)==50
    for name in items:
     L('#calcNav').get_by_text(name,exact=True).first.click()
     assert L('#calcForm [data-key]').count()>0,name
     assert L('#calcResult .result-row').count()>0,(name,txt('#calcResult')[:110])
-   print('49 个工具默认计算通过')
+   print('50 个工具默认计算通过')
   if scenario=='projectA':
    hit('预览虚构工况');dlg('保存参数')
    nav('projects');val('[aria-label="新项目名称"]','TEST-14');hit('将当前工作区建档')

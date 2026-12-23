@@ -45,7 +45,7 @@
     ['rho','湿液密度','g/cm³'],['dryRho','干膜表观密度','g/cm³'],['visc','工况黏度','mPa·s'],['length','烘箱结构长度','m'],['target','最低停留','s'],['area','订单合格面积','m²'],['yieldRate','面积良率','%'],['price','湿料单价','元/kg'],['loss','额外备料加成','%']];
   const common={width:'width',speed:'speed'}, liquid={rho:'rho',solid:'solid'}, pump={...common,...liquid,coat:'dry'};
   const maps={
-    pump,slot:{...pump,visc:'visc'},coat:{...liquid,wet:'film',dry:'dry',dryRho:'dryRho'},
+    pump,vhb:common,slot:{...pump,visc:'visc'},coat:{...liquid,wet:'film',dry:'dry',dryRho:'dryRho'},
     slotwetpump:{width:'widthM',wet:'film',speed:'speed'},anilox:liquid,
     aniloxmesh:{wetT:'film',dryT:'dryFilm',wetRho:'rho',dryRho:'dryRho',solid:'solid',visc:'visc'},
     solid:{c0:'solid',rho0:'rho'},watercoat:{...common,wet:'wet',dry:'dry',low:'low',high:'high'},
