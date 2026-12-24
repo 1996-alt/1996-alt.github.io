@@ -1,0 +1,35 @@
+#storageCenter{scroll-margin-top:12px;margin-bottom:16px;overflow-wrap:anywhere;line-height:1.55}
+#storageCenter h2{font-size:18px}
+#storageCenter p,.storage-dialog p{font-size:14px;color:#455e76;margin:9px 0}
+#storageCenter .db-status{background:#e9f7f3;color:#096956;padding:10px 13px;border-radius:12px}
+#storageCenter .db-warning{background:#fff3de;color:#884013}
+.db-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.db-stats div{display:flex;flex-direction:column;gap:4px;background:#f2f6fc;border-radius:14px;padding:14px}
+.db-stats span,.db-stats small{font-size:13px;color:#465e79}
+.db-stats strong{font-size:21px;color:#143657}
+.db-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.db-actions button{min-height:40px;padding:7px 12px;border-radius:11px;color:#075cb4;background:#eff6ff;border:1px solid #deebfa;font-size:14px;font-weight:600;cursor:pointer}
+.db-actions .db-main{background:#0964c8;color:white;border-color:#0964c8}
+.db-actions button:disabled{opacity:.55;cursor:default}
+.db-actions .db-danger{color:#af352a;background:white;border-color:#f2d9d4}
+#storageCenter summary{font-size:14px;cursor:pointer;padding:9px 0;color:#145a9e}
+.db-size progress{width:100%;accent-color:#0c8e79}
+#storageCenter input[type=search]{width:100%;border:1px solid #d8e2ef;min-height:44px;font-size:16px;padding:8px 12px;border-radius:12px}
+.db-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));align-items:start}
+.db-item{padding:14px;border:1px solid #deE7f1;border-radius:15px;min-width:0;scroll-margin-top:14px}
+.db-item:has(input:checked){border-color:#3f8cdf;background:#fafdff}
+.db-item label{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:40px}
+.db-item label strong{min-width:0;font-size:16px;color:#183d64}
+.db-item input[type=checkbox]{flex:none;width:20px;height:20px;margin:0;accent-color:#1268c9}
+.db-item label span{white-space:nowrap;margin-left:auto;font-size:12px;background:#eaf4ff;color:#18569c;padding:4px 8px;border-radius:9px}
+.db-version{border-top:1px solid #e1e9f3;padding:10px 0;font-size:14px}
+@media(max-width:850px){
+ #storageCenter{padding:14px}
+ .db-stats{gap:6px}
+ .db-stats div{padding:10px 6px;text-align:center}
+ .db-stats span,.db-stats small{font-size:12px}
+ .db-stats strong{font-size:18px}
+ .db-actions button{min-height:44px;padding-inline:10px;font-size:13px}
+ .db-item{padding:10px}
+ .db-item label{min-height:44px}
+}

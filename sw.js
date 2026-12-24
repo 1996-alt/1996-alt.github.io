@@ -41,7 +41,7 @@ const FILES={
   "assets/material-library.js": "0a7bebffe39d59cc3fe42f8b0524152e7d992a82249078dd14b948c19294cc21",
   "assets/material-tools.js": "e758d7902754ec0376e8616d304d457008a5fbc815f347ec58a21b933953d5b3",
   "assets/materials.css": "d7c7b6bc4fc55d812d4fc9b48a0072528ce3f6052e7ebc292fa8af7235cdf9a9",
-  "assets/mobile-app.js": "795c36b612a4a0ca70dcd41f3cf3d74a9557ac063ec7964eaf3e69c8ac907e32",
+  "assets/mobile-app.js": "fa2b928a16548e9a4cf4eaa557282445ca3148efeb51115c20c8523f2f26139e",
   "assets/mobile.css": "0ee29e612704c28ac67fbe0dd8f800defc19988f5094febb1fa9880f248d873d",
   "assets/offline-enhance.css": "86747eb3871c8859c5f3860eb382f1e79bb06417cfefd4ab5600b1bea524b2c5",
   "assets/offline-enhance.js": "92630ffa6f7052dcda967a376e8f85461f1fb80781a1d993c4429968869b80f4",
@@ -52,10 +52,13 @@ const FILES={
   "assets/process-link.css": "cfd2956ed2e91b12f385859413f1ea4cfb9301e03b1f32b1b4d600122c60b49c",
   "assets/process-link.js": "f3ee4c6e60968a360a3d61f2f5dc6a078559768b81e95f45412e9972f75495ec",
   "assets/products.min.js": "04d26748f71c2be59aefd81a3da00fb7690a645424274dd94ce35293b6c4f0ec",
-  "assets/project-backup.js": "e334b1c7d099a878a9cbc65fcbe51f030e6db1d0dcab02da30808843d810c71f",
+  "assets/project-backup.js": "19e6513d1a9e5079252c92c4ca0c6bfb21c046e88656c637aeacef02717c47df",
   "assets/project-life.js": "48ba1bf3ef7f91387d99fcf8c49aa242da3c1bf77a9a6daeb8a448dae09ed4f5",
-  "assets/project-model.js": "af01b85d6c50d05e3aef9d3348bc169ae7bd61289579254f46163a1426085ee4",
-  "assets/project-views.js": "387bca648b6fff22d711729461b26a507645f1e02e20a5ce7a97b8aa4358ee6a",
+  "assets/project-model.js": "d6049beb1bdbe3baed1b9c8e56722888f4f9e487454351759207bc30a9281094",
+  "assets/project-store.js": "7c0a5eabd03567537140662f49e3f44da9fe5d7a17cb608353ef1324b99ba1f8",
+  "assets/storage-panel.js": "58fd0f92c9cfdccf17da1f7961facffa220f2194f1b2a03a1150e84006dc0043",
+  "assets/storage.css": "79672b30131ce52e57c92790e34c3ad490fa27fb16b6f6e2dd363e88a327d2bc",
+  "assets/project-views.js": "021936bfbf99b31285dad84d4dbc92692c072fe7e1997b80054202e8d4345b1c",
   "assets/public-materials.js": "b28907978078a6e81a493c3885568b2b547071e675aa0a92103978ba22751eef",
   "assets/r1/r1-core.js": "408290d36a470cb263127c87653b76283cd5a327ad33895c32fa06cb37e870a0",
   "assets/r1/r1-ui.js": "89ab1588cb1672951c8bddf798bd03c7c21f9d5f7c7e3f0a17ae927a86d110e3",
@@ -79,18 +82,18 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "58a1f2e202c67730e0b9d8db26cb514cdd81caacac00f15550faccadcfb5dff4",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "2beaf49e1f341b42a8df78aa336724dc890259eba0395512fe60f3e75d55585e",
+  "assets/version.min.js": "0f5bb361e5e2b4205ef4cb30dea6c1bdd5eb0e28496caf561997deac620ebac0",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
   "assets/vhb.css": "f97a4b86d4f1ef161718644a4f6dcdff1f795ce07aa5930ed42830d8830ec34a",
   "assets/waterborne.js": "a661a561ac60efb8f16921f6b6f9d01b43bb73d3437c95bcdc344e3470c7d272",
   "assets/xlsx-lite.min.js": "77f0acc7c4b52d6b6e4d70c329e8e97046d2c176945ac05ad9d8e12ffd3ebc74",
   "charts/solvent-lel.html": "80cf33f327dc6e56ba4ebdfc939da8e70fa361665fc859a3f117439e9617f7c2",
-  "index.html": "a43df321630b37ba9d9d530bbc39c5782a9429b33bf1a63b0c5d710f014ba994",
+  "index.html": "62f8f2da64f394a7de03600bf5ffba0e3ed25783751cf81c120a8c10344364e4",
   "integrated.html": "3a642e5950306a173fbcf1a008cd56c119d7aa1d1d1f641addcea983b64b4dec",
   "twin/coating-line-cockpit.html": "37f9298d9c9a0738745709e737ba4f3b03f4be1d1f4a1ae7ecb937281f7238dd"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'00eece354ed12fc857b6';
+const CACHE=PREFIX+'fb1e3f4f92c82452b468';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');

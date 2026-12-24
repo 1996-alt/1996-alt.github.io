@@ -25,7 +25,8 @@
 <link rel="stylesheet" href="assets/analysis.css?v=1224b">
 <link rel="stylesheet" href="assets/vhb.css?v=1223c">
 <link rel="stylesheet" href="assets/mobile.css?v=160">
-<script defer src="assets/mobile-app.js?v=160"></script>
+<script defer src="assets/mobile-app.js?v=161"></script>
+<link rel="stylesheet" href="assets/storage.css?v=161">
 </head>
 <body>
 <div id="legacyControls" hidden>
@@ -263,9 +264,9 @@
   <section class="view" id="view-admin">
     <section class="card install-card" aria-labelledby="appName">
       <div class="app-title"><img src="assets/app-192.png" width="54" height="54" alt="">
-        <div><h2 id="appName">涂布工艺助手</h2><span id="appMode">V16.0 · 移动应用版</span></div></div>
+        <div><h2 id="appName">涂布工艺助手</h2><span id="appMode">V16.1 · 数据管理版</span></div></div>
       <p id="packInfo" role="status">正在检查本机离线包…</p>
-      <div class="pl-bar"><button id="installApp" type="button">安装到桌面</button><button id="updateApp" type="button">检查更新</button></div>
+      <div class="pl-bar"><button id="installApp" type="button">安装到桌面</button><button id="updateApp" type="button">检查更新</button><button type="button" id="dataEntry">数据管理</button></div>
       <details id="installGuide"><summary>如何安装和离线使用</summary>
         <p>iPhone / iPad 用 Safari 打开，点分享 → 添加到主屏幕，如有「作为网页 App 打开」请开启。安卓请用 Chrome 或 Edge 的菜单选择「安装应用」或「添加到主屏幕」。在聊天窗口中请先转到系统浏览器。</p>
         <p>从桌面打开后，首次请保持联网，等此处显示「离线包就绪」再断网。材料查询、计算、工程、试验和报告可离线使用。外部厂商资料和更新需要网络。</p>
@@ -277,10 +278,11 @@
         <p>工程保存在本机，未自动加密或上传。持久存储可降低浏览器自动清理的风险，不能防止手动删除、卸载或设备丢失。请在工程项目中使用「加密导出」，另存到安全位置。</p>
       </div>
     </section>
+    <section class="card" id="storageCenter" aria-label="工程数据管理"></section>
     <div class="card local-settings">
       <h2>本机数据与备份</h2>
       <p>无需登录。路线、试验和工艺记录保存在当前浏览器，不会自动同步到其他设备。更换浏览器或清理缓存前请先备份。</p>
-      <p>下方常规备份仅包含独立记录和设置。工程项目请在「工程项目」逐份导出与导入。</p>
+      <p>下方常规备份仅包含独立记录和设置。工程可在「数据管理」中批量迁移，也可以单独导出与导入。</p>
       <a href="index.html?view=projects" id="openProjects">管理本机项目</a>
       <div id="backupHome"></div>
       <h3>公开版收录范围</h3>
@@ -346,7 +348,7 @@
 <script defer src="assets/defects.min.js?v=1221"></script>
 <script defer src="assets/xlsx-lite.min.js?v=1221"></script>
 <script defer src="assets/search.min.js?v=1221"></script>
-<script defer src="assets/version.min.js?v=160"></script>
+<script defer src="assets/version.min.js?v=161"></script>
 <script defer src="assets/material-library.js?v=1221i"></script>
 <script defer src="assets/material-tools.js?v=1221j"></script>
 <script defer src="assets/drying-capacity.js?v=1221i"></script>
@@ -357,10 +359,12 @@
 <script defer src="assets/decision-views.js?v=1224b"></script>
 <script defer src="assets/engineering.js?v=1222c"></script>
 <script defer src="assets/engineering-views.js?v=1224b"></script>
-<script defer src="assets/project-model.js?v=1224b"></script>
+<script defer src="assets/project-model.js?v=161"></script>
 <script defer src="assets/project-life.js?v=1224b"></script>
-<script defer src="assets/project-backup.js?v=160"></script>
-<script defer src="assets/project-views.js?v=160"></script>
+<script defer src="assets/project-backup.js?v=161"></script>
+<script defer src="assets/project-store.js?v=161"></script>
+<script defer src="assets/storage-panel.js?v=161"></script>
+<script defer src="assets/project-views.js?v=161"></script>
 <script defer src="assets/selection-model.js?v=1224b"></script>
 <script defer src="assets/selection-views.js?v=1224b"></script>
 <script defer src="assets/analysis-desk.js?v=1224b"></script>

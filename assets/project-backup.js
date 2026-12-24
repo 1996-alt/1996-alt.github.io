@@ -11,14 +11,15 @@ window.ProjectBackup=(()=>{
     return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},base,
       {name:'AES-GCM',length:256},false,[usage]);
   }
-  async function seal(raw,password){
+  const bundleLimit=24*1024*1024;
+  async function seal(raw,password,batch=false){
     const bytes=encoder.encode(raw);
-    if(bytes.length>limit)throw Error('项目文件不能超过 6 MB。');
+    if(bytes.length>(batch?bundleLimit:limit))throw Error('文件超过大小限制。');
     const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
     const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:prefix},await key(password,salt,'encrypt'),bytes);
     const url=URL.createObjectURL(new Blob([prefix,salt,iv,ciphertext],{type:'application/octet-stream'}));
     const a=document.createElement('a');
-    a.href=url;a.download='涂布工程-'+new Date().toISOString().slice(0,10)+'.coat';a.click();
+    a.href=url;a.download=(batch?'工程迁移-':'涂布工程-')+new Date().toISOString().slice(0,10)+(batch?'.coatpack':'.coat');a.click();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
   function request(operation,encode){
@@ -54,11 +55,11 @@ window.ProjectBackup=(()=>{
       document.body.append(d);d.showModal();pass.focus();
     });
   }
-  async function read(source){
-    if(source.size>limit+prefix.length+44)throw Error('文件超过 6 MB 限制。');
+  async function read(source,batch=false){
+    if(source.size>(batch?bundleLimit:limit)+prefix.length+44)throw Error(batch?'文件超过 24 MB 限制。':'文件超过 6 MB 限制，请在数据管理中导入迁移包。');
     const bytes=new Uint8Array(await source.arrayBuffer());
     if(!prefix.every((v,i)=>bytes[i]===v)){
-      if(bytes.length>limit||/\.coat$/i.test(source.name))throw Error('无效的备份文件。');
+      if(bytes.length>limit||/\.coat(pack)?$/i.test(source.name))throw Error('无效的备份文件。');
       return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
     }
     const start=prefix.length;
@@ -69,5 +70,5 @@ window.ProjectBackup=(()=>{
       return new TextDecoder('utf-8',{fatal:true}).decode(data);
     },false);
   }
-  return {read,download:raw=>request(password=>seal(raw,password),true)};
+  return {read,download:(raw,batch=false)=>request(password=>seal(raw,password,batch),true)};
 })();

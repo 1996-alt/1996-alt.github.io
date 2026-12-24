@@ -215,7 +215,7 @@
   }
   function decode(json){
     const doc=JSON.parse(json,revive);
-    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'只接受 V14 或 V15 工程项目文件。');
+    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'仅支持有效的 V14 至 V16.1 工程项目文件。');
     doc.schema=schema;
     if(doc.processRecords!=null){
       check(typeof doc.processRecords==='string');
