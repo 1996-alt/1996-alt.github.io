@@ -341,6 +341,7 @@ window.createLifecycle=function(ui,repo){
       const list=fold(h,'封存时未完事项 · '+rows.length+' 项');
       table(list,['类型','记录','进度','跟进人','到期日'],rows.map(t=>[(t.demo?'示例 · ':'')+kinds[t.kind],t.title,t.note,t.owner||'未分派',t.due||'未定']));
     }
+    if(doc.photos?.length)button(bar(h),'查看归档照片 · '+doc.photos.length,()=>window.FieldTools.photos('',doc));
     timeline(h,m);
     for(const v of M.retain(s)){
       const d=fold(h,'F'+v.id+' · '+v.name);

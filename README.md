@@ -2,6 +2,17 @@
 
 [打开工作台](https://1996-alt.github.io/) · [路线估算与报告](https://1996-alt.github.io/integrated.html) · [计算工具](https://1996-alt.github.io/index.html?view=calc) · [溶剂与材料](https://1996-alt.github.io/index.html?view=chem&sec=solvent)
 
+## 2026.12.24 V16.2 现场应用版
+
+已安装应用的用户请先保存工程，联网打开[我的](https://1996-alt.github.io/index.html?view=admin)并检查更新。等到「新版已备好」后关闭全部本站窗口再重新打开，无需清除站点数据。首次打开请等待离线包就绪。
+
+- [工程项目](https://1996-alt.github.io/index.html?view=projects)中打开工程，在「缺陷照片」拍摄或选择照片，填写缺陷类型、位置、关联试验和说明。也能从质量追溯或刚保存的试验进入。记录按试验编号关联，清空试验后照片仍在工程中。每张原图不超过 20 MB，保存为最长边 1280 像素以内的压缩 JPEG，每工程最多 24 张，编码后合计不超过 1.8 MB。浏览器剩余空间不足时请先整理工作区。
+- [材料扫码查询](https://1996-alt.github.io/index.html?view=chem)支持相机、图片和手动输入。在系统浏览器中授权相机，将 CAS 或牌号码完整放进画面。未匹配的物料码可在当前工程中手动绑定、查询和解除。按标签、CAS 和厂家资料确认牌号后，再通过材料卡片「带入计算」。扫码使用本地 [ZXing JS 0.21.3](https://www.npmjs.com/package/@zxing/library/v/0.21.3)，随包许可证位于 assets/zxing-0.21.3.min.js 文件开头。解码器仅在启用扫码时加载，不打开编码中的网址。
+- [现场快录](https://1996-alt.github.io/index.html?view=experiment)可从全局或同项目、同产品条件、同配方和同计划的未绑定路线正式试验预填四项工况。关联路线使用原有重新带入功能。理论供液按单面连续涂布换算。请核对线速、供液、幅宽与湿厚，再实填间隙、干面密度、缺陷率及判定。示例不并入正式评价。
+- [报告](https://1996-alt.github.io/index.html?view=analysis)中选择「下载 PDF 报告」生成 A4 图像版文件，最多 120 页。默认不附照片。可勾选全部工程照片并附上关联批次、位置、备注。需要选取文字时可使用原打印功能。
+- 照片和编码随项目备份、复制及迁移，模板不带现场记录。现场图片在设备上重新编码，不保留原图元数据。画面本身可能包含敏感内容，请先检查。浏览器数据、普通工程文件、PDF 和历史备份均为明文，设备间迁移请用加密导出。当前版本仍为 PWA。
+- 现场专项测试使用 Python、Playwright、OpenCV、Pillow 与 pypdf，运行 python tests/browser_field.py。包含合成标签、模拟摄像头、离线查询、备份校验、PDF 分页和照片关联。真机相机权限、对焦、图片格式和保存行为仍需按设备验证。
+
 ## 2026.12.24 V16.1 本机数据库与工程迁移
 
 打开[我的 / 数据管理](https://1996-alt.github.io/index.html?view=admin#storageCenter)，或从[工程项目](https://1996-alt.github.io/index.html?view=projects)进入「备份历史」。更新时先保存工程，在「我的」检查更新。新版准备好后关闭所有本站窗口再打开，保留浏览器站点数据。

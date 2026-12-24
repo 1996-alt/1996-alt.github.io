@@ -10,7 +10,7 @@
   function draw(){
     standalone=display.matches||navigator.standalone===true;
     const offline=!navigator.onLine,waiting=registration?.waiting;
-    $('appMode').textContent='V16.1 · '+(standalone?'桌面应用':installing?'已请求安装':'浏览器版');
+    $('appMode').textContent='V16.2 · '+(standalone?'桌面应用':installing?'已请求安装':'浏览器版');
     $('installApp').hidden=standalone||installing;
     $('installApp').textContent=promptEvent?'安装到桌面':'查看安装步骤';
     $('updateApp').disabled=offline||changing;
@@ -31,7 +31,7 @@
     const area=document.createElement('nav');area.className='phone-shortcuts';area.setAttribute('aria-label','现场常用');
     for(const [key,title] of [['experiment','记试验'],['quality','测质量'],['defect','查缺陷'],['analysis','看报告']]){
       const a=$('sideNav').querySelector('[data-key="'+key+'"]');
-      const b=document.createElement('button');b.type='button';b.append(a.firstChild.cloneNode(true),title);b.onclick=()=>a.click();area.append(b);
+      const b=document.createElement('button');b.type='button';b.append(a.firstChild.cloneNode(true),title);b.onclick=()=>key==='experiment'?window.FieldTools.quick():a.click();area.append(b);
     }
     const status=document.createElement('button');status.id='mobileStatus';status.className='phone-state';status.type='button';
     status.append(document.createElement('span'),document.createElement('span'));

@@ -324,7 +324,16 @@
       $('#expPlanHint').textContent=(p.example?'含示例参数，记录不参与推荐。':'')+'线速、体积流量、有效宽度和湿厚来自估算，保存前请按实测值核对。';
       if(copy)refill();
     }
-    window.TrialStudio={capture:()=>({plan,exampleInput,values:fields.map(f=>f.value)}),restore(saved){
+    window.TrialStudio={
+      prefill(values,example){
+        if(plan)throw Error('已有路线关联，请用「重新带入计算值」或先取消关联。');
+        if(!['Speed','Flow','Width','Wet'].every(k=>positive(values[k])))throw Error('请先补齐线速、宽度、湿厚及流量。');
+        if(!confirm('带入线速、流量、宽度及湿厚，替换这四项输入？请核对现场实际值，实测结果仍需填写。'))return false;
+        for(const k of ['Speed','Flow','Width','Wet'])$('#exp'+k).value=Number(values[k].toPrecision(10));
+        exampleInput=!!example;
+        window.Projects.mark();return true;
+      },
+      capture:()=>({plan,exampleInput,values:fields.map(f=>f.value)}),restore(saved){
       fields.forEach((f,i)=>f.value=saved?saved.values[i]:f.id==='expStatus'?'retest':'');
       exampleInput=!!saved?.exampleInput;
       bind(saved?.plan||null,false);
@@ -435,6 +444,10 @@
           r.status === 'stable' ? '稳定' : r.status === 'unstable' ? '失稳' : '待复测'].forEach(function (x) {
           append(tr, 'td', x);
         });
+        if(window.Projects.live()&&r.uid){
+          const b=document.createElement('button');b.type='button';b.className='field-link';
+          b.textContent='照片';b.onclick=()=>window.FieldTools.photos(r.uid);tr.children[2].append(b);
+        }
         rows.appendChild(tr);
       });
       $('#expCount').textContent = '当前 '+selected.length+' 条 · 其他条件、示例或未纳入 '+(records.length-selected.length)+' 条';
@@ -514,6 +527,7 @@
       ['#expBatch','#expGap','#expDry','#expDefect','#expNote'].forEach(function (id) { $(id).value = ''; });
       $('#expStatus').value = 'retest';
       window.Projects.mark();
+      window.FieldTools?.saved(trial);
       message((trial.example?'已保存示例，不参与正式评价 · ':'已保存批次 ') + trial.batch + (plan ? '，关联路线 ' + trial.route : '') + '。已保留四项工艺参数，方便继续记录。');
     });
     function csvCell(value) {

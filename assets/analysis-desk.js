@@ -440,7 +440,8 @@
   function report(host){
     const s=run(),state=space(),g=P.shared(),ctx=context(),d=P.derive(g);
     const actions=bar(host);
-    button(actions,'打印 / 存为 PDF',()=>w.print(),true);
+    button(actions,'下载 PDF 报告',()=>w.FieldPDF.open(),true).classList.add('field-pdf');
+    button(actions,'打印 / 存为 PDF',()=>w.print());
     const article=add(host,'article',null,'ax-report');
     button(actions,'下载文本报告',()=>{
       const blob=new Blob(['\ufeff'+article.innerText+'\n\n'+Array.from(article.querySelectorAll('a')).map(a=>a.textContent+' '+a.href).join('\n')],{type:'text/plain;charset=utf-8'});

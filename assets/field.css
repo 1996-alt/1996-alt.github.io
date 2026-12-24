@@ -1,0 +1,34 @@
+/* 现场工具 */
+.field-actions,.field-dialog header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.field-dialog header{justify-content:space-between;position:sticky;top:-21px;z-index:2;background:white;padding:12px 0;border-bottom:1px solid #e2e9f2;margin-top:0}
+.field-dialog header h2{font-size:20px;margin:0}
+.field-dialog{width:min(94vw,660px);overflow:auto;line-height:1.55;overflow-wrap:anywhere}
+.field-dialog .field-note,.field-fast .field-note{margin:6px 0;color:#48617b;font-size:14px}
+.field-dialog [role=status]{color:#175b78}
+.field-actions button,.field-dialog button,.field-link,#expForm .field-actions button{border:1px solid #d9e7f7;background:#f1f7ff;border-radius:11px;color:#075cb4;font-size:14px;padding:8px 13px;min-height:42px;line-height:1.4;cursor:pointer;font-weight:600}
+.field-actions button.field-main,.field-dialog button.field-main,#expForm .field-actions button.field-main{background:#0866cf;color:#fff;border-color:#0866cf}
+.field-dialog button:disabled{opacity:.55}
+.field-dialog img,.field-dialog video{display:block;width:100%;border-radius:12px;object-fit:contain;background:#edf3f8}
+.field-dialog video,.photo-editor img{max-height:34dvh}
+.field-dialog label{display:block;margin:10px 0;min-width:0;color:#345573;font-size:14px}
+.field-dialog label :is(input:not([type=checkbox]),select,textarea){box-sizing:border-box;width:100%;margin-top:5px;min-width:0;border:1px solid #ccdae9;border-radius:10px;background:#fff;min-height:44px;padding:8px;color:#172e49;font:16px system-ui}
+.field-dialog .pdf-check{display:flex;align-items:center;gap:8px}
+.field-dialog .pdf-check input{width:20px;height:20px;flex:none}
+.photo-grid,.field-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo-grid article,.scan-results article{border:1px solid #d9e6f5;padding:12px;border-radius:15px;min-width:0;margin-top:10px}
+.photo-grid img{height:172px;margin-bottom:8px}
+.field-fast{padding:6px 12px;background:#eef6fa;border-radius:14px;margin:12px 0}
+.field-fast .field-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.field-link{margin-left:6px}
+#view-dashboard #fieldHome{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media screen and (max-width:850px){
+ #view-dashboard #fieldHome{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #fieldHome button:first-child{display:none}
+ .field-dialog header{top:-17px}
+ .field-actions button,.field-dialog button,.field-link,#expForm .field-actions button{font-size:13px;padding:7px 9px;min-height:44px}
+ .field-dialog .photo-grid{grid-template-columns:1fr}
+ .exp-head>.field-actions{margin:0}
+ .field-fast{scroll-margin-top:10px}
+ #expForm .exp-fields input,#expForm .exp-fields label{min-width:0}
+}
+@media print{.field-actions,.field-fast,.field-dialog,.field-link,.field-pdf{display:none!important}}

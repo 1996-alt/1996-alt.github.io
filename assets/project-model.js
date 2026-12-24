@@ -213,10 +213,29 @@
       x.result=pointResults(x);
     }else if(x.result)x.result=E.effects(plan,A.parse(x.text));
   }
+  function checkField(doc){
+    const photos=doc.photos??[],codes=doc.materialCodes??[];
+    check(Array.isArray(photos)&&photos.length<=24&&Array.isArray(codes)&&codes.length<=200);
+    const seen=new Set();
+    let total=0;
+    for(const p of photos){
+      check(object(p)&&uid(p.id)&&!seen.has(p.id)&&date(p.time)&&nonempty(p.type)&&p.type.length<=80&&
+        typeof p.note==='string'&&p.note.length<=240&&typeof p.location==='string'&&p.location.length<=64&&
+        (!p.trial||uid(p.trial))&&(!p.batch||typeof p.batch==='string'&&p.batch.length<=120)&&
+        typeof p.jpeg==='string'&&p.jpeg.length<=230000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(p.jpeg),'照片数据格式无效。');
+      seen.add(p.id);total+=p.jpeg.length;
+    }
+    check(total<=1800000,'照片总量超过工程限制。');
+    for(const c of codes){
+      check(object(c)&&typeof c.code==='string'&&/^[0-9A-Za-z._-]{3,64}$/.test(c.code)&&!seen.has(c.code)&&nonempty(c.name)&&c.name.length<=240&&typeof c.kind==='string'&&c.kind.length<=40);
+      seen.add(c.code);
+    }
+  }
   function decode(json){
     const doc=JSON.parse(json,revive);
-    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'仅支持有效的 V14 至 V16.1 工程项目文件。');
+    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'仅支持有效的 V14 至 V16.2 工程项目文件。');
     doc.schema=schema;
+    checkField(doc);
     if(doc.processRecords!=null){
       check(typeof doc.processRecords==='string');
       const rows=JSON.parse(doc.processRecords);
@@ -504,5 +523,5 @@
       stale:rows.filter(t=>t.kind==='quality').length,actions:rows.length,
       out:issues.filter(t=>t.flags.includes('超规格')).length};
   }
-  w.ProjectModel={schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,agenda,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
+  w.ProjectModel={checkField,schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,agenda,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
 })();
