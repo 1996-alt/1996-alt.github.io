@@ -207,6 +207,8 @@
       if(r.use!==r.cat&&r.use!=='用于比较溶解、挥发与干燥特性。')add(card,'p',r.use);
       if(r.limit!=='同一物质的不同牌号和温度可能有差异。')add(card,'p',r.limit,'mat-limit');
       window.ProcessLink.pick(card,r);
+      const tag=add(card,'button','自定义标签','field-link');
+      tag.type='button';tag.onclick=()=>window.FieldStudio.label(r);
       if(hits.length===1) window.MaterialTools.actions(card,r);
       if(r.props) details(card,r,hits.length===1);
       if(r.kv)specifications(card,r,hits.length===1);

@@ -32,7 +32,7 @@ window.FieldPDF=(()=>{
     append('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+end+'\n%%EOF\n');
     return new Blob(parts,{type:'application/pdf'});
   }
-  function blocks(article){
+  function blocks(article,brief){
     const items=[];
     function collect(e){
       if(e.hidden||e.matches('button,dialog,script,style,select,input,textarea,canvas,svg'))return;
@@ -40,7 +40,7 @@ window.FieldPDF=(()=>{
         items.push(['row',[...e.cells].map(x=>x.textContent.trim()).join('    |    ')]);return;
       }
       if(e.matches('.ax-stats')){
-        for(const r of e.children)items.push(['metric',[...r.children].map(x=>x.textContent).join('   ')]);
+        items.push(['metrics',[...e.children].map(r=>[...r.children].map(x=>x.textContent).join('  '))]);
         return;
       }
       if(e.matches('h2,h3,h4,summary,p,li,strong')||!e.children.length){
@@ -61,10 +61,9 @@ window.FieldPDF=(()=>{
       const rows=data.matched;
       items.push(['title','06　现场实测记录']);
       items.push(['text','本工程同产品条件下共 '+rows.length+' 条，示例 '+data.examples.length+' 条已排除。不同配方与路线分行列示，不合并评价。']);
-      if(rows.length){
-        items.push(['subtitle','序号   /   配方   /   线速 m/min   /   供液 mL/min   /   湿厚 μm   /   干面密度 g/m²   /   缺陷率 %']);
-        rows.forEach((r,i)=>items.push(['row',[i+1,r.formulaId?'F'+r.formulaId:'未绑定',r.speed,r.flow,r.wet,r.dry,r.defect,({stable:'稳定',unstable:'失稳'})[r.status]||'待复测'].join('    |    ')]));
-      }
+      if(rows.length&&!brief){
+        items.push(['trials',rows.map((r,i)=>[i+1,r.formulaId?'F'+r.formulaId:'未绑定',r.speed,r.flow,r.wet,r.dry,r.defect,({stable:'稳定',unstable:'失稳'})[r.status]||'待复测'])]);
+      }else if(rows.length)items.push(['text','已按简版设置省略逐条实测明细。']);
       items.push(['text','工程照片 '+(doc.photos?.length||0)+' 张。照片与现场说明须另行勾选才会附入。']);
     }
     return items;
@@ -84,9 +83,9 @@ window.FieldPDF=(()=>{
       c.fillStyle='#fff';c.fillRect(0,0,width,height);
       c.fillStyle=blue;c.fillRect(left,60,10,38);
       put('涂布工艺助手    /    工程分析',left+26,90,27,blue,true);
-      put('V16.2     ·     '+job.id,right-310,88,23,muted);
+      put('V16.3     ·     '+job.id,right-310,88,23,muted);
       c.fillStyle='#d7e5ef';c.fillRect(left,118,right-left,2);
-      y=163;
+      y=183;
     }
     function end(){
       if(images.length>=120)throw Error('报告超出 120 页，请使用打印选项分段保存。');
@@ -121,34 +120,89 @@ window.FieldPDF=(()=>{
       const size=heading?44:title?31:bold?26:kind==='link'?19:kind==='row'?22:24;
       const step=Math.ceil(size*1.52),color=kind==='warning'?'#a34a11':bold||heading?blue:kind==='link'?muted:ink;
       const lines=wrap(value,size,bold||heading,right-left-34);
-      if(title){room(130);y+=14;}
+      if(title){room(150);y+=14;}
       if(kind==='subtitle')room(90);
       for(const line of lines){
         room(step+4);
-        if(['title','row','metric'].includes(kind)){
-          c.fillStyle=title?'#e5f2fa':kind==='metric'?'#edf8f6':'#f3f6f9';c.fillRect(left,y-size-3,right-left,step);
+        if(['title','row'].includes(kind)){
+          c.fillStyle=title?'#e5f2fa':'#f3f6f9';c.fillRect(left,y-size-3,right-left,step);
         }
         put(line,left+12,y,size,color,bold||heading);y+=step;
       }
-      y+=kind==='metric'||kind==='row'?4:11;
+      y+=kind==='row'?4:11;
+    }
+    function grid(rows,columns,weights){
+      const widths=weights.map(n=>(right-left)*n/100);
+      function row(data,header,index){
+        const cells=data.map((v,i)=>wrap(v,21,header,widths[i]-14));
+        const h=Math.max(...cells.map(x=>x.length),1)*31+14;
+        if(y+h+(header?50:0)>bottom){
+          end();start();
+          if(!header)row(columns,true);
+        }
+        c.fillStyle=header?blue:index%2?'#f1f6fb':'#e9f3f4';
+        c.fillRect(left,y-24,right-left,h-2);
+        let x=left;
+        cells.forEach((lines,i)=>{
+          lines.forEach((line,j)=>put(line,x+7,y+5+j*31,21,header?'white':ink,header));
+          x+=widths[i];
+        });
+        y+=h;
+      }
+      row(columns,true);rows.forEach((cells,i)=>row(cells,false,i));y+=16;
+    }
+    function metrics(data){
+      const span=(right-left+12)/3;
+      for(let i=0;i<data.length;i+=3){
+        const cells=data.slice(i,i+3).map(x=>wrap(x,23,true,span-42));
+        const h=Math.max(1,...cells.map(x=>x.length))*34+22;
+        room(h);
+        cells.forEach((lines,j)=>{
+          const x=left+j*span;
+          c.fillStyle='#edf7f6';c.fillRect(x,y-25,span-12,h-9);
+          lines.forEach((line,k)=>put(line,x+13,y+6+34*k,23,'#125856',true));
+        });
+        y+=h;
+      }
+      y+=8;
     }
     start();
-    paragraph('heading','涂布工程分析报告');
+    paragraph('heading',job.title);
     paragraph('subtitle',job.context);
     paragraph('text',job.label);
     paragraph('warning',job.photos.length?'含现场照片与批次信息，仅供授权人员使用。':'未附现场照片。报告含工况及分析结果，请核实后使用。');
     let n=0;
     for(const [k,v] of job.items){
-      paragraph(k,v);
+      if(k==='trials')grid(v,['序号','配方','线速\nm/min','供液\nmL/min','湿厚\nμm','干面密度\ng/m²','缺陷率\n%','判定'],[8,13,13,15,12,15,12,12]);
+      else if(k==='metrics')metrics(v);
+      else paragraph(k,v);
       if(++n%35===0)await new Promise(r=>setTimeout(r,0));
     }
     if(job.photos.length){
-      end();start();paragraph('title','附录   /   缺陷照片');
-      for(const [i,p] of job.photos.entries()){
-        const img=new Image();img.src=p.jpeg;await img.decode();
+      end();start();paragraph('title',job.pair?'附录   /   缺陷对比':'附录   /   缺陷照片');
+      if(job.pair){
+        const half=(right-left-24)/2;
+        for(const [i,p] of job.photos.entries()){
+          const img=await w.FieldStudio.render(p),x=left+i*(half+24),r=Math.min(half/img.width,380/img.height);
+          c.fillStyle='#ecf2f8';c.fillRect(x,y,half,380);
+          c.drawImage(img,x+(half-img.width*r)/2,y+(380-img.height*r)/2,img.width*r,img.height*r);
+          put(i?'B    对照':'A    基准',x,y+418,26,blue,true);
+        }
+        y+=473;
+        paragraph('text',job.diff.warning);
+        if(job.diff.rows)grid(job.diff.rows,['工艺参数','A','B','差值'],[34,22,22,22]);
+        if(job.pair.note)paragraph('subtitle','现场对比结论    '+job.pair.note);
+        for(const [i,p] of job.photos.entries()){
+          paragraph('subtitle',(i?'B   ':'A   ')+p.type+'    '+p.caption);
+          paragraph('text',[date(p.time),p.location,p.note].filter(Boolean).join(' · '));
+        }
+      }else for(const [i,p] of job.photos.entries()){
+        const img=await w.FieldStudio.render(p);
         const ratio=Math.min((right-left)/img.width,440/img.height);
         const ww=img.width*ratio,hh=img.height*ratio;
-        room(hh+200);
+        const header=wrap((i+1)+'   '+p.type+'   '+p.location,26,true,right-left-34).length*40;
+        const caption=wrap(p.caption+'   ·   '+date(p.time),24,false,right-left-34).length*37;
+        room(hh+header+caption+90);
         paragraph('subtitle',(i+1)+'   '+p.type+'   '+p.location);
         paragraph('text',p.caption+'   ·   '+date(p.time));
         room(hh+30);c.drawImage(img,(width-ww)/2,y-12,ww,hh);y+=hh+20;
@@ -162,21 +216,36 @@ window.FieldPDF=(()=>{
     const photos=doc?.photos||[];
     info(d,'按当前工程和产品条件重新汇总工况、成本、配方、试验、质量及待办。含示例或历史参考时请核实。');
     info(d,'A4 图像版 · 本机生成，文件未加密。需要可选中文字时请用原打印功能。');
+    const title=w.FieldTools.input(d,'报告标题','input',48);title.value='涂布工程分析报告';
+    const layout=w.FieldTools.input(d,'正文排版','select');
+    add(layout,'option','完整分析及实测明细').value='full';
+    add(layout,'option','分析简版 · 省略逐条实测表').value='brief';
     const label=add(d,'label',null,'pdf-check'),box=add(label,'input');box.type='checkbox';box.disabled=!photos.length;
-    label.append('附上本工程全部缺陷照片（'+photos.length+' 张，包含批次、位置和说明）');
+    label.append('附现场照片（含标注、批次、位置和说明）');
+    const scope=w.FieldTools.input(d,'附录范围','select');
+    const pair=doc?.photoPair;
+    if(pair)add(scope,'option','仅保存的 A/B 对比 · 两张照片及结论').value='pair';
+    add(scope,'option','本工程全部照片 · '+photos.length+' 张').value='all';
+    scope.parentElement.hidden=true;
+    if(!pair&&photos.length>1)info(d,'在「缺陷照片」中保存一组对比后，可仅附两张对比图及结论。');
+    box.onchange=()=>{scope.parentElement.hidden=!box.checked;};
     const note=info(d,'');note.setAttribute('role','status');
     const go=button(bar(d),'生成并下载',async()=>{
-      go.disabled=true;box.disabled=true;
+      go.disabled=box.disabled=title.disabled=scope.disabled=layout.disabled=true;
       for(const a of d.querySelectorAll('a[download]'))a.remove();
       try{
         if(P.data()!==doc||document.body.dataset.view!=='analysis'||!P.save()||P.failed())throw Error('工程已切换或未保存，请重新核对。');
         w.AnalysisDesk.render('analysis');
         const article=document.querySelector('#view-analysis .ax-report');
+        const paired=box.checked&&scope.value==='pair';
+        const selected=paired?[pair.a,pair.b].map(id=>photos.find(p=>p.id===id)):photos;
         const meta=doc?.meta,job={
+          title:title.value.trim()||'涂布工程分析报告',pair:paired?pair:null,
+          diff:paired?w.FieldStudio.difference(doc,selected):null,
           time:date(Date.now()),id:meta?.id.slice(0,8)||'临时工作区',
           label:meta?'工程 '+meta.id.slice(0,8)+'    ·    '+meta.stage+'    ·    存档第 '+meta.rev+' 版':'临时工作区 · 请先建档以保留分析条件',
-          context:Object.values(w.Desk.getContext()).join('    /    '),items:blocks(article),
-          photos:box.checked?photos.map(p=>{
+          context:Object.values(w.Desk.getContext()).join('    /    '),items:blocks(article,layout.value==='brief'),
+          photos:box.checked?selected.map(p=>{
             const t=doc.trials.find(t=>t.uid===p.trial);
             return {...p,caption:p.trial?(p.batch||'批次')+(t?(t.example?' · 示例':'')+(t.formulaId?' · F'+t.formulaId:''):' · 试验已移除'):'工程照片'};
           }):[]
@@ -187,7 +256,7 @@ window.FieldPDF=(()=>{
         setTimeout(()=>URL.revokeObjectURL(a.href),60000);
         note.textContent+=' · 已生成文件。';a.textContent='再次保存 PDF';
       }catch(e){note.textContent='无法生成。'+e.message;}
-      finally{go.disabled=false;box.disabled=!photos.length;}
+      finally{go.disabled=title.disabled=scope.disabled=layout.disabled=false;box.disabled=!photos.length;}
     },true);
     d.showModal();
   }

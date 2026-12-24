@@ -63,7 +63,7 @@ def exercise(b,url):
   return len(pdf.pages)
  p.goto(url,timeout=70000)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.2')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.3')
  c.set_offline(True);p.reload()
  new('FIELD-TEST1')
  hit('扫码查料');scanFile(qr())

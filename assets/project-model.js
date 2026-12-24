@@ -223,17 +223,36 @@
         typeof p.note==='string'&&p.note.length<=240&&typeof p.location==='string'&&p.location.length<=64&&
         (!p.trial||uid(p.trial))&&(!p.batch||typeof p.batch==='string'&&p.batch.length<=120)&&
         typeof p.jpeg==='string'&&p.jpeg.length<=230000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(p.jpeg),'照片数据格式无效。');
+      if(p.marks!=null){
+        check(Array.isArray(p.marks)&&p.marks.length<=24&&p.marks.every(m=>
+          object(m)&&['rect','arrow','circle','point'].includes(m.tool)&&['red','gold','blue'].includes(m.color)&&
+          [m.x,m.y,m.u,m.v].every(x=>Number.isFinite(x)&&x>=0&&x<=1)),'照片标注无效。');
+      }
       seen.add(p.id);total+=p.jpeg.length;
     }
     check(total<=1800000,'照片总量超过工程限制。');
+    const pair=doc.photoPair;
+    if(pair!=null)check(object(pair)&&seen.has(pair.a)&&seen.has(pair.b)&&pair.a!==pair.b&&
+      typeof pair.note==='string'&&pair.note.length<=240,'照片对比引用无效。');
+    const templates=doc.fieldTemplates??[],names=new Set();
+    check(Array.isArray(templates)&&templates.length<=40);
+    for(const t of templates){
+      check(object(t)&&nonempty(t.name)&&t.name.length<=40&&!names.has(t.name)&&date(t.time)&&
+        object(t.context)&&w.CoatingRoute.validContext(t.context)&&typeof t.demo==='boolean'&&
+        typeof t.formula==='string'&&t.formula.length<=80&&typeof t.recipe==='string'&&t.recipe.length<=30000&&
+        typeof t.task==='string'&&t.task.length<=80&&object(t.values)&&
+        ['Speed','Flow','Width','Wet'].every(k=>Number.isFinite(t.values[k])&&t.values[k]>0),'试验模板数据无效。');
+      names.add(t.name);
+    }
     for(const c of codes){
       check(object(c)&&typeof c.code==='string'&&/^[0-9A-Za-z._-]{3,64}$/.test(c.code)&&!seen.has(c.code)&&nonempty(c.name)&&c.name.length<=240&&typeof c.kind==='string'&&c.kind.length<=40);
+      for(const k of ['alias','lot'])check(c[k]==null||typeof c[k]==='string'&&c[k].length<=48,'标签内容无效。');
       seen.add(c.code);
     }
   }
   function decode(json){
     const doc=JSON.parse(json,revive);
-    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'仅支持有效的 V14 至 V16.2 工程项目文件。');
+    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'仅支持有效的 V14 至 V16.3 工程项目文件。');
     doc.schema=schema;
     checkField(doc);
     if(doc.processRecords!=null){

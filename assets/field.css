@@ -32,3 +32,15 @@
  #expForm .exp-fields input,#expForm .exp-fields label{min-width:0}
 }
 @media print{.field-actions,.field-fast,.field-dialog,.field-link,.field-pdf{display:none!important}}
+
+.field-dialog .field-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field-dialog .compare-photo{height:clamp(130px,24dvh,260px)}
+.field-dialog .mark-paper,.field-dialog .label-print{display:block;max-width:100%;height:auto;margin:12px auto}
+.field-dialog .mark-paper{width:100%;touch-action:none;cursor:crosshair;user-select:none;outline:1px solid #d2e2ef}
+.field-dialog .studio-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.4;color:#163653;font-variant-numeric:tabular-nums}
+.field-dialog .studio-table :is(td,th){padding:8px 4px;border-bottom:1px solid #ddd;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.field-dialog .studio-table :is(td,th):first-child{width:36%;text-align:left}
+.field-dialog .studio-table th{background:#eef6fa}
+.field-dialog a.field-link{display:inline-block;margin:4px 0}
+.field-fast .field-actions button:first-child{grid-column:1/-1}
+@media(max-width:480px){.field-dialog .studio-table{font-size:12px}}

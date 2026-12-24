@@ -325,11 +325,15 @@
       if(copy)refill();
     }
     window.TrialStudio={
-      prefill(values,example){
+      prefill(values,example,reset=false){
         if(plan)throw Error('已有路线关联，请用「重新带入计算值」或先取消关联。');
         if(!['Speed','Flow','Width','Wet'].every(k=>positive(values[k])))throw Error('请先补齐线速、宽度、湿厚及流量。');
-        if(!confirm('带入线速、流量、宽度及湿厚，替换这四项输入？请核对现场实际值，实测结果仍需填写。'))return false;
+        if(!confirm(reset?'套用模板并清空批次、间隙、干面密度、缺陷率、判定和备注？请重新实测。':'带入线速、流量、宽度及湿厚，替换这四项输入？请核对现场实际值，实测结果仍需填写。'))return false;
         for(const k of ['Speed','Flow','Width','Wet'])$('#exp'+k).value=Number(values[k].toPrecision(10));
+        if(reset){
+          for(const k of ['Batch','Gap','Dry','Defect','Note'])$('#exp'+k).value='';
+          $('#expStatus').value='retest';
+        }
         exampleInput=!!example;
         window.Projects.mark();return true;
       },

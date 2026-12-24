@@ -31,8 +31,11 @@ window.FieldTools=(()=>{
     return i;
   }
   function save(doc,key,items){
-    if(doc!==P.data()||!P.live()||M.locked(doc.meta))throw Error('当前工程已变更，请重新打开。');
-    M.checkField({...doc,[key]:items});P.savePart(key,items);
+    if(P.changing()||doc!==P.data()||!P.live()||M.locked(doc.meta))throw Error('当前工程已变更，请重新打开。');
+    const pair=doc.photoPair;
+    if(key==='photos'&&pair&&[pair.a,pair.b].some(id=>!items.some(p=>p.id===id)))doc.photoPair=null;
+    try{M.checkField({...doc,[key]:items});P.savePart(key,items);}
+    catch(e){if(pair)doc.photoPair=pair;throw e;}
   }
   function canvas(source,max){
     const width=source.videoWidth||source.naturalWidth||source.width,height=source.videoHeight||source.naturalHeight||source.height;
@@ -122,25 +125,30 @@ window.FieldTools=(()=>{
       button(actions,'取消选择',()=>{reset();message.textContent='未保存本次选择。';});
       d.addEventListener('close',()=>{if(document.body.dataset.view==='projects')w.AnalysisDesk.render('projects');});
     }
+    const compare=button(bar(d),'缺陷对比',()=>w.FieldStudio.compare(doc,!!archive,filter.value,draw));
+    const pairState=info(d,'');
     d.append(gallery);
     function draw(){
+      pairState.hidden=!doc.photoPair;
+      pairState.textContent=doc.photoPair?'已保存一组对比，可在工程 PDF 中选为附录。':'';
+      compare.disabled=list().length<2;
+      compare.textContent=compare.disabled?'缺陷对比（需两张）':'缺陷对比';
       gallery.replaceChildren();
       stamp.textContent=doc.meta.name+' · '+list().length+' 张 · 约 '+Math.ceil(list().reduce((n,p)=>n+p.jpeg.length,0)/1024)+' KB';
       for(const photo of list().filter(x=>!filter.value||x.trial===filter.value)){
         const card=add(gallery,'article');
-        const img=add(card,'img');img.loading='lazy';img.src=photo.jpeg;img.alt=photo.type;
+        const img=add(card,'img');img.loading='lazy';w.FieldStudio.show(img,photo);
         add(card,'strong',[photo.type,photo.location].filter(Boolean).join(' · '));
         info(card,trialLabel(photo)+' · '+new Date(photo.time).toLocaleString('zh-CN'));
         if(photo.note)add(card,'p',photo.note);
         const tools=bar(card);
-        button(tools,'查看大图',()=>{
-          const big=dialog(photo.type);const pic=add(big,'img');pic.src=photo.jpeg;pic.alt=photo.type;big.showModal();
-        });
+        button(tools,'查看大图',()=>w.FieldStudio.view(photo));
         if(archive)continue;
+        button(tools,'标注',()=>w.FieldStudio.annotate(doc,photo,draw),true);
         const type=types.find(t=>t.label===photo.type);
         if(type)button(tools,'查缺陷',()=>{d.close();w.FieldLookup.defect(type.id,type.label);});
         button(tools,'移除照片',()=>{
-          if(!confirm('从当前版本移除照片？历史备份和已导出文件仍保留。'))return;
+          if(!confirm('移除照片及引用它的对比结论？历史备份和已导出文件仍保留。'))return;
           try{save(doc,'photos',list().filter(x=>x.id!==photo.id));draw();}
           catch(e){alert(e.message);}
         });
@@ -237,7 +245,8 @@ window.FieldTools=(()=>{
       stop();results.replaceChildren();note.textContent=doc.meta.name+' · '+codes().length+' 个已关联编码';
       for(const c of codes()){
         const a=bar(results);
-        button(a,c.code+' · '+c.name,()=>search(c.code));
+        button(a,[c.code,c.alias,c.name,c.lot].filter(Boolean).join(' · '),()=>search(c.code));
+        button(a,'编辑标签',()=>w.FieldStudio.label(c,c,()=>search(c.code)));
         button(a,'解除关联',()=>{
           if(!confirm('解除本工程的这个编码关联？'))return;
           try{save(doc,'materialCodes',codes().filter(x=>x!==c));a.remove();note.textContent='已解除关联。';}catch(e){note.textContent=e.message;}
@@ -249,12 +258,19 @@ window.FieldTools=(()=>{
       try{
         const code=parse(raw);q.value=code;
         const mapping=codes().find(x=>x.code===code);
+        const tagged=codes().filter(x=>x.alias&&x.alias.toLowerCase()===code.toLowerCase());
         const hits=mapping?lib.rows.filter(r=>r.name===mapping.name&&r.kind===mapping.kind):lib.find(code);
+        if(!mapping&&tagged.length){
+          for(const x of tagged)button(results,[x.alias,x.code,x.lot,x.name].filter(Boolean).join(' · '),()=>search(x.code));
+          if(!hits.length){note.textContent='匹配本工程标签，请核对物料码。';return;}
+        }
         if(hits.length){
           note.textContent=(mapping?'本工程关联 · ':'')+'找到 '+hits.length+' 项，请核对牌号及来源后再计算。';
           for(const r of hits.slice(0,8)){
             const hit=add(results,'article');add(hit,'strong',r.name);
             info(hit,[r.kind,r.cas,r.mfr].filter(Boolean).join(' · '));
+            if(mapping)info(hit,[mapping.alias,mapping.lot&&'批号 '+mapping.lot].filter(Boolean).join(' · '));
+            if(doc)button(hit,mapping?'编辑标签':'自定义标签',()=>w.FieldStudio.label(r,mapping,c=>search(c)));
             button(hit,'查物性与计算',()=>{d.close();w.FieldLookup.material(r.cas||r.name);},true);
           }
           if(hits.length>8)button(results,'查看全部匹配',()=>{d.close();w.FieldLookup.material(code);});
@@ -312,6 +328,7 @@ window.FieldTools=(()=>{
   }
   button(actions,'带入全局工况',()=>fill(false),true);
   button(actions,'沿用上批工况',()=>fill(true));
+  button(actions,'试验模板',()=>w.FieldStudio.templates(t=>{clear();hint.textContent=t?'已套用 '+t.name+(t.demo?'（示例）':'')+'，请重新录入实测数据。':'已清空试验输入，请核对全局工况是否仍为示例。';$('expBatch').focus();}));
   button(actions,'全局参数',()=>w.ProcessLink.edit());
   button(actions,'供液计算',()=>w.ProcessLink.go('pump'));
   const check=info(fast,'');
@@ -336,6 +353,7 @@ window.FieldTools=(()=>{
     button(next,'试验评价',()=>w.AnalysisDesk.open('evaluate'));
   }
   const chem=bar($('scanEntry'));button(chem,'扫码查料',()=>scan(),true);
+  button(chem,'工程标签',()=>w.FieldStudio.labels());
   const defects=bar($('photoEntry'));button(defects,'拍照记录',()=>photos(),true);
   button(defects,'现场快录',quick);
   const top=bar($('view-experiment').querySelector('.exp-head'));
@@ -349,5 +367,5 @@ window.FieldTools=(()=>{
   }
   new MutationObserver(dashboard).observe($('view-dashboard'),{childList:true});
   dashboard();clear();
-  return {photos,scan,quick,saved,dialog,button,add,info,bar};
+  return {photos,scan,quick,saved,dialog,button,add,info,bar,save,input,decoder,parse};
 })();
