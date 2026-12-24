@@ -163,18 +163,19 @@ window.FieldStudio=(()=>{
       const tr=add(t,'tr');for(const x of row)add(tr,i?'td':'th',x);
     }
   }
-  function compare(doc,archive,trial,refresh){
-    const d=dialog('缺陷对比'),items=doc.photos,old=doc.photoPair;
-    const choices=items.map((p,i)=>[p.id,(i+1)+' · '+p.type+' · '+(p.batch||p.location||stamp(p.time))]);
+  function compare(doc,archive,trial,refresh,chosen){
+    const d=dialog('缺陷对比'),items=doc.photos,old=chosen||doc.photoPair;
+    const choices=items.map((p,i)=>[p.id,(i+1)+' · '+p.type+' · '+(w.BatchBook.photoLabel(doc,p)||p.location||stamp(p.time))]);
     const row=pair(d),a=pick(row,'A 基准',choices),b=pick(row,'B 对照',choices);
     const focus=trial&&items.find(x=>x.trial===trial);
     const saved=old&&(!focus||items.some(p=>p.trial===trial&&[old.a,old.b].includes(p.id)));
     a.value=saved?old.a:focus?.id||items[1].id;
     b.value=old&&a.value===old.a?old.b:items.find(p=>p.id!==a.value).id;
     const tools=bar(d),area=add(d,'div');
-    const note=input(d,'对比结论（工程保留最近一组）','textarea',240);note.readOnly=archive;
+    const title=input(d,'对比名称','input',48);title.value=old?.title||'';title.readOnly=archive;
+    const note=input(d,'对比结论（可保存多组）','textarea',240);note.readOnly=archive;
     const drafts=new Map(old?[[old.a+old.b,old.note]]:[]);
-    if(w.FieldSession.stale(doc))info(d,'原结论为历史参考，来源已变更。请核对证据后重新保存。');
+    if(w.FieldSession.stale(doc,old))info(d,'原结论为历史参考，来源已变更。请核对证据后重新保存。');
     let key;
     function draw(){
       if(key)drafts.set(key,note.value);
@@ -186,19 +187,26 @@ window.FieldStudio=(()=>{
       for(const [i,p] of pictures.entries()){
         const cell=add(grid,'div'),img=add(cell,'img',null,'compare-photo');
         show(img,p);button(bar(cell),(i?'B':'A')+' 放大',()=>view(p));
-        info(cell,[p.type,p.batch,p.location,stamp(p.time),p.note].filter(Boolean).join(' · '));
+        info(cell,[p.type,w.BatchBook.photoLabel(doc,p),p.location,stamp(p.time),p.note].filter(Boolean).join(' · '));
       }
       const diff=difference(doc,pictures);info(area,diff.warning);
       if(diff.rows)table(area,['工艺参数','A','B','差值'],diff.rows);
     }
     a.onchange=b.onchange=draw;
     button(tools,'交换 A / B',()=>{[a.value,b.value]=[b.value,a.value];draw();});
-    if(!archive)button(bar(d),'保存对比',()=>{
-      if(a.value===b.value)return alert('请选择两张不同的照片。');
-      if(old&&key!==old.a+old.b&&!confirm('用当前对比替换原有对比及结论？'))return;
-      try{save(doc,'photoPair',{a:a.value,b:b.value,note:note.value.trim()});d.close();refresh();}
-      catch(e){alert(e.message);}
-    },true);
+    if(!archive){
+      const actions=bar(d);
+      function store(revise){
+        if(a.value===b.value)return alert('请选择两张不同的照片。');
+        if(revise&&!confirm('确认已核对当前证据并更新这组对比？'))return;
+        const current={id:revise&&old?.id||M.id(),time:M.now(),title:title.value.trim(),a:a.value,b:b.value,note:note.value.trim()};
+        try{save(doc,'photoPair',{previous:revise?old:null,current});d.close();refresh();}
+        catch(e){alert(e.message);}
+      }
+      button(actions,'保存对比',()=>store(false),true);
+      if(old)button(actions,'更新此组',()=>store(true));
+      if(old)info(d,'保存对比会新建一组。更新此组会替换所选记录。');
+    }
     draw();d.showModal();
   }
 
@@ -263,6 +271,7 @@ window.FieldStudio=(()=>{
         if(!desc.toLowerCase().includes(q.value.trim().toLowerCase()))continue;
         const card=add(list,'article');add(card,'strong',desc);
         const tools=bar(card);button(tools,'编辑标签',()=>label(c,c,draw));
+        button(tools,'追溯用料',()=>{d.close();w.BatchBook.open(null,c.lot||c.code);});
         button(tools,'查物性与计算',()=>{d.close();w.FieldLookup.material(c.name);},true);
         button(tools,'解除关联',()=>{
           if(confirm('解除后已打印的标签在本工程中将失效，确认解除？')){

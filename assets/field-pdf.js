@@ -83,7 +83,7 @@ window.FieldPDF=(()=>{
       c.fillStyle='#fff';c.fillRect(0,0,width,height);
       c.fillStyle=blue;c.fillRect(left,60,10,38);
       put('涂布工艺助手    /    工程分析',left+26,90,27,blue,true);
-      put('V16.4.0     ·     '+job.id,right-310,88,23,muted);
+      put('V16.4.1     ·     '+job.id,right-310,88,23,muted);
       c.fillStyle='#d7e5ef';c.fillRect(left,118,right-left,2);
       y=183;
     }
@@ -191,6 +191,7 @@ window.FieldPDF=(()=>{
         y+=473;
         paragraph('text',job.diff.warning);
         if(job.diff.rows)grid(job.diff.rows,['工艺参数','A','B','差值'],[34,22,22,22]);
+        if(job.pair.title)paragraph('subtitle',job.pair.title);
         if(job.pair.note)paragraph('subtitle','现场对比结论    '+job.pair.note);
         for(const [i,p] of job.photos.entries()){
           paragraph('subtitle',(i?'B   ':'A   ')+p.type+'    '+p.caption);
@@ -223,12 +224,12 @@ window.FieldPDF=(()=>{
     const label=add(d,'label',null,'pdf-check'),box=add(label,'input');box.type='checkbox';box.disabled=!photos.length;
     label.append('附现场照片（含标注、批次、位置和说明）');
     const scope=w.FieldTools.input(d,'附录范围','select');
-    const stale=w.FieldSession.stale(doc),pair=stale?null:doc?.photoPair;
-    if(stale)info(d,'对比来源已变更，历史结论已排除。请在缺陷照片中重新复核。');
-    if(pair)add(scope,'option','仅保存的 A/B 对比 · 两张照片及结论').value='pair';
+    const groups=w.ProjectModel.pairs(doc),valid=groups.filter(p=>!w.FieldSession.stale(doc,p));
+    if(groups.length>valid.length)info(d,'对比来源已变更，历史结论已排除。请在缺陷照片中重新复核。');
+    valid.forEach((p,i)=>add(scope,'option','A/B · '+w.BatchBook.pairName(doc,p)).value=i?'pair'+i:'pair');
     add(scope,'option','本工程全部照片 · '+photos.length+' 张').value='all';
     scope.parentElement.hidden=true;
-    if(!pair&&!stale&&photos.length>1)info(d,'在「缺陷照片」中保存一组对比后，可仅附两张对比图及结论。');
+    if(!groups.length&&photos.length>1)info(d,'在「缺陷照片」中保存一组对比后，可仅附两张对比图及结论。');
     box.onchange=()=>{scope.parentElement.hidden=!box.checked;};
     const note=info(d,'');note.setAttribute('role','status');
     const go=button(bar(d),'生成并下载',async()=>{
@@ -238,7 +239,9 @@ window.FieldPDF=(()=>{
         if(P.data()!==doc||document.body.dataset.view!=='analysis'||!P.save()||P.failed())throw Error('工程已切换或未保存，请重新核对。');
         w.AnalysisDesk.render('analysis');
         const article=document.querySelector('#view-analysis .ax-report');
-        const paired=box.checked&&scope.value==='pair';
+        const paired=box.checked&&scope.value.startsWith('pair');
+        const pair=paired?valid[scope.selectedIndex]:null;
+        if(paired&&(!w.ProjectModel.pairs(doc).includes(pair)||w.FieldSession.stale(doc,pair)))throw Error('请重新选择有效对比。');
         const selected=paired?[pair.a,pair.b].map(id=>photos.find(p=>p.id===id)):photos;
         const meta=doc?.meta,job={
           title:title.value.trim()||'涂布工程分析报告',pair:paired?pair:null,
@@ -248,7 +251,7 @@ window.FieldPDF=(()=>{
           context:Object.values(w.Desk.getContext()).join('    /    '),items:blocks(article,layout.value==='brief'),
           photos:box.checked?selected.map(p=>{
             const t=doc.trials.find(t=>t.uid===p.trial);
-            return {...p,caption:p.trial?(p.batch||'批次')+(t?(t.example?' · 示例':'')+(t.formulaId?' · F'+t.formulaId:''):' · 试验已移除'):'工程照片'};
+            return {...p,caption:p.trial?(w.BatchBook.photoLabel(doc,p)||'批次')+(t?(t.example?' · 示例':'')+(t.formulaId?' · F'+t.formulaId:''):' · 试验已移除'):'工程照片'};
           }):[]
         };
         const blob=await create(job,n=>{note.textContent='已排版 '+n+' 页';});

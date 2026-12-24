@@ -111,6 +111,13 @@
     return {batch,actual,value,deviations,reason,temp,test:String(data.test||''),time:now(),
       accepted:!deviations.length||!!(data.review&&reason)};
   }
+  const trialMetric=k=>({film:'wet',speed:'speed',width:'width',gap:'gap'})[k];
+  function matchReading(x,m,t){
+    if(!t||!t.uid||!!x.plan.example!==!!(t.example||t.plan?.example)||m.batch!==t.batch)return false;
+    if(x.baseline&&((x.baseline.formulaId??null)!==(t.formulaId??null)||(x.baseline.recipeKey||'')!==(t.recipeKey||'')))return false;
+    if(['dry','wet','defect'].includes(x.plan.response)&&m.value!==t[x.plan.response])return false;
+    return Object.keys(m.actual).every(k=>!trialMetric(k)||m.actual[k]===t[trialMetric(k)]);
+  }
   function pointValues(x){
     return x.points.map(p=>p.log.at(-1)).map(m=>m?.accepted?m.value:null);
   }
@@ -218,10 +225,11 @@
     check(object(f));
     const text=(v,n)=>typeof v==='string'&&v.length<=n;
     if(f.materials!=null)check(Array.isArray(f.materials)&&f.materials.length<=20&&f.materials.every(x=>
-      object(x)&&nonempty(x.name)&&text(x.name,240)&&text(x.kind,40)&&text(x.code,64)&&text(x.lot,48)&&text(x.cas,100)),'试验用料记录无效。');
+      object(x)&&nonempty(x.name)&&text(x.name,240)&&text(x.kind,40)&&text(x.code,64)&&(x.alias==null||text(x.alias,48))&&text(x.lot,48)&&text(x.cas,100)),'试验用料记录无效。');
     if(f.source!=null)check(text(f.source,180));
     if(f.signature!=null)check(text(f.signature,64000));
     if(f.demo!=null)check(typeof f.demo==='boolean');
+    if(f.repeatOf!=null)check(uid(f.repeatOf));
     if(f.review!=null)check(typeof f.review==='boolean');
     if(f.undo!=null){
       const d=f.undo;
@@ -229,6 +237,12 @@
       fieldData(d.field,false);
     }
   }
+  // 首条试验的 uid 也是该批次的标识。旧工程同名记录不自动归并。
+  const rootId=t=>t.repeatOf||t.uid;
+  const sameLot=(a,b)=>a.batch===b.batch&&(a.taskId||'')===(b.taskId||'')&&
+    (a.formulaId??null)===(b.formulaId??null)&&(a.recipeKey||'')===(b.recipeKey||'')&&
+    (a.run_id||'')===(b.run_id||'')&&!!a.example===!!b.example&&w.CoatingRoute.sameContext(a.context,b.context);
+  const pairs=doc=>[doc?.photoPair,...(doc?.photoHistory||[])].filter(Boolean);
   function checkField(doc){
     const photos=doc.photos??[],codes=doc.materialCodes??[];
     check(Array.isArray(photos)&&photos.length<=24&&Array.isArray(codes)&&codes.length<=200);
@@ -247,9 +261,16 @@
       seen.add(p.id);total+=p.jpeg.length;
     }
     check(total<=1800000,'照片总量超过工程限制。');
-    const pair=doc.photoPair;
-    if(pair!=null)check(object(pair)&&seen.has(pair.a)&&seen.has(pair.b)&&pair.a!==pair.b&&
-      typeof pair.note==='string'&&pair.note.length<=240,'照片对比引用无效。');
+    check(doc.photoHistory==null||Array.isArray(doc.photoHistory)&&doc.photoHistory.length<=29&&doc.photoHistory.every(object));
+    check(doc.photoPair==null||object(doc.photoPair));
+    const pairIds=new Set();
+    for(const pair of pairs(doc)){
+      check(object(pair)&&seen.has(pair.a)&&seen.has(pair.b)&&pair.a!==pair.b&&
+        typeof pair.note==='string'&&pair.note.length<=240&&(pair.stale==null||typeof pair.stale==='boolean')&&
+        (pair.title==null||typeof pair.title==='string'&&pair.title.length<=48)&&
+        (pair.id==null||uid(pair.id)&&date(pair.time))&&!pairIds.has(pair.id||pair.a+pair.b),'照片对比引用无效。');
+      pairIds.add(pair.id||pair.a+pair.b);
+    }
     const templates=doc.fieldTemplates??[],names=new Set();
     check(Array.isArray(templates)&&templates.length<=40);
     for(const t of templates){
@@ -268,7 +289,7 @@
   }
   function decode(json){
     const doc=JSON.parse(json,revive);
-    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'仅支持有效的 V14 至 V16.4.0 工程项目文件。');
+    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'仅支持有效的 V14 至 V16.4.1 工程项目文件。');
     doc.schema=schema;
     checkField(doc);
     if(doc.processRecords!=null){
@@ -421,12 +442,70 @@
         fieldData(d.field);if(d.plan)restoreRoute(d.plan);
       }
     }
+    const trialMap=new Map();
+    for(const t of trials){
+      if(t.uid!=null)check(nonempty(t.uid)&&!trialMap.has(t.uid),'试验编号不唯一。');
+      if(t.repeatOf!=null){
+        const first=trialMap.get(t.repeatOf);
+        check(uid(t.uid)&&uid(t.repeatOf)&&first&&!first.repeatOf&&!first.plan?.example&&!t.plan?.example&&!t.example&&sameLot(t,first),'复测批次引用不匹配。');
+      }
+      if(t.uid)trialMap.set(t.uid,t);
+    }
+    function checkDraft(d,task){
+      if(d?.field?.repeatOf){
+        const root=trialMap.get(d.field.repeatOf);
+        check(root&&!root.repeatOf&&!root.example&&root.batch===d.values[0]&&(root.taskId||'')===(task||''),'复测草稿与原批不一致。');
+      }
+      if(d?.field?.undo)checkDraft(d.field.undo,task);
+    }
+    checkDraft(s.trialDraft,s.taskSelection);
+    for(const [task,d] of s.taskDrafts||[])checkDraft(d,task);
+    for(const {x} of designs.values()){
+      const used=new Map();
+      for(const point of x.points)for(const m of point.log)if(m.trialId!=null){
+        const t=trialMap.get(m.trialId);
+        check(uid(m.trialId)&&(!used.has(m.trialId)||used.get(m.trialId)===point.id)&&
+          (t?matchReading(x,m,t):m.detached===true),'DOE 试验来源与实测不一致。');
+        used.set(m.trialId,point.id);
+      }
+    }
+    for(const b of s.batches||[])for(const issue of b.issues)for(const e of issue.log){
+      const ref=b.pointRefs?.[issue.i-1],src=ref?designs.get(b.design)?.x.points[issue.i-1].log[(ref.rev||1)-1]?.trialId:b.trialRef?.uid;
+      const first=trialMap.get(src);
+      if(e.evidence){
+        const ev=e.evidence;
+        check(object(ev)&&uid(ev.uid)&&date(ev.time)&&nonempty(ev.batch)&&typeof ev.metric==='string'&&
+          ev.metric===b.input.metric&&['dry','film','defect'].includes(ev.metric)&&Number.isFinite(e.value),'复测证据无效。');
+        const t=trialMap.get(ev.uid);
+        check(t||ev.detached===true,'缺少复测来源。');
+        if(t)check(first&&rootId(first)===rootId(t)&&trials.indexOf(t)>trials.indexOf(first),'复测来源不属于当前批次。');
+        if(t)check(!t.example&&ev.time===t.time&&ev.batch===t.batch&&e.value===t[ev.metric==='film'?'wet':ev.metric],'复测证据与读数不一致。');
+      }
+      if(e.photos!=null){
+        check(Array.isArray(e.photos)&&e.photos.length===2&&e.photos.every(uid)&&e.photos[0]!==e.photos[1],'整改照片引用无效。');
+        for(const k of e.photos){
+          const pic=doc.photos?.find(x=>x.id===k),row=trialMap.get(pic?.trial);
+          if(pic&&first)check(row&&rootId(first)===rootId(row),'整改照片不属于本批次。');
+          if(row)check(first,'整改照片缺少关联批次。');
+        }
+      }
+      if(e.comparison)check(e.photos&&typeof e.comparison.title==='string'&&e.comparison.title.length<=220&&
+        typeof e.comparison.note==='string'&&e.comparison.note.length<=240,'整改对比记录无效。');
+    }
+    const lotIds=new Set();
+    check(doc.lotNotes==null||Array.isArray(doc.lotNotes));
+    for(const v of doc.lotNotes||[]){
+      const root=trialMap.get(v.id);
+      check(object(v)&&root&&!root.repeatOf&&!lotIds.has(v.id)&&date(v.time)&&['跟进中','暂停','结束'].includes(v.stage)&&
+        typeof v.note==='string'&&v.note.length<=240&&typeof v.owner==='string'&&v.owner.length<=32,'批次信息无效。');
+      lotIds.add(v.id);
+    }
     const taskBatches=new Set();
     for(const t of trials)if(t.taskId){
       const task=tasks.find(x=>x.id===t.taskId);
       check(task&&!t.example&&task.g.formulaId===t.formulaId&&task.g.recipeKey===t.recipeKey);
       const batchKey=JSON.stringify([t.taskId,t.batch]);
-      check(!taskBatches.has(batchKey));taskBatches.add(batchKey);
+      check(t.repeatOf?taskBatches.has(batchKey):!taskBatches.has(batchKey));taskBatches.add(batchKey);
     }
     for(const {x} of designs.values())if(x.schedule)check(day(x.schedule.due));
     const batches=s.batches||[],byId=new Map(batches.map(b=>[b.id,b]));
@@ -494,7 +573,7 @@
   // 一条对应一个未完计划、一份待重算输入或一个异常点。清单随原始记录重建，不持久化副本。
   function agenda(s,trials=[]){
     const rows=[],designs=new Map(),changed=new Set(),counts=new Map();
-    for(const t of trials)if(t.taskId&&!t.example)counts.set(t.taskId,(counts.get(t.taskId)||0)+1);
+    for(const t of trials)if(t.taskId&&!t.example&&!t.repeatOf)counts.set(t.taskId,(counts.get(t.taskId)||0)+1);
     for(const t of s.tasks||[]){
       const n=counts.get(t.id)||0;
       if(n<t.target)rows.push({kind:'task',id:t.id,title:t.title,owner:t.owner,due:t.due,g:t.g,
@@ -558,5 +637,5 @@
       stale:rows.filter(t=>t.kind==='quality').length,actions:rows.length,
       out:issues.filter(t=>t.flags.includes('超规格')).length};
   }
-  w.ProjectModel={fieldData,checkField,schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,agenda,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
+  w.ProjectModel={rootId,sameLot,pairs,matchReading,trialMetric,fieldData,checkField,schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,agenda,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
 })();

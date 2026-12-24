@@ -129,9 +129,9 @@ window.createProjects=function(ui){
   function migrate(m){
     const doc=M.decode(localStorage.getItem(m.old+m.id));
     if(doc.meta.id!==m.id)throw Error('旧项目编号不匹配。');
-    if(!confirm('将旧工程复制到 V16.4.0？原件将保留，已归档工程需从列表查看。'))return;
+    if(!confirm('将旧工程复制到 V16.4.1？原件将保留，已归档工程需从列表查看。'))return;
     if(!save())throw Error(failure);
-    doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,40)+' · V16.4.0',rev:0,originId:m.id};
+    doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,40)+' · V16.4.1',rev:0,originId:m.id};
     write(doc);
     if(M.locked(doc.meta)){notice='旧归档已复制，使用「查看归档」查阅。';render('projects');return;}
     activate(doc);go('dashboard');
@@ -252,7 +252,7 @@ window.createProjects=function(ui){
     }else button(row,'建档并保存',()=>go('projects'));
   }
   function projects(host){
-    const msg=add(host,'p',notice||(current?'':'V16.4.0 · 本机项目。V15.1 至 V16.3 可直接打开，旧版复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
+    const msg=add(host,'p',notice||(current?'':'V16.4.1 · 本机项目。V15.1 至 V16.4.0 可直接打开，旧版复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
     const attempt=fn=>{try{fn();}catch(e){msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});}};
     const storage=bar(host);
     button(storage,'数据管理',()=>w.StoragePanel.open(scope()));
@@ -262,6 +262,7 @@ window.createProjects=function(ui){
     if(currentMeta){
       const box=panel(host,'当前项目 · '+heading(currentMeta));box.classList.add('eng-hero');box.querySelector('h3').dataset.projectTitle='';
       const field=bar(box);
+      button(field,'批次管理',()=>w.BatchBook.open(),true);
       button(field,'现场快录',()=>w.FieldTools.quick());
       button(field,'缺陷照片 · '+(current.photos?.length||0),()=>w.FieldTools.photos());
       button(field,'扫码查料',()=>w.FieldTools.scan());
@@ -299,7 +300,7 @@ window.createProjects=function(ui){
     button(actions,'新建空白项目',()=>attempt(()=>begin(f.name.value,f.line.value,f.stage.value,false)),!!current);
     if(!current)txt(box,'建档复制当前产品条件的工况和分析。已有独立试验、路线、换算记录和仿真输入不自动复制。');
     const library=panel(host,'本机项目');
-    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.4.0 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
+    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.4.1 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
     const query=controls(library,[['q','查找项目','text'],['stage','阶段筛选','select',[['','全部阶段'],...M.stages.map(x=>[x,x])]],['todo','待办筛选','select',[['','全部项目'],['open','有待处理异常'],['left','有未完成试验'],['stale','有待重算'],['late','已逾期']]]],{});
     query.q.placeholder='名称、编号、产线或基材';
     const file=add(library,'input');file.type='file';file.accept='.json,.coat,application/json,application/octet-stream';file.hidden=true;
@@ -338,7 +339,7 @@ window.createProjects=function(ui){
           const b=bar(c);
           if(m.id!==scope())button(b,'加密导出',()=>attempt(()=>exportDoc(m.id,m.old,true)));
           if(m.old){
-            button(b,m.old===M.legacy?'复制为 V16 并打开':'复制升级到 V16.4.0',()=>attempt(()=>migrate(m)),true);
+            button(b,m.old===M.legacy?'复制为 V16 并打开':'复制升级到 V16.4.1',()=>attempt(()=>migrate(m)),true);
             button(b,'导出原件',()=>attempt(()=>exportDoc(m.id,m.old)));continue;
           }
           button(b,'备份历史',()=>w.StoragePanel.open(m.id));
@@ -450,9 +451,9 @@ window.createProjects=function(ui){
       });
     }
   }
-  function openSource(id){
+  function openSource(id,point){
     const link=designs().find(d=>d.x.id===id);
-    if(link)openDesign(link.s,link.x);
+    if(link)openDesign(link.s,link.x,point);
   }
   let resume;
   function openDesign(s,x,id){
@@ -515,6 +516,7 @@ window.createProjects=function(ui){
       txt(box,Object.entries(r.x).filter(([,v])=>v!=null).map(([k,v])=>E.factors[k].split(' ')[0]+' '+fmt(v)+' '+E.factors[k].split(' ')[1]).join(' · '));
       if(r.flags.length)err(box,r.flags.join('、'));
       if(m)txt(box,m.batch+' · '+label+' = '+fmt(m.value));
+      if(m?.trialId&&live())w.BatchBook.trialLink(box,m.trialId);
       const b=bar(box);
       button(b,(m?'复核 ':'录入 ')+r.id,()=>edit(i),!m);
     });
@@ -548,7 +550,8 @@ window.createProjects=function(ui){
         review.hidden=f.reason.parentNode.hidden=!diffs.length;
         if(!diffs.length)cb.checked=false;
       }
-      const draft=()=>{point.draft=values(f);mark();update();};
+      const origin=live()?w.BatchBook.pointSource(dlg,x,i,f,point.draft||m,()=>{cb.checked=false;draft();}):null;
+      const draft=()=>{point.draft={...values(f),trialId:origin?.value||''};mark();update();};
       dlg.oninput=e=>{if(e.target!==cb&&e.target!==f.reason)cb.checked=false;draft();};
       const actions=bar(dlg);
       button(actions,'已核对与计划一致',()=>{
@@ -559,9 +562,21 @@ window.createProjects=function(ui){
         try{
           if(Object.values(f).some(c=>c.validity.badInput))throw Error('请核对数字。');
           if(x.mode!=='points'&&x.text.trim()&&!confirm('切换为逐点响应？原批量结果将单独保留。'))return;
+          const data={...values(f),review:cb.checked};
+          if(origin?.value)w.BatchBook.verifyPoint(x,i,data,origin.value);
+          const prior={mode:x.mode,text:x.text,result:x.result,draft:point.draft,manual:x.manual,length:point.log.length};
+          function rollback(){
+            point.log.length=prior.length;x.mode=prior.mode;x.text=prior.text;x.result=prior.result;point.draft=prior.draft;x.manual=prior.manual;
+          }
           if(x.mode!=='points'&&x.text.trim())x.manual={text:x.text,result:x.result};
-          const result=M.recordPoint(x,i,{...values(f),review:cb.checked});
-          delete point.draft;mark();dlg.close();show();
+          let result;
+          try{result=M.recordPoint(x,i,data);}catch(e){rollback();throw e;}
+          if(origin?.value)result.trialId=origin.value;
+          delete point.draft;mark();
+          if(live()&&!save(true)){
+            rollback();throw Error(failure);
+          }
+          dlg.close();show();
           if(next&&result.accepted){
             const k=x.points.findIndex((v,j)=>j>i&&!v.log.at(-1)?.accepted);
             if(k>=0)edit(k);
@@ -703,7 +718,7 @@ window.createProjects=function(ui){
       const source=add(head,'details');add(source,'summary','查看原始读数与批次');
       table(source,['序号','批次 / 点号','原始读数'],q.x.map((x,i)=>[i+1,batch.pointRefs?.[i]?batch.pointRefs[i].batch+' / '+batch.pointRefs[i].id:batch.input.batch||'—',x]));
       const issues=batch.issues.filter(t=>filters.scope.value==='all'||(t.log.at(-1)?.status==='已复核')===(filters.scope.value==='done'));
-      const aim=focus?.id===batch.id&&filters.scope.value==='open'?issues.findIndex(t=>t.i===focus.i):-1;
+      const aim=focus?.id===batch.id?issues.findIndex(t=>t.i===focus.i):-1;
       if(aim>0)issues.unshift(...issues.splice(aim,1));
       if(!issues.length)txt(head,'当前筛选没有异常点。');
       let n=0;
@@ -716,7 +731,7 @@ window.createProjects=function(ui){
           const card=panel(cards,'#'+t.i+' · '+fmt(t.value)+'　'+t.flags.join('、'));
           if(aim>=0&&!n){
             card.classList.add('pm-focus');card.tabIndex=-1;
-            add(card,'strong','当前待办 · 已置顶','pj-tag');
+            add(card,'strong',M.unresolved(t)?'当前待办 · 已置顶':'指定记录 · 已置顶','pj-tag');
             requestAnimationFrame(()=>{if(card.isConnected){card.focus({preventScroll:true});card.scrollIntoView({block:'start'});}});
           }
           add(card,'b',last?.status||'待处理',M.unresolved(t)?'pj-amber':'pj-tag');
@@ -725,17 +740,24 @@ window.createProjects=function(ui){
           if(ref)txt(card,['试验点 '+ref.id,ref.rev?'版本 '+ref.rev:'',ref.temp!=null?ref.temp+' ℃':'','批次 '+ref.batch,date(ref.time),...Object.entries(ref.actual).map(([k,v])=>E.factors[k]+' '+fmt(v)),ref.test].filter(Boolean).join(' · '));
           if(!batch.design&&t.i>1)txt(card,'前一读数 '+fmt(q.x[t.i-2])+' · 移动极差 '+fmt(q.mr[t.i-2]));
           for(const e of t.log)txt(card,[date(e.time),e.defect,e.cause,e.owner,e.due,e.action,e.value==null?'未复测':'复测 '+fmt(e.value),e.within===true?'规格内':e.within===false?'超规格':'',e.status].filter(Boolean).join(' · '));
+          if(live())w.BatchBook.issueInfo(card,batch,t);
           if(batch.replacedBy)continue;
           if(staleDesign){err(card,'来源实测已变更。请先从原设计重新带入并分析，再办理复核。');continue;}
           const f=controls(card,[['defect','缺陷或现象','text'],['cause','确认原因','text'],['owner','跟进人代号','text'],['due','复测日期','date'],['action','处理或复核说明','text'],['retest','复测读数']],t.draft||{defect:last?.defect||'',cause:last?.cause||'',owner:last?.owner||'',due:last?.due||''});
           f.action.maxLength=300;f.defect.maxLength=80;
           card.oninput=()=>{t.draft=values(f);mark();};
+          const evidence=live()?w.BatchBook.evidence(card,batch,t,f):null;
           const actions=bar(card),msg=add(card,'div');
           function submit(close){
             msg.replaceChildren();
             try{
               if(f.retest.validity.badInput)throw Error('请核对复测值。');
-              M.review(t,q,{...values(f),close},batch.input.metric);delete t.draft;mark();render('trace');
+              const extra=evidence?.()||{},previous=t.draft;
+              const event=M.review(t,q,{...values(f),close},batch.input.metric);
+              Object.assign(event,extra);
+              delete t.draft;mark();
+              if(live()&&!save(true)){t.log.pop();t.draft=previous;throw Error(failure);}
+              render('trace');
             }catch(e){err(msg,e.message);}
           }
           if(last?.status==='已复核'){
@@ -760,13 +782,13 @@ window.createProjects=function(ui){
     const all=space().batches||[];
     if(!all.some(b=>b.issues.length))return;
     button(actions,'下载异常明细 CSV',()=>{
-      const rows=[['分析编号','样本编号','规格版本','事件编号','示例','来源状态','指标','序号','试验点','版本','读数','异常信号','最近复测','状态']];
+      const rows=[['分析编号','样本编号','规格版本','事件编号','示例','来源状态','指标','序号','试验点','版本','读数','异常信号','最近复测','状态','复测试验编号','整改照片数']];
       for(const b of all){
         const issue=sourceIssue(b,b.g)||b.reference;
         for(const t of b.issues){
           const r=b.pointRefs?.[t.i-1],last=t.log.at(-1);
           rows.push(['ID-'+b.id,'S-'+(b.sampleId||b.id),'R'+(b.edition||1),t.eventId?'E-'+t.eventId:'',b.demo?'是':'否',b.replacedBy?'已被重判':issue?'历史参考':'归档快照',Object.hasOwn(metrics,b.input.metric)?metrics[b.input.metric]:'自定义',t.i,
-            r?.id||'',r?.rev??'',t.value,t.flags.join('、'),last?.value??'',last?.status||'待处理']);
+            r?.id||'',r?.rev??'',t.value,t.flags.join('、'),last?.value??'',last?.status||'待处理',last?.evidence?.uid?'T-'+last.evidence.uid:'',last?.photos?.length||0]);
         }
       }
       const file=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
@@ -777,6 +799,7 @@ window.createProjects=function(ui){
   }
   function report(article){
     Q.report(article);
+    if(current)w.BatchBook?.summary(article,current);
     const all=space().batches||[],s=summary();
     if(!all.length&&!s.designs)return;
     const h=panel(article,'项目追溯摘要 · 全部已分析工况');

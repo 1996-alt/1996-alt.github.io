@@ -20,9 +20,9 @@
 .field-fast{padding:6px 12px;background:#eef6fa;border-radius:14px;margin:12px 0}
 .field-fast .field-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .field-link{margin-left:6px}
-#view-dashboard #fieldHome{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#view-dashboard #fieldHome{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 @media screen and (max-width:850px){
- #view-dashboard #fieldHome{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #view-dashboard #fieldHome{grid-template-columns:repeat(2,minmax(0,1fr))}
  #fieldHome button:first-child{display:none}
  .field-dialog header{top:-17px}
  .field-actions button,.field-dialog button,.field-link,#expForm .field-actions button{font-size:13px;padding:7px 9px;min-height:44px}
@@ -95,3 +95,10 @@
  #expForm .trial-banner{position:static}
  #expForm .trial-submit{padding:3px}
 }
+
+.lot-card{border:1px solid #dbe6f1;border-radius:14px;margin:12px 0;padding:14px;background:#f8fbff;color:#193351}
+.lot-card summary{font-weight:600;cursor:pointer}
+.lot-card .field-actions:last-child{margin-bottom:0}
+.batch-book button,.field-actions button{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.batch-book select,.pl-grid select{max-width:100%;min-width:0;text-overflow:ellipsis}
+#expBatch[readonly]{background:#eef5ff;color:#19538c}

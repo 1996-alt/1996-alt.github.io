@@ -361,6 +361,7 @@
           const items=rows.filter(t=>!s.trialRef||JSON.stringify(t)!==JSON.stringify(s.trialRef));
           if(s.trialRef)items.unshift(s.trialRef);
           linkTrial=input(grid(box),'关联历史试验',s.trialRef?'0':'','select',[['','独立读数'],...items.map((t,i)=>[String(i),[t.batch,new Date(t.time).toLocaleString(),t.route,'#'+(t.index+1)].filter(Boolean).join(' · ')])]);
+          items.forEach((t,i)=>{linkTrial.options[i+1].dataset.uid=t.uid||'';});
           linkTrial.oninput=event=>{
             if(f.text.value.trim()&&!confirm('更换试验来源将清空原始读数，已分析的历史记录保留。继续吗？')){
               event.stopPropagation();render('quality');return;

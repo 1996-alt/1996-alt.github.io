@@ -32,12 +32,20 @@ window.FieldTools=(()=>{
   }
   function save(doc,key,items){
     if(P.changing()||doc!==P.data()||!P.live()||M.locked(doc.meta))throw Error('当前工程已变更，请重新打开。');
-    const pair=doc.photoPair;
-    if(key==='photos'&&pair&&[pair.a,pair.b].some(id=>!items.some(p=>p.id===id)))doc.photoPair=null;
-    if(key==='photos'&&doc.photoPair&&items.some(x=>[pair.a,pair.b].includes(x.id)&&!doc.photos.includes(x)))
-      doc.photoPair={...pair,stale:true};
+    const head=doc.photoPair,tail=doc.photoHistory;
+    if(key==='photos'){
+      const keep=M.pairs(doc).filter(p=>[p.a,p.b].every(id=>items.some(x=>x.id===id)))
+        .map(p=>items.some(x=>[p.a,p.b].includes(x.id)&&!doc.photos.includes(x))?{...p,stale:true}:p);
+      doc.photoPair=keep[0]||null;doc.photoHistory=keep.slice(1);
+    }
+    if(key==='photoPair'){
+      const groups=M.pairs(doc).filter(x=>x!==items.previous);
+      if(groups.length>=30)throw Error('最多保留 30 组，请先整理旧对比。');
+      doc.photoHistory=groups;
+      items=items.current;
+    }
     try{M.checkField({...doc,[key]:items});P.savePart(key,items);}
-    catch(e){if(pair)doc.photoPair=pair;throw e;}
+    catch(e){doc.photoPair=head;doc.photoHistory=tail;throw e;}
   }
   function canvas(source,max){
     const width=source.videoWidth||source.naturalWidth||source.width,height=source.videoHeight||source.naturalHeight||source.height;
@@ -69,11 +77,11 @@ window.FieldTools=(()=>{
     const gallery=add(d,'div',null,'photo-grid');
     const trialLabel=p=>{
       const t=doc.trials.find(x=>x.uid===p.trial);
-      return !p.trial?'工程记录':(p.batch||'批次')+(t?(t.example?' · 示例':'')+(t.formulaId?' · F'+t.formulaId:''):' · 试验已移除');
+      return !p.trial?'工程记录':(w.BatchBook.photoLabel(doc,p)||'批次')+(t?(t.example?' · 示例':'')+(t.formulaId?' · F'+t.formulaId:''):' · 试验已移除');
     };
     const filter=input(d,'筛选照片','select');
     add(filter,'option','全部照片').value='';
-    for(const t of doc.trials.slice().reverse().filter(x=>x.uid))add(filter,'option',t.batch+' · '+new Date(t.time).toLocaleString('zh-CN')+(t.example?' · 示例':'')).value=t.uid;
+    for(const t of doc.trials.slice().reverse().filter(x=>x.uid))add(filter,'option',w.BatchBook.photoLabel(doc,{trial:t.uid})+' · '+new Date(t.time).toLocaleString('zh-CN')+(t.example?' · 示例':'')).value=t.uid;
     filter.value=trial;
     if(!archive){
       const tools=bar(d);
@@ -128,11 +136,12 @@ window.FieldTools=(()=>{
       d.addEventListener('close',()=>{if(document.body.dataset.view==='projects')w.AnalysisDesk.render('projects');});
     }
     const compare=button(bar(d),'缺陷对比',()=>w.FieldStudio.compare(doc,!!archive,filter.value,draw));
-    const pairState=info(d,'');
+    const pairState=info(d,''),history=add(d,'div');
     d.append(gallery);
     function draw(){
       pairState.hidden=!doc.photoPair;
-      pairState.textContent=w.FieldSession?.stale(doc)?'对比来源已变更，结论仅供历史参考。':doc.photoPair?'已保存一组对比，可在工程 PDF 中选为附录。':'';
+      pairState.textContent='已保存 '+M.pairs(doc).length+' 组对比。复核有效的组可选入工程 PDF。';
+      w.BatchBook.comparisons(history,doc,!!archive,draw);
       compare.disabled=list().length<2;
       compare.textContent=compare.disabled?'缺陷对比（需两张）':'缺陷对比';
       gallery.replaceChildren();
@@ -247,6 +256,7 @@ window.FieldTools=(()=>{
       stop();results.replaceChildren();note.textContent=doc.meta.name+' · '+codes().length+' 个已关联编码';
       for(const c of codes()){
         const a=bar(results);
+        button(a,'追溯用料',()=>{d.close();w.BatchBook.open(null,c.lot||c.code);});
         button(a,[c.code,c.alias,c.name,c.lot].filter(Boolean).join(' · '),()=>search(c.code));
         button(a,'编辑标签',()=>w.FieldStudio.label(c,c,()=>search(c.code)));
         button(a,'解除关联',()=>{
@@ -272,6 +282,7 @@ window.FieldTools=(()=>{
             const hit=add(results,'article');add(hit,'strong',r.name);
             info(hit,[r.kind,r.cas,r.mfr].filter(Boolean).join(' · '));
             if(mapping)info(hit,[mapping.alias,mapping.lot&&'批号 '+mapping.lot].filter(Boolean).join(' · '));
+            if(doc)button(hit,'追溯用料',()=>{d.close();w.BatchBook.open(null,mapping?.code||r.name);});
             if(w.FieldSession?.available())button(hit,'加入本次试验',()=>{if(w.FieldSession.attach(r,mapping))d.close();},true);
             if(doc)button(hit,mapping?'编辑标签':'自定义标签',()=>w.FieldStudio.label(r,mapping,c=>search(c)));
             button(hit,'查物性与计算',()=>{d.close();w.FieldLookup.material(r.cas||r.name);},true);
@@ -354,6 +365,7 @@ window.FieldTools=(()=>{
   for(const id of ['expClear','expRefill','expUnlink'])$(id).addEventListener('click',clear);
   function saved(trial){
     clear();next.hidden=false;
+    if(P.live()&&!trial.example)button(next,'同批复测',()=>w.BatchBook.repeat(trial));
     if(P.live())button(next,'为本批拍照',()=>photos(trial.uid),true);
     button(next,'连续录入',()=>{$('expBatch').focus();$('fieldFast').scrollIntoView({block:'start'});});
     button(next,'试验评价',()=>w.AnalysisDesk.open('evaluate'));
@@ -363,12 +375,14 @@ window.FieldTools=(()=>{
   const defects=bar($('photoEntry'));button(defects,'拍照记录',()=>photos(),true);
   button(defects,'现场快录',quick);
   const top=bar($('view-experiment').querySelector('.exp-head'));
+  button(top,'批次管理',()=>w.BatchBook.open());
   button(top,'缺陷照片',()=>photos());button(top,'扫码查料',()=>scan());
   function dashboard(){
     const host=$('view-dashboard'),hero=host.querySelector('.eng-hero');
     if(!hero||$('fieldHome'))return;
     const tools=bar(host);tools.id='fieldHome';hero.before(tools);
     button(tools,'现场快录',quick,true);button(tools,'缺陷照片',()=>photos());button(tools,'扫码查料',()=>scan());
+    button(tools,'批次管理',()=>w.BatchBook.open());
     button(tools,'工程 PDF',()=>{w.AnalysisDesk.open('analysis');w.FieldPDF.open();});
   }
   new MutationObserver(dashboard).observe($('view-dashboard'),{childList:true});

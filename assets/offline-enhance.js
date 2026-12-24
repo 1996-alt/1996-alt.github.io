@@ -391,10 +391,12 @@
     });
     $('#expRefill').addEventListener('click', function () {
       if (!plan) return;
+      if(field.repeatOf){message('复测已绑定原路线。请直接核对工况，或退出复测后再带入。');return;}
       if(!routeInput(plan))return;
       message('已重新带入四项估算值，请核对。');
     });
     $('#expUnlink').addEventListener('click', function () {
+      if(field.repeatOf){message('同批复测需保持原路线，请先退出复测。');return;}
       if(exampleInput&&!confirm('解除示例关联将清空本次试验的工况、批次和实测值。继续吗？'))return;
       field={...field,source:'已解除路线',review:true};delete field.undo;
       if(exampleInput){resetReadings();field={};}
@@ -469,6 +471,7 @@
           append(tr, 'td', x);
         });
         if(window.Projects.live()&&r.uid){
+          window.BatchBook?.historyCell(tr.children[2],r);
           const b=document.createElement('button');b.type='button';b.className='field-link';
           b.textContent='照片';b.onclick=()=>window.FieldTools.photos(r.uid);tr.children[2].append(b);
         }
@@ -549,7 +552,7 @@
       if(window.ProcessLink.shared().trialDemo||exampleInput||field.demo)trial.example=true;
       if(taskId&&trial.example){message('示例不能作为正式计划的实测记录。');return;}
       if (!load())return;
-      if(taskId&&records.some(r=>r.taskId===taskId&&r.batch===trial.batch)){message('此计划已有相同批次，请核对后再提交。');return;}
+      if(taskId&&!field.repeatOf&&records.some(r=>r.taskId===taskId&&r.batch===trial.batch)){message('此计划已有相同批次，请从批次管理点「同批复测」。');return;}
       try{if(!window.FieldSession.approve(trial,records))return;}
       catch(e){message(e.message);return;}
       const previous=window.TrialStudio.capture();
@@ -575,10 +578,10 @@
     function exportCsv(all) {
       if(all&&!confirm('导出当前工作区全部试验和示例，包括批次和备注。请妥善保管，继续吗？'))return;
       if (!load() || !records.length) return;
-      var csv = '时间 (UTC),产品,基材,涂层体系,示例,批次,线速 (m/min),流量 (mL/min),有效宽度 (mm),间隙 (μm),湿厚 (μm),干面密度 (g/m²),缺陷率 (%),判定,备注,路线,计算记录 ID,配方版本,计划编号,试验编号\r\n' +
+      var csv = '时间 (UTC),产品,基材,涂层体系,示例,批次,线速 (m/min),流量 (mL/min),有效宽度 (mm),间隙 (μm),湿厚 (μm),干面密度 (g/m²),缺陷率 (%),判定,备注,路线,计算记录 ID,配方版本,计划编号,试验编号,批次编号,试次\r\n' +
         (all?records:currentRows()).map(function (r) {
           const c=r.context||r.plan?.context||{};
-          return [r.time,c.product,c.substrate,c.coating,r.example||r.plan?.example?'是':'',r.batch,r.speed,r.flow,r.width,r.gap,r.wet,r.dry,r.defect,r.status,r.note,r.route,r.run_id,r.formulaId?'F'+r.formulaId:'',r.taskId,r.uid].map(csvCell).join(',');
+          return [r.time,c.product,c.substrate,c.coating,r.example||r.plan?.example?'是':'',r.batch,r.speed,r.flow,r.width,r.gap,r.wet,r.dry,r.defect,r.status,r.note,r.route,r.run_id,r.formulaId?'F'+r.formulaId:'',r.taskId,r.uid,window.ProjectModel.rootId(r),window.BatchBook.rank(records,r)].map(csvCell).join(',');
         }).join('\r\n');
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'}));
@@ -586,8 +589,13 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     }
     $('#expClear').addEventListener('click', function () {
-      if (load() && records.length && window.confirm('清空当前工作区全部 ' + records.length + ' 条试验记录？此操作无法撤销。')) {
-        if (save([])) message('本机试验记录已清空。');
+      if (load() && records.length && window.confirm('清空当前工作区全部 ' + records.length + ' 条试验记录及批次信息？关联测点的来源将断开，照片及历史复核仍保留。此操作无法撤销。')) {
+        const rollback=window.BatchBook.detach();
+        if(save([])){
+          delete field.repeatOf;
+          window.FieldSession.changed();
+          message('试验记录已清空。关联来源已标为历史记录。');
+        }else rollback();
       }
     });
     window.addEventListener('storage',e=>{if(e.key===key)refresh();});

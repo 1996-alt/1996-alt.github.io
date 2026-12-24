@@ -9,7 +9,7 @@ window.createLifecycle=function(ui,repo){
   const date=t=>t?new Date(t).toLocaleString('zh-CN',{hour12:false}):'旧版未记录';
   const label=g=>g?.formulaId?'F'+g.formulaId:g?.recipeKey?'未定版':'未绑定';
   const designRows=s=>[...s.runs.values()].flatMap(r=>[r.doe,...r.pastDesigns||[]].filter(Boolean).map(x=>({r,x})));
-  const count=(t,rows=trials())=>rows.filter(x=>x.taskId===t.id&&!x.example).length;
+  const count=(t,rows=trials())=>rows.filter(x=>x.taskId===t.id&&!x.example&&!x.repeatOf).length;
   function fold(host,title,open=false){
     const d=add(host,'details');add(d,'summary',title);d.open=open;return d;
   }
@@ -192,9 +192,9 @@ window.createLifecycle=function(ui,repo){
   function takeFocus(){
     const item=focusIssue;focusIssue=null;return item;
   }
-  function jumpIssue(b,i){
+  function jumpIssue(b,i,all=false){
     focusIssue={id:b.id,i:i??agenda().find(t=>t.kind==='issue'&&t.id===b.id)?.i};
-    space().traceId=b.id;space().showOpen=true;go('trace');
+    space().traceId=b.id;space().showOpen=!all;go('trace');
   }
   function board(host,compact=false){
     const s=space(),rows=agenda(),p=M.progress(s,trials(),rows),m=live();
@@ -341,6 +341,7 @@ window.createLifecycle=function(ui,repo){
       const list=fold(h,'封存时未完事项 · '+rows.length+' 项');
       table(list,['类型','记录','进度','跟进人','到期日'],rows.map(t=>[(t.demo?'示例 · ':'')+kinds[t.kind],t.title,t.note,t.owner||'未分派',t.due||'未定']));
     }
+    button(bar(h),'归档批次',()=>window.BatchBook.open(doc));
     if(doc.photos?.length)button(bar(h),'查看归档照片 · '+doc.photos.length,()=>window.FieldTools.photos('',doc));
     timeline(h,m);
     for(const v of M.retain(s)){
@@ -392,5 +393,5 @@ window.createLifecycle=function(ui,repo){
     txt(h,'归档检查 · '+todo.length+' 项待办，其中已逾期 '+late.length+' 项，今天到期 '+todo.filter(t=>t.due===today()).length+' 项。每份未完计划计一项，异常按点统计。含示例 '+todo.filter(t=>t.demo).length+' 项。');
     if(rows.length)table(h,['计划','配方','已录或已核','计划数'],rows);
   }
-  return {checklist,follow,takeFocus,overview,versions,changed,schedule,board,batchInfo,fromTemplate,syncTasks,trialTask,overdue,archive,report};
+  return {jumpIssue,checklist,follow,takeFocus,overview,versions,changed,schedule,board,batchInfo,fromTemplate,syncTasks,trialTask,overdue,archive,report};
 };

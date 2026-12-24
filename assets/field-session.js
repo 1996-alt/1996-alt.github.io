@@ -56,6 +56,7 @@ window.FieldSession=(()=>{
   }
   function draw(){
     status();fold(form.classList.contains('fold-trial'));
+    w.BatchBook?.banner();
     const list=field().materials||[];
     material.textContent='用料 '+list.length;
     undo.hidden=!field().undo;
@@ -123,7 +124,7 @@ window.FieldSession=(()=>{
   }
   function next(f){
     const out={};
-    if(f.source)out.source=f.source;
+    if(f.source)out.source=f.repeatOf?'沿用上次工况':f.source;
     if(f.signature)out.signature=f.signature;
     if(f.demo)out.demo=true;
     return out;
@@ -135,6 +136,7 @@ window.FieldSession=(()=>{
     const clear=reset?(same?'保留批号和已选用料。':'更换批次，清空批号和已选用料。')+'清空间隙、干面密度、缺陷率、判定和备注。':'';
     if(!confirm([source+(demo?'（示例）':''),diff,has&&clear,options.note,'确认带入并按现场情况复核？'].filter(Boolean).join('\n')))return;
     const out={source:String(source).slice(0,180),signature:signature(),demo:!!demo};
+    if(same&&d.field.repeatOf)out.repeatOf=d.field.repeatOf;
     if(same&&d.field.materials)out.materials=d.field.materials;
     if(has&&!d.plan){
       delete d.field.undo;out.undo=d;
@@ -145,16 +147,21 @@ window.FieldSession=(()=>{
     const f=field();
     if(P.failed()){alert('工程保存异常，请先保存草稿并处理版本或空间问题。');return false;}
     if((f.review||different())&&!confirm('工况、批次、用料或配方已变化。请确认实测数据属于当前条件，按当前配方保存？'))return false;
-    if(!trial.taskId&&records.some(t=>t.batch===trial.batch&&w.CoatingRoute.sameContext(t.context,trial.context))&&
-      !confirm('已有同批次记录。要作为另一次试验单独保存吗？'))return false;
+    if(f.repeatOf){
+      if(w.BatchBook.stage(P.data(),f.repeatOf)!=='跟进中'){alert('该批次已暂停或结束，请先恢复跟进。');return false;}
+      const root=records.find(t=>t.uid===f.repeatOf&&!t.repeatOf);
+      if(!P.live()||!root||trial.example||!M.sameLot(root,trial))throw Error('复测批号、计划、配方或路线与原批不符。请核对或退出复测。');
+      trial.repeatOf=root.uid;
+    }
+    if(!f.repeatOf&&!trial.taskId&&records.some(t=>t.batch===trial.batch&&w.CoatingRoute.sameContext(t.context,trial.context))&&
+      !confirm('已有同名记录。确定作为独立新批保存？若为复测，请取消并从批次管理选择「同批复测」。'))return false;
     if(f.source||f.materials?.length){
       trial.field={source:f.source||'现场手填',materials:structuredClone(f.materials||[])};
       M.fieldData(trial.field,false);
     }
     return true;
   }
-  function stale(doc){
-    const p=doc?.photoPair;
+  function stale(doc,p=doc?.photoPair){
     if(!p)return false;
     return !!p.stale||[p.a,p.b].some(id=>{
       const pic=doc.photos.find(x=>x.id===id);
@@ -252,7 +259,7 @@ window.FieldSession=(()=>{
   function attach(r,mapping){
     if(!available()||P.changing()){alert('请从试验快录进入材料库。');return false;}
     if(mapping&&!P.data()?.materialCodes?.includes(mapping)){alert('工程标签已变化，请重新扫码。');return false;}
-    const item={name:r.name,kind:r.kind,cas:String(r.cas||'').slice(0,100),code:mapping?.code||'',lot:mapping?.lot||''};
+    const item={name:r.name,kind:r.kind,cas:String(r.cas||'').slice(0,100),code:mapping?.code||'',alias:(mapping?.alias||'').slice(0,48),lot:mapping?.lot||''};
     const f=field(),list=f.materials||[];
     if(list.length>=20){alert('本次试验最多关联 20 项用料。');return false;}
     if(list.some(x=>x.name===item.name&&x.kind===item.kind&&x.code===item.code&&x.lot===item.lot)){
@@ -273,6 +280,16 @@ window.FieldSession=(()=>{
       if(!items.length)info(list,'扫码可带入工程物料码和批号，材料卡片可直接关联牌号。');
       for(const x of items){
         const a=add(list,'article');add(a,'strong',describe(x));
+        const lot=F.input(a,'原料批号','input',48);lot.value=x.lot;
+        lot.onchange=()=>{
+          const next=lot.value.trim();
+          if(items.some(y=>y!==x&&x.name===y.name&&x.kind===y.kind&&x.code===y.code&&y.lot===next)){
+            lot.value=x.lot;alert('相同物料和批号已存在。');return;
+          }
+          x.lot=next;a.querySelector('strong').textContent=describe(x);
+          if(readings())field().review=true;
+          changed();persist();
+        };
         const tools=bar(a);
         button(tools,'查物性与计算',()=>{d.close();w.FieldLookup.material(x.name);});
         button(tools,'移除',()=>{

@@ -169,8 +169,8 @@ window.createEngineeringViews=function(ui){
       table(more,labels,rows);
       const actions=bar(card);download(actions,(p.example?'示例 · ':'')+'DOE 试验计划',[[p.example?'示例 · 编号':'编号',...labels.slice(1),'实测 '+E.responses[p.response]],...rows.map(r=>[...r,''])]);
       if(x.points.some(t=>t.log.length)){
-        download(actions,(p.example?'示例 · ':'')+'DOE 逐点记录 '+x.id.slice(0,8),[['设计编号','点号','记录版本','状态','测试温度 ℃','实测 '+E.responses[p.response],...designKeys.map(k=>'实测 '+E.factors[k])],
-          ...x.points.flatMap(t=>t.log.map((m,i)=>[x.id,t.id,i+1,m.accepted?'已核对':'偏差待核',m.temp??'',m.value,...designKeys.map(k=>m.actual[k]??'')]))]);
+        download(actions,(p.example?'示例 · ':'')+'DOE 逐点记录 '+x.id.slice(0,8),[['设计编号','点号','记录版本','状态','测试温度 ℃','实测 '+E.responses[p.response],...designKeys.map(k=>'实测 '+E.factors[k]),'来源试验编号','来源状态'],
+          ...x.points.flatMap(t=>t.log.map((m,i)=>[x.id,t.id,i+1,m.accepted?'已核对':'偏差待核',m.temp??'',m.value,...designKeys.map(k=>m.actual[k]??''),m.trialId?'T-'+m.trialId:'',m.detached?'历史来源已清空':m.trialId?'关联现场':'独立录入']))]);
       }
       if(x.mode==='points'){
         txt(card,'当前采用逐点实测，未核或偏差待核的点不参与计算。');
