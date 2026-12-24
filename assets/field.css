@@ -44,3 +44,54 @@
 .field-dialog a.field-link{display:inline-block;margin:4px 0}
 .field-fast .field-actions button:first-child{grid-column:1/-1}
 @media(max-width:480px){.field-dialog .studio-table{font-size:12px}}
+
+/* 快录和返回栏 */
+.trial-banner,#trialBack,#resumeField{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0;color:#163750;background:#eef6ff;border-radius:12px;padding:10px 12px;font-size:14px}
+.trial-banner strong,#trialBack span,#resumeField span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trial-banner span{font-size:12px;color:#08685e}
+.trial-banner .trial-error,.trial-error{color:#a13e0b}
+#resumeField span{text-align:right}
+.trial-mats,.trial-notice,.trial-result{overflow-wrap:anywhere;line-height:1.6;font-size:14px;color:#2c506d;padding:6px 0}
+.trial-notice.trial-error{color:#953b0d;background:#fff4e5;border-radius:8px;padding:8px}
+.trial-route{margin:10px 0}
+#trialBack{position:fixed;z-index:185;bottom:18px;left:50%;transform:translateX(-50%);width:min(92vw,540px);padding:8px 12px;box-shadow:0 6px 26px #223f632d;background:white;border:1px solid #d9e7f6;margin:0}
+#trialBack[hidden],.trial-strip button[hidden],.trial-banner[hidden],body:not(.trial-journey) .trial-attach,body:not(.trial-journey) .trial-result{display:none!important}
+.trial-journey .view.active{padding-bottom:90px}
+#expForm .trial-strip{gap:7px;margin:8px 0}
+@media (min-width:851px){.trial-strip button:first-child{display:none}}
+@media (max-width:850px){
+ #trialBack{bottom:calc(var(--dock-h,64px) + 4px);padding:5px 10px}
+ body.touch-keyboard #trialBack{display:none}
+ #expForm .trial-banner{position:sticky;top:0;z-index:9;background:#eaf3ff;padding:10px;scroll-margin-top:6px}
+ #expForm .field-fast{padding:5px 0 1px;margin:0;background:transparent}
+ #fieldFast .field-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:4px 0}
+ #fieldFast .field-actions button:first-child{grid-column:span 2}
+ #expForm #fieldFast .field-actions button{padding:6px 2px;line-height:1.25;font-size:13px}
+ #expForm .trial-strip button{flex:1;padding:5px 3px}
+ #expForm .trial-mats{border-radius:9px;padding:7px 9px;background:#f2f7fb}
+ #expForm.fold-trial .trial-condition,#expForm.fold-trial #fieldFast .field-actions button:is(:first-child,:nth-child(4)),#expForm.fold-trial #fieldFast .field-note:last-child{display:none!important}
+ #expForm .trial-submit{position:sticky;z-index:10;bottom:calc(var(--dock-h,64px) + 3px);padding:7px;background:white;border:1px solid #dbe6ef;border-radius:14px;box-shadow:0 -4px 12px #152c4210;display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+ #expForm .trial-submit button{min-height:46px;font-weight:600;justify-content:center}
+ #expForm .trial-submit button:first-child{border:1px solid #dce9fa;border-radius:10px;background:#f1f7ff;color:#075cb4}
+ #expForm :is(input,select,textarea){scroll-margin:72px 0 150px}
+ body.touch-keyboard #expForm:focus-within .trial-submit{bottom:calc(var(--trial-ime,0px) + 4px)}
+ #expForm .exp-fields{gap:9px}
+ #expForm .exp-label{margin:3px 0}
+ #expForm .field-note:empty{display:none}
+ #expForm .field-note{font-size:13px}
+ #expForm .trial-route{min-height:44px}
+}
+@media print{#trialBack,#resumeField,.trial-strip,.trial-result,.trial-banner,.trial-attach{display:none!important}}
+
+@media(max-width:850px){
+ #resumeField{flex-wrap:wrap}
+ #resumeField span{min-width:88px}
+ .trial-mats{max-height:6.5em;overflow:auto}
+ #expForm .trial-banner strong{min-width:0}
+ #expForm.fold-trial #fieldFast .field-actions{margin-bottom:0}
+ #expForm .trial-strip button:disabled{color:#66819a;background:#f4f7fb}
+}
+@media(max-height:480px) and (max-width:850px){
+ #expForm .trial-banner{position:static}
+ #expForm .trial-submit{padding:3px}
+}

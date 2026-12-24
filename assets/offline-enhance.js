@@ -297,7 +297,7 @@
     function positive(value) { return Number.isFinite(value) && value > 0; }
 
     // 只有从本机匹配的计算记录显式跳转时才预填。切换页签不覆盖用户修改。
-    var plan = null,exampleInput=false;
+    var plan = null,exampleInput=false,field={};
     var params = new URLSearchParams(location.search);
     var run = params.get('view') === 'experiment' && params.get('run');
     function refill() {
@@ -324,30 +324,47 @@
       $('#expPlanHint').textContent=(p.example?'含示例参数，记录不参与推荐。':'')+'线速、体积流量、有效宽度和湿厚来自估算，保存前请按实测值核对。';
       if(copy)refill();
     }
-    window.TrialStudio={
-      prefill(values,example,reset=false){
-        if(plan)throw Error('已有路线关联，请用「重新带入计算值」或先取消关联。');
-        if(!['Speed','Flow','Width','Wet'].every(k=>positive(values[k])))throw Error('请先补齐线速、宽度、湿厚及流量。');
-        if(!confirm(reset?'套用模板并清空批次、间隙、干面密度、缺陷率、判定和备注？请重新实测。':'带入线速、流量、宽度及湿厚，替换这四项输入？请核对现场实际值，实测结果仍需填写。'))return false;
-        for(const k of ['Speed','Flow','Width','Wet'])$('#exp'+k).value=Number(values[k].toPrecision(10));
-        if(reset){
-          for(const k of ['Batch','Gap','Dry','Defect','Note'])$('#exp'+k).value='';
-          $('#expStatus').value='retest';
-        }
-        exampleInput=!!example;
-        window.Projects.mark();return true;
-      },
-      capture:()=>({plan,exampleInput,values:fields.map(f=>f.value)}),restore(saved){
+    function resetReadings(){
+      for(const k of ['Batch','Gap','Dry','Defect','Note'])$('#exp'+k).value='';
+      $('#expStatus').value='retest';
+    }
+    function restore(saved){
       fields.forEach((f,i)=>f.value=saved?saved.values[i]:f.id==='expStatus'?'retest':'');
       exampleInput=!!saved?.exampleInput;
+      field=saved?.field?structuredClone(saved.field):{};
       bind(saved?.plan||null,false);
       message('已切换试验草稿。');
-    },open(p){
-      if(!CoatingRoute.sameContext(p.context,Desk.getContext()))return;
-      if(['#expSpeed','#expFlow','#expWidth','#expWet'].some(id=>$(id).value)&&!confirm('将替换当前试验的线速、流量、宽度和湿膜。其余字段保留，请核对批次。'))return;
-      bind(p,true);
-      document.querySelector('#sideNav [data-key="experiment"]').click();
-    }};
+      window.FieldSession?.restored();
+    }
+    function routeInput(p){
+      const next=window.FieldSession.replace('路线 · '+p.context.route,p.example,true,null,{route:true});
+      if(!next)return false;
+      resetReadings();field=next;bind(p,true);window.FieldSession.changed();return true;
+    }
+    window.TrialStudio={
+      prefill(values,example,reset=true,source='工况',options={}){
+        if(plan)throw Error('已有路线关联，请用「重新带入计算值」或先取消关联。');
+        if(!['Speed','Flow','Width','Wet'].every(k=>positive(values[k])))throw Error('请先补齐线速、宽度、湿厚及流量。');
+        const next=window.FieldSession.replace(source,example,reset,values,options);
+        if(!next)return false;
+        field=next;
+        for(const k of ['Speed','Flow','Width','Wet'])$('#exp'+k).value=Number(values[k].toPrecision(10));
+        if(reset){
+          const batch=$('#expBatch').value;
+          resetReadings();
+          if(options.same)$('#expBatch').value=batch;
+        }
+        exampleInput=!!example;
+        window.FieldSession.changed();return true;
+      },
+      field:()=>field,example:()=>exampleInput,
+      capture:()=>({plan,exampleInput,field:structuredClone(field),values:fields.map(f=>f.value)}),restore,
+      open(p){
+        if(!CoatingRoute.sameContext(p.context,Desk.getContext()))return;
+        if(!routeInput(p))return;
+        document.querySelector('#sideNav [data-key="experiment"]').click();
+      }
+    };
     $('#expReport').onclick=()=>document.querySelector('#sideNav [data-key="report"]').click();
     if (run) {
       var p = window.CoatingRoute && window.CoatingRoute.read();
@@ -363,7 +380,7 @@
       if(condition!==project()){
         if(condition.startsWith('{'))drafts.set(condition,window.TrialStudio.capture());
         condition=project();
-        const saved=window.Projects.data()?.state.trialDraft||drafts.get(condition);
+        const saved=window.Projects.data()?.state.trialDraft||drafts.get(condition)||window.FieldSession?.standalone(condition);
         window.TrialStudio.restore(saved);
         message('已切换产品条件，仅显示当前条件的试验。');
         const url=new URL(location.href);url.searchParams.delete('run');
@@ -374,11 +391,13 @@
     });
     $('#expRefill').addEventListener('click', function () {
       if (!plan) return;
-      refill();
+      if(!routeInput(plan))return;
       message('已重新带入四项估算值，请核对。');
     });
     $('#expUnlink').addEventListener('click', function () {
-      if(exampleInput&&!confirm('解除示例关联将清空线速、流量、宽度、湿膜，以便输入实测值。继续吗？'))return;
+      if(exampleInput&&!confirm('解除示例关联将清空本次试验的工况、批次和实测值。继续吗？'))return;
+      field={...field,source:'已解除路线',review:true};delete field.undo;
+      if(exampleInput){resetReadings();field={};}
       plan = null;
       $('#expPlan').hidden = true;
       var url = new URL(location.href);
@@ -389,6 +408,7 @@
         exampleInput=false;
         message('取消示例关联时已清空四项估算参数，请录入实测值。');
       }else message('已取消关联。当前输入已保留，保存后将作为独立试验。');
+      window.FieldSession.changed();
     });
 
     var key = 'coating_exp_trials', records = [], writable = false;
@@ -427,7 +447,7 @@
     function append(parent, tag, text) {
       var node = document.createElement(tag);
       node.textContent = text == null ? '—' : text;
-      parent.appendChild(node);
+      parent.appendChild(node);return node;
     }
     function currentRows(){
       const data=DecisionModel.trials(records,window.Desk?Desk.getContext():CoatingRoute.context(),CoatingRoute);
@@ -451,6 +471,10 @@
         if(window.Projects.live()&&r.uid){
           const b=document.createElement('button');b.type='button';b.className='field-link';
           b.textContent='照片';b.onclick=()=>window.FieldTools.photos(r.uid);tr.children[2].append(b);
+        }
+        if(r.field?.materials?.length||r.field?.source){
+          const b=append(tr.children[2],'button','用料与来源');b.type='button';b.className='field-link';
+          b.onclick=()=>window.FieldSession.inspect(r);
         }
         rows.appendChild(tr);
       });
@@ -522,15 +546,20 @@
         trial.plan = plan;
         trial.example=!!plan.example;
       }
-      if(window.ProcessLink.shared().trialDemo||exampleInput)trial.example=true;
+      if(window.ProcessLink.shared().trialDemo||exampleInput||field.demo)trial.example=true;
       if(taskId&&trial.example){message('示例不能作为正式计划的实测记录。');return;}
       if (!load())return;
       if(taskId&&records.some(r=>r.taskId===taskId&&r.batch===trial.batch)){message('此计划已有相同批次，请核对后再提交。');return;}
-      if (!save(records.concat(trial))) return;
+      try{if(!window.FieldSession.approve(trial,records))return;}
+      catch(e){message(e.message);return;}
+      const previous=window.TrialStudio.capture();
+      resetReadings();
+      field=window.FieldSession.next(field);
+      if(!save(records.concat(trial))){
+        const error=$('#expMessage').textContent;restore(previous);message(error);return;
+      }
       window.Projects.life.syncTasks();
-      ['#expBatch','#expGap','#expDry','#expDefect','#expNote'].forEach(function (id) { $(id).value = ''; });
-      $('#expStatus').value = 'retest';
-      window.Projects.mark();
+      window.FieldSession.committed();
       window.FieldTools?.saved(trial);
       message((trial.example?'已保存示例，不参与正式评价 · ':'已保存批次 ') + trial.batch + (plan ? '，关联路线 ' + trial.route : '') + '。已保留四项工艺参数，方便继续记录。');
     });

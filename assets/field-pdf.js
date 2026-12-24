@@ -83,7 +83,7 @@ window.FieldPDF=(()=>{
       c.fillStyle='#fff';c.fillRect(0,0,width,height);
       c.fillStyle=blue;c.fillRect(left,60,10,38);
       put('涂布工艺助手    /    工程分析',left+26,90,27,blue,true);
-      put('V16.3     ·     '+job.id,right-310,88,23,muted);
+      put('V16.4.0     ·     '+job.id,right-310,88,23,muted);
       c.fillStyle='#d7e5ef';c.fillRect(left,118,right-left,2);
       y=183;
     }
@@ -223,11 +223,12 @@ window.FieldPDF=(()=>{
     const label=add(d,'label',null,'pdf-check'),box=add(label,'input');box.type='checkbox';box.disabled=!photos.length;
     label.append('附现场照片（含标注、批次、位置和说明）');
     const scope=w.FieldTools.input(d,'附录范围','select');
-    const pair=doc?.photoPair;
+    const stale=w.FieldSession.stale(doc),pair=stale?null:doc?.photoPair;
+    if(stale)info(d,'对比来源已变更，历史结论已排除。请在缺陷照片中重新复核。');
     if(pair)add(scope,'option','仅保存的 A/B 对比 · 两张照片及结论').value='pair';
     add(scope,'option','本工程全部照片 · '+photos.length+' 张').value='all';
     scope.parentElement.hidden=true;
-    if(!pair&&photos.length>1)info(d,'在「缺陷照片」中保存一组对比后，可仅附两张对比图及结论。');
+    if(!pair&&!stale&&photos.length>1)info(d,'在「缺陷照片」中保存一组对比后，可仅附两张对比图及结论。');
     box.onchange=()=>{scope.parentElement.hidden=!box.checked;};
     const note=info(d,'');note.setAttribute('role','status');
     const go=button(bar(d),'生成并下载',async()=>{

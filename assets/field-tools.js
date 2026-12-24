@@ -34,6 +34,8 @@ window.FieldTools=(()=>{
     if(P.changing()||doc!==P.data()||!P.live()||M.locked(doc.meta))throw Error('当前工程已变更，请重新打开。');
     const pair=doc.photoPair;
     if(key==='photos'&&pair&&[pair.a,pair.b].some(id=>!items.some(p=>p.id===id)))doc.photoPair=null;
+    if(key==='photos'&&doc.photoPair&&items.some(x=>[pair.a,pair.b].includes(x.id)&&!doc.photos.includes(x)))
+      doc.photoPair={...pair,stale:true};
     try{M.checkField({...doc,[key]:items});P.savePart(key,items);}
     catch(e){if(pair)doc.photoPair=pair;throw e;}
   }
@@ -130,7 +132,7 @@ window.FieldTools=(()=>{
     d.append(gallery);
     function draw(){
       pairState.hidden=!doc.photoPair;
-      pairState.textContent=doc.photoPair?'已保存一组对比，可在工程 PDF 中选为附录。':'';
+      pairState.textContent=w.FieldSession?.stale(doc)?'对比来源已变更，结论仅供历史参考。':doc.photoPair?'已保存一组对比，可在工程 PDF 中选为附录。':'';
       compare.disabled=list().length<2;
       compare.textContent=compare.disabled?'缺陷对比（需两张）':'缺陷对比';
       gallery.replaceChildren();
@@ -270,6 +272,7 @@ window.FieldTools=(()=>{
             const hit=add(results,'article');add(hit,'strong',r.name);
             info(hit,[r.kind,r.cas,r.mfr].filter(Boolean).join(' · '));
             if(mapping)info(hit,[mapping.alias,mapping.lot&&'批号 '+mapping.lot].filter(Boolean).join(' · '));
+            if(w.FieldSession?.available())button(hit,'加入本次试验',()=>{if(w.FieldSession.attach(r,mapping))d.close();},true);
             if(doc)button(hit,mapping?'编辑标签':'自定义标签',()=>w.FieldStudio.label(r,mapping,c=>search(c)));
             button(hit,'查物性与计算',()=>{d.close();w.FieldLookup.material(r.cas||r.name);},true);
           }
@@ -299,7 +302,7 @@ window.FieldTools=(()=>{
   }
   function quick(){
     $('sideNav').querySelector('[data-key=experiment]').click();
-    $('fieldFast').scrollIntoView({block:'start'});$('expBatch').focus({preventScroll:true});
+    w.FieldSession?.focus();
   }
   const fast=add($('expForm'),'div',null,'field-fast');fast.id='fieldFast';
   $('expForm').querySelector('h3').after(fast);
@@ -320,10 +323,10 @@ window.FieldTools=(()=>{
       }else{
         const d=w.ProcessLink.derive(g);data={Speed:d.speed,Flow:d.flow*1000,Width:d.width,Wet:d.film};example=g.trialDemo;
       }
-      if(!w.TrialStudio.prefill(data,example))return;
+      if(!w.TrialStudio.prefill(data,example,true,source,{same:!last}))return;
       flow();
       hint.textContent=source+'已带入'+(example?'（示例）':'')+'，请核对四项参数并填写本次实测结果。';
-      $('expBatch').focus();
+      w.FieldSession.focus();
     }catch(e){hint.textContent=e.message;}
   }
   button(actions,'带入全局工况',()=>fill(false),true);
@@ -331,6 +334,9 @@ window.FieldTools=(()=>{
   button(actions,'试验模板',()=>w.FieldStudio.templates(t=>{clear();hint.textContent=t?'已套用 '+t.name+(t.demo?'（示例）':'')+'，请重新录入实测数据。':'已清空试验输入，请核对全局工况是否仍为示例。';$('expBatch').focus();}));
   button(actions,'全局参数',()=>w.ProcessLink.edit());
   button(actions,'供液计算',()=>w.ProcessLink.go('pump'));
+  button(actions,'湿膜泵速',()=>w.FieldLookup.openTool('slotwetpump'));
+  button(actions,'查材料',()=>$('sideNav').querySelector('[data-key=chem]').click());
+  button(actions,'扫码用料',()=>scan());
   const check=info(fast,'');
   function flow(){
     const [s,f,b,h]=fieldKeys.map(k=>$('exp'+k).valueAsNumber);
@@ -367,5 +373,5 @@ window.FieldTools=(()=>{
   }
   new MutationObserver(dashboard).observe($('view-dashboard'),{childList:true});
   dashboard();clear();
-  return {photos,scan,quick,saved,dialog,button,add,info,bar,save,input,decoder,parse};
+  return {flow,clear,photos,scan,quick,saved,dialog,button,add,info,bar,save,input,decoder,parse};
 })();

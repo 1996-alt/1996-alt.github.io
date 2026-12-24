@@ -381,8 +381,9 @@ with sync_playwright() as pw:
    nav('projects');val('[aria-label="新项目名称"]','AUTO');hit('新建空白项目')
    nav('experiment');val('#expBatch','DRAFT-F')
    p.wait_for_function("""() => document.querySelector('#dataStatus').textContent==='项目已存'""",timeout=3000)
-   p.reload();nav('projects');hit('打开项目')
-   nav('experiment');assert L('#expBatch').input_value()=='DRAFT-F'
+   p.reload()
+   assert p.evaluate("Projects.live()?.name==='AUTO' && document.body.dataset.view==='experiment'")
+   assert L('#expBatch').input_value()=='DRAFT-F'
    nav('projects');choose('[aria-label="项目阶段"]','待复核')
    val('[aria-label="产线或设备代号"]','LINE-1');hit('保存项目')
    with p.expect_download() as d:hit('导出当前项目')
@@ -603,7 +604,7 @@ with sync_playwright() as pw:
    old='coating.project.v15.'+obj['meta']['id'];raw=json.dumps(obj)
    hit('返回临时工作区')
    p.evaluate('([k,v])=>localStorage.setItem(k,v)',[old,raw])
-   p.reload();hit('复制升级到 V16.3');assert '1020.6' in txt()
+   p.reload();hit('复制升级到 V16.4.0');assert '1020.6' in txt()
    edit(湿料单价=15);nav('projects');hit('保存项目')
    assert p.evaluate('(k)=>localStorage.getItem(k)',old)==raw
    print('V15.0 原件保护通过')

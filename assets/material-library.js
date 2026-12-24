@@ -209,6 +209,8 @@
       window.ProcessLink.pick(card,r);
       const tag=add(card,'button','自定义标签','field-link');
       tag.type='button';tag.onclick=()=>window.FieldStudio.label(r);
+      const attach=add(card,'button','加入本次试验','field-link trial-attach');
+      attach.type='button';attach.onclick=()=>window.FieldSession.attach(r);
       if(hits.length===1) window.MaterialTools.actions(card,r);
       if(r.props) details(card,r,hits.length===1);
       if(r.kv)specifications(card,r,hits.length===1);

@@ -71,6 +71,33 @@ window.FieldStudio=(()=>{
     const cv=add(d,'canvas',null,'mark-paper'),tools=bar(d);
     const marks=[...(p.marks||[])],redo=[];
     const note=input(d,'现场说明','textarea',240);note.value=p.note;
+    const key='coating.mark.tab.'+doc.meta.id+'.'+p.id;
+    const basis=JSON.stringify([p.time,p.marks||[],p.note]);
+    let done=false;
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(key));
+      if(saved?.basis===basis&&Array.isArray(saved.marks)&&typeof saved.note==='string'){
+        M.checkField({photos:[{...p,marks:saved.marks,note:saved.note}]});
+        marks.splice(0,marks.length,...saved.marks);note.value=saved.note;
+        hint.textContent='已恢复上次未保存的标注，确认后点「保存标注」。';
+      }
+    }catch{}
+    const changed=()=>note.value!==p.note||JSON.stringify(marks)!==JSON.stringify(p.marks||[]);
+    function draft(){
+      if(done)return;
+      try{
+        if(changed())sessionStorage.setItem(key,JSON.stringify({basis,marks,note:note.value}));
+        else sessionStorage.removeItem(key);
+      }catch{hint.textContent='无法在此标签页暂存，请及时保存标注。';}
+    }
+    function finish(){done=true;try{sessionStorage.removeItem(key);}catch{}}
+    note.oninput=draft;
+    const protect=e=>{
+      if(changed()&&!confirm('标注或说明尚未保存，确认放弃本次修改？'))e.preventDefault();
+      else finish();
+    };
+    d.addEventListener('cancel',protect);
+    d.querySelector('header button').onclick=e=>{protect(e);if(!e.defaultPrevented)d.close();};
     const img=new Image();img.src=p.jpeg;d.showModal();
     try{await img.decode();}catch{hint.textContent='无法读取照片。';return;}
     if(!d.open)return;
@@ -83,6 +110,7 @@ window.FieldStudio=(()=>{
     const count=add(tools,'small');
     function draw(){
       paint(cv,img,stroke?[...marks,stroke]:marks);
+      if(!stroke)draft();
       count.textContent=marks.length+' / 24';undo.disabled=!marks.length;again.disabled=!redo.length;
     }
     function point(e){
@@ -110,7 +138,7 @@ window.FieldStudio=(()=>{
       try{
         if(!doc.photos.includes(p))throw Error('照片已变更，请重新打开。');
         save(doc,'photos',doc.photos.map(x=>x===p?{...p,marks,note:note.value.trim()}:x));
-        d.close();refresh();
+        finish();d.close();refresh();
       }catch(e){alert(e.message);}
     },true);
   }
@@ -146,6 +174,7 @@ window.FieldStudio=(()=>{
     const tools=bar(d),area=add(d,'div');
     const note=input(d,'对比结论（工程保留最近一组）','textarea',240);note.readOnly=archive;
     const drafts=new Map(old?[[old.a+old.b,old.note]]:[]);
+    if(w.FieldSession.stale(doc))info(d,'原结论为历史参考，来源已变更。请核对证据后重新保存。');
     let key;
     function draw(){
       if(key)drafts.set(key,note.value);
@@ -255,11 +284,11 @@ window.FieldStudio=(()=>{
     };
     const values=()=>Object.fromEntries(keys.map(k=>[k,exp(k).valueAsNumber]));
     info(d,doc.meta.name+' · 仅保存四项工况，批次和实测结果需每次重新录入。先带入全局工况或手动填写。');
-    if(w.TrialStudio.capture().exampleInput&&!w.TrialStudio.capture().plan){
+    if((w.TrialStudio.example()||w.TrialStudio.field().demo)&&!w.TrialStudio.capture().plan){
       info(d,'当前输入含示例，保存后仍为示例。退出时将清空所有试验输入，请另行填写实测值。');
       button(bar(d),'退出示例并清空输入',()=>{
         if(!confirm('清空当前试验草稿并退出示例？全局工况需单独核对。'))return;
-        w.TrialStudio.restore(null);P.mark();d.close();applied(null);
+        w.TrialStudio.restore(null);w.FieldSession.changed();d.close();applied(null);
       });
     }
     const name=input(d,'模板名称','input',40),actions=bar(d),msg=info(d,''),body=add(d,'div');
@@ -281,7 +310,7 @@ window.FieldStudio=(()=>{
         button(tools,'套用模板',()=>{
           try{
             if(wrong||P.data()!==doc)throw Error('请核对工程条件。');
-            if(!w.TrialStudio.prefill(t.values,t.demo,true))return;
+            if(!w.TrialStudio.prefill(t.values,t.demo,true,'模板 · '+t.name))return;
             d.close();applied(t);
           }catch(e){alert(e.message);}
         },true).disabled=wrong;
@@ -295,7 +324,7 @@ window.FieldStudio=(()=>{
     }
     button(actions,'保存当前工况',()=>{
       try{
-        const draft=w.TrialStudio.capture(),demo=!!(draft.exampleInput||w.ProcessLink.shared().trialDemo);
+        const draft=w.TrialStudio.capture(),demo=!!(draft.exampleInput||draft.field.demo||w.ProcessLink.shared().trialDemo);
         const t={...scope(),name:name.value.trim(),time:M.now(),values:values(),demo};
         if(!t.name)throw Error('请填写模板名称。');
         if(!keys.every(k=>Number.isFinite(t.values[k])&&t.values[k]>0))throw Error('请先填写四项大于零的工况参数。');

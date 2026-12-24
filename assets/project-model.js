@@ -213,6 +213,22 @@
       x.result=pointResults(x);
     }else if(x.result)x.result=E.effects(plan,A.parse(x.text));
   }
+  function fieldData(f,undo=true){
+    if(f==null)return;
+    check(object(f));
+    const text=(v,n)=>typeof v==='string'&&v.length<=n;
+    if(f.materials!=null)check(Array.isArray(f.materials)&&f.materials.length<=20&&f.materials.every(x=>
+      object(x)&&nonempty(x.name)&&text(x.name,240)&&text(x.kind,40)&&text(x.code,64)&&text(x.lot,48)&&text(x.cas,100)),'试验用料记录无效。');
+    if(f.source!=null)check(text(f.source,180));
+    if(f.signature!=null)check(text(f.signature,64000));
+    if(f.demo!=null)check(typeof f.demo==='boolean');
+    if(f.review!=null)check(typeof f.review==='boolean');
+    if(f.undo!=null){
+      const d=f.undo;
+      check(undo&&object(d)&&!d.plan&&Array.isArray(d.values)&&d.values.length===10&&d.values.every(x=>typeof x==='string'));
+      fieldData(d.field,false);
+    }
+  }
   function checkField(doc){
     const photos=doc.photos??[],codes=doc.materialCodes??[];
     check(Array.isArray(photos)&&photos.length<=24&&Array.isArray(codes)&&codes.length<=200);
@@ -252,7 +268,7 @@
   }
   function decode(json){
     const doc=JSON.parse(json,revive);
-    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'仅支持有效的 V14 至 V16.3 工程项目文件。');
+    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'仅支持有效的 V14 至 V16.4.0 工程项目文件。');
     doc.schema=schema;
     checkField(doc);
     if(doc.processRecords!=null){
@@ -272,7 +288,7 @@
     if(s.filter)check(['matched','legacy','examples'].includes(s.filter.scope));
     for(const d of [s.routeDraft,s.trialDraft])if(d)check(Array.isArray(d.values)&&d.values.every(x=>typeof x==='string'));
     if(s.routeDraft)check(s.routeDraft.values.length===Object.keys(w.CoatingRoute.fields).length&&typeof s.routeDraft.route==='string');
-    if(s.trialDraft)check(s.trialDraft.values.length===10);
+    if(s.trialDraft){check(s.trialDraft.values.length===10);fieldData(s.trialDraft.field);}
     if(s.batches)check(Array.isArray(s.batches));
     for(const v of [s.brief,s.criteria,s.basket?.balance])if(v!=null)
       check(object(v)&&Object.values(v).every(x=>typeof x==='string'));
@@ -317,7 +333,7 @@
       check(v&&record.recipeKey===w.CoatingFlow.recipePatch(v.recipe).recipeKey,'配方版本或原料引用不匹配。');
     };
     verifyFormula(s.g);
-    for(const t of trials)verifyFormula(t);
+    for(const t of trials){verifyFormula(t);fieldData(t.field,false);}
     if(s.comparison&&!s.plans.length)s.comparison=null;
     if(s.comparison)s.comparison={basis:s.basis,plans:s.plans,output:s.plans.map(p=>A.compare(p.recipe,s.basis))};
     if(s.optimized){
@@ -402,7 +418,7 @@
       check(s.taskDrafts instanceof Map);
       for(const [id,d] of s.taskDrafts){
         check(validTask(id)&&Array.isArray(d.values)&&d.values.length===10&&d.values.every(x=>typeof x==='string'));
-        if(d.plan)restoreRoute(d.plan);
+        fieldData(d.field);if(d.plan)restoreRoute(d.plan);
       }
     }
     const taskBatches=new Set();
@@ -542,5 +558,5 @@
       stale:rows.filter(t=>t.kind==='quality').length,actions:rows.length,
       out:issues.filter(t=>t.flags.includes('超规格')).length};
   }
-  w.ProjectModel={checkField,schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,agenda,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
+  w.ProjectModel={fieldData,checkField,schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,agenda,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
 })();
