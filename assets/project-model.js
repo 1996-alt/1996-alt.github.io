@@ -136,6 +136,7 @@
       check(value>=0&&(!['defect','solid'].includes(metric)||value<=100),'请核对复测读数及单位。');
     }
     const within=value==null||q.low==null&&q.high==null?null:(q.low==null||value>=q.low)&&(q.high==null||value<=q.high);
+    check(day(data.due),'复测日期无效。');
     if(data.close)check(value!=null&&within!==false,'关闭前需要复测，超规格的复测不能关闭。');
     const status=data.close?'已复核':value==null?'待复测':'待复核';
     const event={action,defect,value,within,status,time:now(),cause:data.cause,owner:data.owner,due:data.due};
@@ -429,18 +430,72 @@
     changes.released=[...prior.keys()];
     if(previous){previous.replacedBy=b.id;b.prior=previous.id;}
   }
-  function progress(s,trials=[]){
+  // 一条对应一个未完计划、一份待重算输入或一个异常点。清单随原始记录重建，不持久化副本。
+  function agenda(s,trials=[]){
+    const rows=[],designs=new Map(),changed=new Set(),counts=new Map();
+    for(const t of trials)if(t.taskId&&!t.example)counts.set(t.taskId,(counts.get(t.taskId)||0)+1);
+    for(const t of s.tasks||[]){
+      const n=counts.get(t.id)||0;
+      if(n<t.target)rows.push({kind:'task',id:t.id,title:t.title,owner:t.owner,due:t.due,g:t.g,
+        note:n+' / '+t.target+' 批',remaining:t.target-n});
+    }
+    for(const [key,r] of s.runs)for(const x of [r.doe,...r.pastDesigns||[]])if(x){
+      designs.set(x.id,{x,key});
+      const draft=x.points.find(p=>p.draft),review=x.points.find(p=>p.log.length&&!p.log.at(-1).accepted);
+      const open=x.points.filter(p=>!p.log.at(-1)?.accepted),problem=methodIssue(x);
+      if(!draft&&!open.length&&!problem)continue;
+      const pt=draft||review||open[0];
+      rows.push({kind:'doe',id:x.id,title:'DOE '+x.id.slice(0,8),owner:x.schedule?.owner,due:x.schedule?.due,
+        g:x.baseline||r.condition,demo:!!x.plan.example,point:pt?.id,
+        note:[(x.points.length-open.length)+' / '+x.points.length+' 点',pt&&pt.id+(draft?' 草稿':review?' 偏差待核':' 待录'),problem&&'测试条件待核'].filter(Boolean).join(' · ')});
+    }
+    // 先核对现用批次。切换同一指标的输入框，不应让其他设计失去重算提醒。
+    for(const b of activeBatches(s)){
+      if(b.design&&!changed.has(b.design)){
+        const link=designs.get(b.design);
+        if(designIssue(link?.x,b.pointRefs,A.parse(b.input.text))){
+          changed.add(b.design);
+          rows.push({kind:'quality',id:b.id,title:'DOE '+b.design.slice(0,8),design:b.design,source:true,
+            g:b.g,demo:!!b.demo,metric:b.input.metric,note:'源试验已更新，重新带入并分析'});
+        }
+      }
+      for(const t of b.issues.filter(unresolved)){
+        const last=t.log.at(-1);
+        rows.push({kind:'issue',id:b.id,i:t.i,title:(b.input.batch||'批次 '+b.id.slice(0,8))+' · #'+t.i,
+          g:b.g,owner:last?.owner,due:last?.due,demo:!!b.demo,metric:b.input.metric,
+          note:[last?.status||'待处理',...t.flags,changed.has(b.design)&&'先重算'].filter(Boolean).join(' · ')});
+      }
+    }
+    for(const [key,r] of s.runs)for(const [metric,a] of r.samples||[]){
+      const link=designs.get(a.design);
+      let source=false;
+      if(a.design){
+        let xs;
+        try{xs=A.parse(a.qdraft?.text);}catch{}
+        source=!!designIssue(link?.x,a.pointRefs,xs)||link?.key!==key;
+        if(source&&changed.has(a.design))continue;
+        if(!source&&changed.has(a.design)&&!a.quality){
+          const i=rows.findIndex(t=>t.kind==='quality'&&t.design===a.design);
+          if(i>=0)rows.splice(i,1);
+        }
+      }
+      if(source||!a.quality&&a.qdraft?.text?.trim())rows.push({kind:'quality',id:key,metric,design:a.design,source,
+        title:a.qdraft?.batch||'质量输入',demo:!!(r.condition.trialDemo||a.qdemo),g:r.condition,
+        note:source?'来源不一致，重新带入':'输入已更改，待分析'});
+    }
+    const priority={issue:0,quality:1,doe:2,task:3};
+    return rows.sort((a,b)=>(a.due||'9999-99-99').localeCompare(b.due||'9999-99-99')||priority[a.kind]-priority[b.kind]);
+  }
+  function progress(s,trials=[],rows=agenda(s,trials)){
     const items=[...s.runs.values()].flatMap(r=>[r.doe,...r.pastDesigns||[]].filter(Boolean));
     const points=items.flatMap(x=>x.points),issues=activeBatches(s).flatMap(b=>b.issues);
-    const remaining=(s.tasks||[]).reduce((n,t)=>n+Math.max(0,t.target-trials.filter(a=>a.taskId===t.id&&!a.example).length),0);
-    const dates=[...(s.tasks||[]).filter(t=>trials.filter(a=>a.taskId===t.id&&!a.example).length<t.target).map(t=>t.due),
-      ...items.filter(x=>x.points.some(p=>p.draft||!p.log.at(-1)?.accepted)).map(x=>x.schedule?.due),
-      ...issues.filter(unresolved).map(t=>t.log.at(-1)?.due)].filter(Boolean).sort();
-    return {due:dates[0],designs:items.length,points:points.length,done:points.filter(p=>p.log.at(-1)?.accepted).length,
+    const remaining=rows.reduce((n,t)=>n+(t.remaining||0),0);
+    return {due:rows.find(t=>t.due)?.due,designs:items.length,points:points.length,done:points.filter(p=>p.log.at(-1)?.accepted).length,
       review:points.filter(p=>p.log.length&&!p.log.at(-1).accepted).length,drafts:points.filter(p=>p.draft).length,
       blocked:items.filter(x=>methodIssue(x)).length,examples:items.filter(x=>x.plan.example).length,
       remaining,pending:issues.filter(unresolved).length,signals:issues.length,
+      stale:rows.filter(t=>t.kind==='quality').length,actions:rows.length,
       out:issues.filter(t=>t.flags.includes('超规格')).length};
   }
-  w.ProjectModel={schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
+  w.ProjectModel={schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,agenda,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
 })();

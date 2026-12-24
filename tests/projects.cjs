@@ -73,4 +73,25 @@ for(const change of [
 assert.equal(M.decode(data.replace(M.schema,'coating-project/15')).schema,M.schema);
 assert.ok(M.locked({stage:'已中止'}));
 assert.equal(M.template({price:12,area:20,recipeKey:'X'}).price,undefined);
+// 即使原指标已经切到另一份输入，也要追踪使用过旧逐点记录的分析。
+const ref=pt=>({id:pt.id,rev:pt.log.length,...pt.log.at(-1)});
+const a={id:M.id(),input:{metric:'defect',text:M.pointValues(x).join(' ')},g,issues:[],design:x.id,pointRefs:x.points.map(ref)};
+const r={condition:g,doe:x,samples:new Map()};
+const unit={runs:new Map([[key,r]]),batches:[a]};
+assert.equal(M.progress(unit).actions,0);
+M.recordPoint(x,4,{...input(4),value:8});
+assert.equal(M.progress(unit).stale,1);
+assert.equal(M.agenda(unit)[0].source,true);
+r.samples.set('defect',{design:x.id,pointRefs:x.points.map(ref),qdraft:{text:M.pointValues(x).join(' ')}});
+assert.equal(M.progress(unit).stale,1);
+assert.equal(M.agenda(unit)[0].source,false);
+r.samples.clear();
+unit.tasks=[{id:'a',target:3,due:'2026-03-01'}];
+const events=[{taskId:'a',example:true},{taskId:'a'}];
+assert.equal(M.progress(unit,events).remaining,2);
+assert.equal(M.progress(unit,events).due,'2026-03-01');
+assert.equal(M.agenda(unit,events)[0].kind,'task');
+a.replacedBy='archived';
+assert.equal(M.progress(unit,events).stale,0);
+assert.throws(()=>M.review({log:[]},q,{action:'TEST',due:'2026-02-31'}));
 console.log('工程项目、DOE 批次与偏差、异常复核、材料引用和导入校验通过');

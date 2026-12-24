@@ -2,7 +2,7 @@
 window.createLifecycle=function(ui,repo){
   'use strict';
   const {space,run,context,api,go,add,panel,grid,controls,values,input,txt,err,button,bar,table,stats,fmt,files,render}=ui;
-  const {live,mark,summary,trials,openDesign}=repo;
+  const {live,mark,trials,openDesign}=repo;
   const M=window.ProjectModel,P=window.ProcessLink,A=window.AnalysisModel,C=window.CoatingFlow;
   const today=()=>{const d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
   const overdue=due=>!!due&&due<today();
@@ -93,54 +93,131 @@ window.createLifecycle=function(ui,repo){
   function activeIssues(){
     return M.activeBatches(space()).filter(b=>b.issues.some(M.unresolved));
   }
-  function stale(){
-    let n=0;
-    for(const r of space().runs.values())for(const s of r.samples?.values()||[]){
-      if(s.design&&repo.sourceIssue(s,r.condition)||!s.quality&&s.qdraft?.text?.trim())n++;
+  const kinds={task:'常规试验',doe:'DOE',issue:'质量异常',quality:'待重算'};
+  const agenda=()=>M.agenda(space(),trials());
+  function follow(item){
+    const s=space();
+    if(item.kind==='issue'){
+      const b=M.activeBatches(s).find(b=>b.id===item.id);
+      if(!b?.issues.some(t=>t.i===item.i&&M.unresolved(t)))throw Error('异常状态已更新，请刷新待办。');
+      jumpIssue(b,item.i);return;
     }
-    return n;
+    if(item.kind==='task'){
+      const t=s.tasks.find(t=>t.id===item.id);
+      if(!t)throw Error('未找到计划，请刷新待办。');
+      startTask(t);return;
+    }
+    if(item.kind==='doe'||item.source){
+      const link=designRows(s).find(({x})=>x.id===(item.design||item.id));
+      if(link){openDesign(link.r,link.x,item.point);return;}
+    }
+    const r=s.runs.get(item.id);
+    if(!r?.samples?.has(item.metric))throw Error('未找到对应读数，请重新检查项目。');
+    if(r!==run()){
+      if(!confirm('切换至此记录的工艺条件并保留订单面积、良率、单价与加成？'))return;
+      ui.useCondition(M.processOnly(P.shared(),r.condition));
+    }
+    r.metric=item.metric;go('quality');
+  }
+  function checklist(d,docs,skipped,open,all){
+    const now=today(),rows=[],owners=new Set();
+    const projects=[['','全部工程']];
+    for(const {meta:m,state:s,trials:records} of docs){
+      const tasks=M.agenda(s,records);
+      projects.push([m.id,m.name+' · '+m.id.slice(0,8)]);
+      for(const t of tasks){
+        const owner=String(t.owner||'').trim();
+        if(owner)owners.add(owner);
+        rows.push({m,t,owner,when:!t.due?'none':t.due<now?'late':t.due===now?'today':'later'});
+      }
+    }
+    rows.sort((a,b)=>(a.t.due||'9999-99-99').localeCompare(b.t.due||'9999-99-99'));
+    d.classList.add('pm-agenda');
+    if(all)txt(d,'仅查看本机在办项目。旧版原件、归档和中止项目不参与。打开其他项目会切换工作区。');
+    else txt(d,docs[0].meta.name+' · '+(rows.length?'以下事项完成后可归档。':'没有待处理项。归档前请核对结论及试验记录。'));
+    if(skipped)err(d,skipped+' 个项目无法读取，已跳过，原件未改动。');
+    if(!rows.length){if(all)txt(d,'可读取的项目暂无待办。');return;}
+    const f=controls(d,[
+      ...(all?[['project','所属工程','select',projects]]:[]),
+      ['kind','工作类型','select',[['','全部工作'],...Object.entries(kinds)]],
+      ['owner','跟进人员','select',[['','全部人员'],['-','未分派'],...[...owners].sort().map(v=>['@'+v,v])]],
+      ['demo','记录类型','select',[['','含示例'],['real','排除示例'],['demo','仅示例']]],
+      ['search','搜索待办','text']
+    ],{});
+    f.search.placeholder='批次、计划、点号';
+    const tabs=bar(d),buttons=new Map(),result=txt(d,'');
+    tabs.classList.add('pm-period');
+    result.setAttribute('role','status');
+    const list=add(d,'div',null,'pm-list');
+    let period='',limit=10;
+    for(const [k,v] of [['','全部'],['late','已逾期'],['today','今天到期'],['later','后续'],['none','未定日期']]){
+      const b=button(tabs,v,()=>{period=k;reset();});b.dataset.label=v;buttons.set(k,b);
+    }
+    const more=button(bar(d),'显示更多待办',()=>{limit+=10;draw();});
+    function reset(){limit=10;draw();}
+    function draw(){
+      for(const [k,b] of buttons){
+        b.classList.toggle('pl-primary',k===period);
+        b.setAttribute('aria-pressed',String(k===period));
+      }
+      list.replaceChildren();
+      const q=f.search.value.trim().toLowerCase();
+      const matches=rows.filter(({m,t,owner})=>
+        (!f.project?.value||f.project.value===m.id)&&(!f.kind.value||f.kind.value===t.kind)&&
+        (!f.owner.value||(owner?'@'+owner:'-')===f.owner.value)&&(!f.demo.value||!!t.demo===(f.demo.value==='demo'))&&
+        (!q||[m.name,m.id,m.line,t.title,t.note,owner,label(t.g),ui.metrics[t.metric]].join(' ').toLowerCase().includes(q)));
+      const found=matches.filter(r=>!period||r.when===period);
+      for(const [k,b] of buttons)b.textContent=b.dataset.label+' '+(k?matches.filter(r=>r.when===k).length:matches.length);
+      result.textContent='符合条件 '+found.length+' 项 · '+(found.length?'每份计划、重算或异常点各计一项':'可调整筛选条件');
+      for(const {m,t,owner,when} of found.slice(0,limit)){
+        const box=add(list,'div',null,'pm-row');
+        const left=add(box,'div');
+        add(left,'strong',(t.demo?'示例 · ':'')+kinds[t.kind]+' · '+t.title);
+        if(all)add(left,'div',m.name+' · '+m.id.slice(0,8),'pm-project');
+        add(left,'div',[label(t.g),ui.metrics[t.metric],t.note].filter(Boolean).join(' · '));
+        add(left,'span',(owner||'未分派')+' · '+(t.due||'未定日期')+(when==='late'?' · 已逾期':when==='today'?' · 今天到期':''),when==='late'?'pm-alert':'');
+        const verb={task:'去录入',issue:'去复核',doe:'查看点位',quality:t.source?'去原设计':'去分析'}[t.kind];
+        button(bar(box),verb,()=>open(m,t));
+      }
+      more.hidden=limit>=found.length;
+    }
+    for(const c of Object.values(f))c.oninput=reset;
+    draw();
   }
   function resumePoint(r,x){
-    const p=x.points.find(p=>p.draft)||x.points.find(p=>!p.log.at(-1)?.accepted);
+    const p=x.points.find(p=>p.draft)||x.points.find(p=>p.log.length&&!p.log.at(-1).accepted)||x.points.find(p=>!p.log.length);
     openDesign(r,x,p?.id);
   }
-  function jumpIssue(b){
+  let focusIssue;
+  function takeFocus(){
+    const item=focusIssue;focusIssue=null;return item;
+  }
+  function jumpIssue(b,i){
+    focusIssue={id:b.id,i:i??agenda().find(t=>t.kind==='issue'&&t.id===b.id)?.i};
     space().traceId=b.id;space().showOpen=true;go('trace');
   }
   function board(host,compact=false){
-    const s=space(),p=summary(),m=live();
+    const s=space(),rows=agenda(),p=M.progress(s,trials(),rows),m=live();
     const card=panel(host,compact?'下一步':'工程进度 · '+m.stage);
     card.classList.add('pm-board');
     const line=compact?add(card,'div',null,'pm-line'):card;
     if(compact)line.append(card.querySelector('h3'));
-    const work=designRows(s).filter(({x})=>x.points.some(p=>p.draft||!p.log.at(-1)?.accepted)||M.methodIssue(x));
-    const tasks=(s.tasks||[]).filter(t=>count(t)<t.target);
-    const issues=activeIssues(),check=stale();
+    const first=kind=>rows.find(t=>t.kind===kind);
+    const issue=first('issue'),work=first('doe'),task=first('task'),check=p.stale;
     if(!compact)stats(card,[['已核试验点',p.done+' / '+p.points],['偏差待核',p.review],['常规计划剩余',p.remaining],['原始超规格',p.out],['待处理异常',p.pending],['待重算',check]]);
-    const late=tasks.filter(t=>overdue(t.due)).length+work.filter(({x})=>overdue(x.schedule?.due)).length;
-    txt(line,[label(P.shared())+' · 配方 '+M.retain(s).length+' 版',m.owner,m.due?'计划 '+m.due:'',late?'逾期计划 '+late+' 项':'',p.drafts?'点位草稿 '+p.drafts:'',p.examples?'示例 DOE '+p.examples+' 份':''].filter(Boolean).join('　'));
+    const late=rows.filter(t=>overdue(t.due)).length;
+    txt(line,[label(P.shared())+' · 配方 '+M.retain(s).length+' 版',m.owner,m.due?'计划 '+m.due:'',late?'逾期待办 '+late+' 项':'',p.drafts?'点位草稿 '+p.drafts:'',p.examples?'示例 DOE '+p.examples+' 份':''].filter(Boolean).join('　'));
     if(m.goal&&!compact)txt(card,m.goal);
     const a=bar(line);
-    if(issues.length)button(a,'处理异常 · '+p.pending,()=>jumpIssue(issues[0]),true);
-    if(work.length){
-      const {r,x}=work.find(v=>v.r===run())||work[0];
-      button(a,'继续 DOE · '+x.id.slice(0,8),()=>resumePoint(r,x),!issues.length);
-    }
-    if(tasks.length)button(a,'继续常规试验',()=>startTask(tasks[0]));
-    if(check)button(a,'复查质量数据',()=>{
-      for(const r of s.runs.values())for(const [key,sample] of r.samples||[]){
-        if(!(sample.design&&repo.sourceIssue(sample,r.condition)||!sample.quality&&sample.qdraft?.text?.trim()))continue;
-        if(r!==run()){
-          if(!confirm('此记录在其他工况，切换工艺条件并保留本单面积、良率、单价与加成？'))return;
-          ui.useCondition(M.processOnly(P.shared(),r.condition));
-        }
-        r.metric=key;go('quality');return;
-      }
-    });
+    button(a,'归档检查 · '+rows.length,()=>repo.checklist(false),!!rows.length).dataset.checklist='';
+    if(issue)button(a,'处理异常 · '+p.pending,()=>follow(issue));
+    if(work)button(a,'继续 DOE · '+work.id.slice(0,8),()=>follow(work));
+    if(task)button(a,'继续常规试验',()=>follow(task));
+    if(check)button(a,'复查质量数据',()=>follow(first('quality')));
     button(a,'配方版本',()=>go('compare'));
     if(!compact)button(a,'管理试验计划',()=>{go('projects');document.getElementById('pmPlans')?.scrollIntoView();});
     if(compact)button(a,'查看计划',()=>document.getElementById('pmPlans').scrollIntoView());
-    if(!work.length&&!issues.length&&!tasks.length&&!check&&!compact)txt(card,'暂无未完成的计划或异常。');
+    if(!rows.length&&!compact)txt(card,'暂无未完成的计划或异常。');
   }
   function startTask(t){
     if(A.key(context(),t.g)!==A.key(context(),P.shared())){
@@ -256,10 +333,14 @@ window.createLifecycle=function(ui,repo){
   }
   function archive(doc){
     const {meta:m,state:s,trials:records}=doc;
-    const h=modal('只读归档 · '+m.name),p=M.progress(s,records);
+    const h=modal('只读归档 · '+m.name),rows=M.agenda(s,records),p=M.progress(s,records,rows);
     txt(h,[m.stage,m.line,m.owner,m.goal,m.endReason,date(m.updated)].filter(Boolean).join(' · '));
     txt(h,[label(s.g),P.summary(s.g),P.orderSummary(s.g)].filter(Boolean).join(' · '));
     stats(h,[['常规试验',records.length],['已核试验点',p.done+' / '+p.points],['待处理异常',p.pending]]);
+    if(rows.length){
+      const list=fold(h,'封存时未完事项 · '+rows.length+' 项');
+      table(list,['类型','记录','进度','跟进人','到期日'],rows.map(t=>[(t.demo?'示例 · ':'')+kinds[t.kind],t.title,t.note,t.owner||'未分派',t.due||'未定']));
+    }
     timeline(h,m);
     for(const v of M.retain(s)){
       const d=fold(h,'F'+v.id+' · '+v.name);
@@ -301,12 +382,14 @@ window.createLifecycle=function(ui,repo){
   }
   function report(article){
     if(!live())return;
-    const s=space(),p=summary(),h=panel(article,'工程进度与版本');
+    const s=space(),todo=agenda(),p=M.progress(s,trials(),todo),h=panel(article,'工程进度与版本');
     txt(h,'当前配方 '+label(P.shared())+' · 版本数 '+M.retain(s).length+' · 常规试验 '+trials().length+' · 计划剩余 '+p.remaining+' 批 · DOE 偏差待核 '+p.review+' 点 · 示例设计 '+p.examples+' 份');
-    txt(h,'当前原始超规格 '+p.out+' 点 · 未关闭异常 '+p.pending+' 点 · 待重算 '+stale()+' 项。复核状态不代表产品放行。');
+    txt(h,'当前原始超规格 '+p.out+' 点 · 未关闭异常 '+p.pending+' 点 · 待重算 '+p.stale+' 项。复核状态不代表产品放行。');
     const rows=(s.tasks||[]).map((t,i)=>['常规 '+(i+1),label(t.g),count(t),t.target]);
     for(const {x} of designRows(s))rows.push([(x.plan.example?'示例 ':'')+'DOE '+x.id.slice(0,8),label(x.baseline),M.pointValues(x).filter(y=>y!=null).length,x.points.length]);
+    const late=todo.filter(t=>overdue(t.due));
+    txt(h,'归档检查 · '+todo.length+' 项待办，其中已逾期 '+late.length+' 项，今天到期 '+todo.filter(t=>t.due===today()).length+' 项。每份未完计划计一项，异常按点统计。含示例 '+todo.filter(t=>t.demo).length+' 项。');
     if(rows.length)table(h,['计划','配方','已录或已核','计划数'],rows);
   }
-  return {overview,versions,changed,schedule,board,batchInfo,fromTemplate,syncTasks,trialTask,stale,overdue,archive,report};
+  return {checklist,follow,takeFocus,overview,versions,changed,schedule,board,batchInfo,fromTemplate,syncTasks,trialTask,overdue,archive,report};
 };

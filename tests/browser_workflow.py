@@ -10,7 +10,7 @@ url='http://127.0.0.1:'+str(server.server_port)+'/'
 with sync_playwright() as pw:
  browser=pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL','chromium'),headless=True)
  errors=[]
- for scenario in ('order','projects','tracking','thermal','navigation','projectA','projectB','projectC','projectD','projectE','projectF','orderHistory','scope','conditions','source','legacy','detail','pmplan','pmqa','pmver','pmdoe','pmold'):
+ for scenario in ('order','projects','tracking','thermal','navigation','projectA','projectB','projectC','projectD','projectE','projectF','orderHistory','scope','conditions','source','legacy','detail','pmplan','pmqa','pmver','pmdoe','pmold','inbox','inboxReview','inboxCheck','inboxRace'):
   print(scenario)
   p=browser.new_context(viewport={'width':1400,'height':950}).new_page()
   p.on('pageerror',lambda e:errors.append(e.message))
@@ -238,8 +238,14 @@ with sync_playwright() as pw:
    with p.expect_download() as report:hit('下载文本报告')
    assert '源试验已更新' in report.value.path().read_text(encoding='utf-8')
    nav('quality');assert '源试验已更新' in txt()
-   nav('doe');hit('带入质量分析');assert L('#view-quality [aria-label="规格上限 USL"]').input_value()=='5'
+   hit('清空数据')
+   nav('trace');assert '复核完成' not in txt() and '重新跟进' not in txt()
+   nav('projects');hit('保存项目');p.reload();hit('打开项目')
+   hit('归档检查 · 1');assert '源试验已更新' in txt('dialog[open]')
+   dlg('去原设计');hit('带入质量分析');assert L('#view-quality [aria-label="规格上限 USL"]').input_value()=='5'
+   nav('projects');hit('归档检查 · 1');dlg('去分析')
    hit('分析数据');assert '追溯本批次 · 0 个异常点' in txt()
+   nav('dashboard');assert '归档检查 · 0' in txt()
    nav('trace');choose('#view-trace [aria-label="分析批次"]',L('#view-trace [aria-label="分析批次"] option').last.get_attribute('value'));assert '分析后更新' in txt() and '复测 3' in txt()
    nav('projects');hit('保存项目')
    with p.expect_download() as download:hit('导出当前项目')
@@ -501,7 +507,7 @@ with sync_playwright() as pw:
    nav('projects');val('[aria-label="负责人代号"]','TEST');choose('[aria-label="项目阶段"]','试验中');hit('保存项目')
    hit('新建常规计划');val('dialog [aria-label="计划代号"]','PLAN-A');val('dialog [aria-label="截止日期"]','2025-01-01');dlg('保存计划')
    assert '已逾期' in txt()
-   hit('归档项目');assert '未完成试验 1' in txt()
+   hit('归档项目');assert '未完成试验 1' in txt();assert 'PLAN-A' in txt('dialog[open]');dlg('关闭')
    hit('录入试验');assert L('#expTask').input_value()
    selected=L('#expTask').input_value()
    val('#expBatch','WORK');choose('#expTask','');assert not L('#expBatch').input_value()
@@ -542,7 +548,7 @@ with sync_playwright() as pw:
    nav('quality');val('#view-quality [aria-label="规格上限 USL"]',4);hit('分析数据');nav('trace')
    assert '新增 1 · 持续 1' in txt() and '待复核' in txt()
    nav('dashboard');assert '处理异常 · 2' in txt()
-   nav('projects');hit('归档项目');assert '待处理异常 2' in txt()
+   nav('projects');hit('归档项目');assert '待处理异常 2' in txt();assert '符合条件 2 项' in txt('dialog[open]');dlg('关闭')
    nav('quality');val('#view-quality [aria-label="规格上限 USL"]',7);hit('分析数据');nav('trace')
    assert '解除 2' in txt()
    hit('查看上一版');assert '已重判' in txt() and '复核完成' not in txt()
@@ -596,10 +602,78 @@ with sync_playwright() as pw:
    old='coating.project.v15.'+obj['meta']['id'];raw=json.dumps(obj)
    hit('返回临时工作区')
    p.evaluate('([k,v])=>localStorage.setItem(k,v)',[old,raw])
-   p.reload();hit('复制升级到 V15.1');assert '1020.6' in txt()
+   p.reload();hit('复制升级到 V15.2');assert '1020.6' in txt()
    edit(湿料单价=15);nav('projects');hit('保存项目')
    assert p.evaluate('(k)=>localStorage.getItem(k)',old)==raw
    print('V15.0 原件保护通过')
+  if scenario=='inbox':
+   import datetime
+   today=datetime.date.today().isoformat()
+   nav('projects');val('[aria-label="新项目名称"]','TODAY');hit('新建空白项目')
+   nav('projects');hit('新建常规计划')
+   val('dialog [aria-label="计划代号"]','T-TODAY');val('dialog [aria-label="截止日期"]',today)
+   val('dialog [aria-label="执行人代号"]','S1');dlg('保存计划')
+   val('[aria-label="新项目名称"]','BEFORE');hit('新建空白项目')
+   nav('projects');hit('新建常规计划')
+   val('dialog [aria-label="计划代号"]','T-EARLY');val('dialog [aria-label="截止日期"]','2020-01-01')
+   dlg('保存计划');hit('保存项目');p.reload()
+   p.set_viewport_size({'width':375,'height':812})
+   hit('跨项目待办')
+   assert '符合条件 2 项' in txt('dialog') and 'T-EARLY' in L('dialog .pm-row').first.inner_text()
+   assert L('dialog').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+   dlg('今天到期 1');assert 'T-EARLY' not in txt('dialog .pm-list')
+   choose('dialog [aria-label="跟进人员"]','@S1');dlg('去录入')
+   assert 'T-TODAY' in L('#expTask option:checked').inner_text()
+   val('#expBatch','TASK-A')
+   nav('dashboard');hit('跨项目待办');dlg('已逾期 1');dlg('去录入')
+   assert 'T-EARLY' in L('#expTask option:checked').inner_text() and not L('#expBatch').input_value()
+   nav('projects');hit('中止项目');hit('查看归档')
+   L('dialog summary').filter(has_text='封存时未完事项').click()
+   assert 'T-EARLY' in txt('dialog');dlg('关闭')
+   hit('跨项目待办');assert '符合条件 1 项' in txt('dialog')
+   dlg('去录入');assert L('#expBatch').input_value()=='TASK-A'
+   print('跨项目到期筛选、手机切换、已中止排除和隔离通过')
+  if scenario=='inboxReview':
+   nav('projects');val('[aria-label="新项目名称"]','MANY');hit('新建空白项目')
+   nav('quality');val('#view-quality textarea',' '.join(['7']*20));val('#view-quality [aria-label="规格上限 USL"]',5)
+   hit('分析数据');nav('projects');hit('归档项目')
+   assert '符合条件 20 项' in txt('dialog[open]') and L('dialog .pm-row').count()==10
+   dlg('显示更多待办');assert L('dialog .pm-row').count()==20
+   val('dialog [aria-label="搜索待办"]','#19');dlg('去复核')
+   assert '#19 ' in txt('.pm-focus')
+   val('.pm-focus [aria-label="跟进人代号"]','QC2');val('.pm-focus [aria-label="复测日期"]','2020-01-01')
+   val('.pm-focus [aria-label="处理或复核说明"]','CHECK');hit('追加记录','.pm-focus')
+   nav('dashboard');hit('处理异常 · 20')
+   assert '#19 ' in txt('.pm-focus') and '复测已逾期' in txt('.pm-focus')
+   val('.pm-focus [aria-label="处理或复核说明"]','OK');val('.pm-focus [aria-label="复测读数"]',4);hit('复核完成','.pm-focus')
+   nav('projects');hit('跨项目待办')
+   assert '符合条件 19 项' in txt('dialog') and '已逾期 0' in txt('dialog')
+   dlg('关闭');nav('analysis');assert '归档检查 · 19 项' in txt()
+   print('跨页异常检索、指定第 19 点、逾期优先、复核与报告一致通过')
+  if scenario=='inboxCheck':
+   nav('projects');val('[aria-label="新项目名称"]','STALE');hit('新建空白项目')
+   hit('预览虚构工况');dlg('保存参数');nav('quality')
+   val('#view-quality textarea','1 2 3 4 5 6');nav('projects');hit('保存项目');p.reload()
+   hit('跨项目待办');choose('dialog [aria-label="工作类型"]','quality')
+   assert '符合条件 1 项' in txt('dialog')
+   choose('dialog [aria-label="记录类型"]','real');assert '符合条件 0 项' in txt('dialog')
+   choose('dialog [aria-label="记录类型"]','demo');dlg('去分析')
+   assert L('#view-quality textarea').input_value()=='1 2 3 4 5 6'
+   hit('分析数据');nav('projects');hit('归档检查 · 0')
+   assert '没有待处理项' in txt('dialog');dlg('关闭')
+   print('示例过滤、重算定位、处理后清单归零通过')
+  if scenario=='inboxRace':
+   nav('projects');val('[aria-label="新项目名称"]','CHECK');hit('新建空白项目')
+   nav('projects');hit('新建常规计划')
+   val('dialog [aria-label="计划代号"]','REV-TEST');dlg('保存计划');hit('保存项目');hit('返回临时工作区')
+   p.evaluate("localStorage.setItem('coating.project.v15.1.broken','INVALID')")
+   hit('跨项目待办');assert '1 个项目无法读取' in txt('dialog') and 'REV-TEST' in txt('dialog')
+   p.evaluate('''()=>{const k=Object.keys(localStorage).find(k=>k.startsWith("coating.project.v15.1.")&&!k.endsWith('broken'));
+    const d=JSON.parse(localStorage.getItem(k));d.meta.rev++;d.meta.name="OTHER";localStorage.setItem(k,JSON.stringify(d))}''')
+   dlg('去录入');assert '其他窗口变更' in txt('dialog')
+   dlg('关闭');hit('跨项目待办');assert 'OTHER' in txt('dialog')
+   assert p.evaluate("localStorage.getItem('coating.project.v15.1.broken')")=='INVALID'
+   print('损坏存档跳过、打开前版本核对通过')
   p.context.close()
   assert not errors,errors
  browser.close()
