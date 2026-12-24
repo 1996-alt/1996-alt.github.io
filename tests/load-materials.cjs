@@ -7,6 +7,8 @@ function load(window={},part='all'){
     const file=match[1];
     if(file==='assets/r1/r1-core.js'&&part==='data')break;
     if(file==='assets/app.min.js')break;
+    // Browser-only UI, storage and Web Crypto are exercised by browser_mobile.py.
+    if(['assets/mobile-app.js','assets/project-backup.js'].includes(file))continue;
     if(file.includes('/r1/')||file.includes('/slot/')||file.includes('/twin/')||/knowledge|peers|defects|xlsx|search|version/.test(file))continue;
     vm.runInContext(read(file),env,{filename:file});
     if(file==='assets/calculators.min.js'&&part==='core')break;

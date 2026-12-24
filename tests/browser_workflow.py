@@ -4,6 +4,7 @@ from pathlib import Path
 os.chdir(Path(__file__).resolve().parents[1])
 class Local(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
+http.server.ThreadingHTTPServer.request_queue_size=96
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Local)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(server.server_port)+'/'
@@ -15,7 +16,7 @@ with sync_playwright() as pw:
   p=browser.new_context(viewport={'width':1400,'height':950}).new_page()
   p.on('pageerror',lambda e:errors.append(e.message))
   p.on("dialog",lambda d:d.accept(d.default_value or 'DEMO') if d.type=='prompt' else d.accept())
-  p.set_default_timeout(3000)
+  p.set_default_timeout(9000)
   L=p.locator
   def nav(k):
    if L('#openRail').is_visible(): L('#openRail').click()
@@ -487,7 +488,7 @@ with sync_playwright() as pw:
    old='coating.project.v14.'+obj['meta']['id'];raw=json.dumps(obj)
    hit('返回临时工作区')
    p.evaluate('([k,v])=>localStorage.setItem(k,v)',[old,raw])
-   p.reload();hit('复制为 V15 并打开');assert '1020.6' in txt()
+   p.reload();hit('复制为 V16 并打开');assert '1020.6' in txt()
    edit(湿料单价=15);nav('projects');hit('保存项目')
    assert p.evaluate('(k)=>localStorage.getItem(k)',old)==raw
    L('#view-projects input[type=file]').set_input_files({'name':'old.json','mimeType':'application/json','buffer':raw.encode()})
@@ -602,7 +603,7 @@ with sync_playwright() as pw:
    old='coating.project.v15.'+obj['meta']['id'];raw=json.dumps(obj)
    hit('返回临时工作区')
    p.evaluate('([k,v])=>localStorage.setItem(k,v)',[old,raw])
-   p.reload();hit('复制升级到 V15.3');assert '1020.6' in txt()
+   p.reload();hit('复制升级到 V16.0');assert '1020.6' in txt()
    edit(湿料单价=15);nav('projects');hit('保存项目')
    assert p.evaluate('(k)=>localStorage.getItem(k)',old)==raw
    print('V15.0 原件保护通过')

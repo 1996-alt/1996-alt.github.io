@@ -2,10 +2,13 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>涂布工艺助手 · 公开版</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23007aff'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E6%B6%82%3C/text%3E%3C/svg%3E">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="assets/app-180.png">
+<link rel="icon" type="image/png" href="assets/app-192.png">
 <link rel="stylesheet" href="assets/style.min.css?v=1221">
 
 <link rel="stylesheet" href="assets/offline-enhance.css?v=1221">
@@ -21,6 +24,8 @@
 <link rel="stylesheet" href="assets/process-link.css?v=1221j">
 <link rel="stylesheet" href="assets/analysis.css?v=1224b">
 <link rel="stylesheet" href="assets/vhb.css?v=1223c">
+<link rel="stylesheet" href="assets/mobile.css?v=160">
+<script defer src="assets/mobile-app.js?v=160"></script>
 </head>
 <body>
 <div id="legacyControls" hidden>
@@ -256,6 +261,22 @@
   </section>
 
   <section class="view" id="view-admin">
+    <section class="card install-card" aria-labelledby="appName">
+      <div class="app-title"><img src="assets/app-192.png" width="54" height="54" alt="">
+        <div><h2 id="appName">涂布工艺助手</h2><span id="appMode">V16.0 · 移动应用版</span></div></div>
+      <p id="packInfo" role="status">正在检查本机离线包…</p>
+      <div class="pl-bar"><button id="installApp" type="button">安装到桌面</button><button id="updateApp" type="button">检查更新</button></div>
+      <details id="installGuide"><summary>如何安装和离线使用</summary>
+        <p>iPhone / iPad 用 Safari 打开，点分享 → 添加到主屏幕，如有「作为网页 App 打开」请开启。安卓请用 Chrome 或 Edge 的菜单选择「安装应用」或「添加到主屏幕」。在聊天窗口中请先转到系统浏览器。</p>
+        <p>从桌面打开后，首次请保持联网，等此处显示「离线包就绪」再断网。材料查询、计算、工程、试验和报告可离线使用。外部厂商资料和更新需要网络。</p>
+        <p>独立应用与浏览器可能使用不同存储空间。安装前请先导出项目，再按需导入副本。新版准备好后，请保存工程，关闭本站所有页面和应用窗口再重开。</p>
+      </details>
+      <div class="app-store"><h3>本机存储保护</h3>
+        <p id="storeInfo" role="status"></p>
+        <button type="button" id="keepStorage">申请持久存储</button>
+        <p>工程保存在本机，未自动加密或上传。持久存储可降低浏览器自动清理的风险，不能防止手动删除、卸载或设备丢失。请在工程项目中使用「加密导出」，另存到安全位置。</p>
+      </div>
+    </section>
     <div class="card local-settings">
       <h2>本机数据与备份</h2>
       <p>无需登录。路线、试验和工艺记录保存在当前浏览器，不会自动同步到其他设备。更换浏览器或清理缓存前请先备份。</p>
@@ -325,7 +346,7 @@
 <script defer src="assets/defects.min.js?v=1221"></script>
 <script defer src="assets/xlsx-lite.min.js?v=1221"></script>
 <script defer src="assets/search.min.js?v=1221"></script>
-<script defer src="assets/version.min.js?v=1224b"></script>
+<script defer src="assets/version.min.js?v=160"></script>
 <script defer src="assets/material-library.js?v=1221i"></script>
 <script defer src="assets/material-tools.js?v=1221j"></script>
 <script defer src="assets/drying-capacity.js?v=1221i"></script>
@@ -338,7 +359,8 @@
 <script defer src="assets/engineering-views.js?v=1224b"></script>
 <script defer src="assets/project-model.js?v=1224b"></script>
 <script defer src="assets/project-life.js?v=1224b"></script>
-<script defer src="assets/project-views.js?v=1224b"></script>
+<script defer src="assets/project-backup.js?v=160"></script>
+<script defer src="assets/project-views.js?v=160"></script>
 <script defer src="assets/selection-model.js?v=1224b"></script>
 <script defer src="assets/selection-views.js?v=1224b"></script>
 <script defer src="assets/analysis-desk.js?v=1224b"></script>
@@ -346,7 +368,7 @@
 <script defer src="assets/calc-cockpit-link.js?v=1223a"></script>
 <script defer src="assets/route-model.js?v=1222d"></script>
 <script defer src="assets/offline-enhance.js?v=1224b"></script>
-<script defer src="assets/desk-shell.js?v=1224b"></script>
+<script defer src="assets/desk-shell.js?v=160"></script>
 <script defer src="assets/route-page.js?v=1222d"></script>
 </body>
 </html>

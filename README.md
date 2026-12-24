@@ -2,6 +2,15 @@
 
 [打开工作台](https://1996-alt.github.io/) · [路线估算与报告](https://1996-alt.github.io/integrated.html) · [计算工具](https://1996-alt.github.io/index.html?view=calc) · [溶剂与材料](https://1996-alt.github.io/index.html?view=chem&sec=solvent)
 
+## 2026.12.24 V16.0 移动应用版
+
+从[安装与本机备份](https://1996-alt.github.io/index.html?view=admin)查看安装提示和离线包状态。手机底部可切换首页、材料库、计算、工程和我的，左上角保留全部工具。宽屏沿用原工作台。用安卓 Chrome / Edge 的安装菜单，或 iPhone Safari 的分享菜单添加到主屏幕。首次从桌面图标打开时请保持联网，确认「离线包就绪」后再断网。外部资料链接仍需网络。浏览器如不提供安装选项，仍可访问网页。
+
+- 在[工程项目](https://1996-alt.github.io/index.html?view=projects)打开 V15.1 至 V15.3 项目，V14、V15.0 保留原件并复制升级。存储仍按浏览器和设备隔离。安装前建议逐项「加密导出」，在新环境用「导入项目副本」选择 .coat。恢复不会覆盖原件。单工程明文最大 6 MB，口令至少 12 个字符，遗失无法重置。
+- 加密只保护 .coat 工程文件。本机存档、常规备份、原 JSON 导出和报告仍为明文。请避免输入涉密信息。常规备份和单独导出的工程覆盖范围不同，迁移时都要检查。持久存储须浏览器授权，卸载、清理数据前仍须自行备份。
+- 离线包只缓存审核过的静态资源。检查更新可重试缺失文件，新版完整下载后保存工作并关闭所有本站窗口再打开。安装到桌面不需要单独账户。若浏览器删除了全部站点存储，请重新联网打开并从备份恢复。
+- 本地预览用 `python -m http.server 8080 --bind 127.0.0.1`，访问 http://127.0.0.1:8080/ 。发布前检查 sw.js 中的文件清单，修改静态资源后运行 `node tests/pack.cjs --write` 和 `node tests/pack.cjs`。安装 Playwright 后可运行 `python tests/browser_mobile.py`、`python tests/browser_workflow.py` 和 `python tests/browser_vhb.py`。测试使用临时浏览器环境与虚构数据，使用 Edge 时将 BROWSER_CHANNEL 设为 msedge。
+
 ## 2026.12.24 V15.3 配方选型、反推、评价与工程总结
 
 1. 打开或新建本机工程，在[配方智能选型](https://1996-alt.github.io/index.html?view=selectmix)按涂层体系、用途及物性筛选有公开来源的材料。候选按资料证据排序，须核对牌号、黏度测试条件及基材适用性。可将有计算数据的材料按自填投料量写入配方综合计算，再保存方案并采用。双组分固含反算仅核对质量平衡，不代表推荐用量或相容性。

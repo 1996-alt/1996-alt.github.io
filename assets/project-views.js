@@ -127,9 +127,9 @@ window.createProjects=function(ui){
   function migrate(m){
     const doc=M.decode(localStorage.getItem(m.old+m.id));
     if(doc.meta.id!==m.id)throw Error('旧项目编号不匹配。');
-    if(!confirm('将旧工程复制到 V15.3？原件将保留，已归档工程需从列表查看。'))return;
+    if(!confirm('将旧工程复制到 V16.0？原件将保留，已归档工程需从列表查看。'))return;
     if(!save())throw Error(failure);
-    doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,42)+' · V15.3',rev:0,originId:m.id};
+    doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,42)+' · V16.0',rev:0,originId:m.id};
     write(doc);
     if(M.locked(doc.meta)){notice='旧归档已复制，使用「查看归档」查阅。';render('projects');return;}
     activate(doc);go('dashboard');
@@ -230,9 +230,10 @@ window.createProjects=function(ui){
     a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
     a.download='涂布工程-'+M.now().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   }
-  function exportDoc(id,old=false){
+  function exportDoc(id,old=false,secure=false){
     const raw=old?localStorage.getItem(old+id):id===scope()?M.encode({...current,meta:pendingMeta(),state:state()}):localStorage.getItem(key(id));
     if(!raw)throw Error('未找到项目。');
+    if(secure)return w.ProjectBackup.download(raw);
     if(w.confirm('导出本机项目文件，可能包含配方、成本、试验、异常和备注。文件未加密，请妥善保管。'))download(raw);
   }
   function header(host){
@@ -249,7 +250,7 @@ window.createProjects=function(ui){
     }else button(row,'建档并保存',()=>go('projects'));
   }
   function projects(host){
-    const msg=add(host,'p',notice||(current?'':'V15.3 · 本机项目。V15.1、V15.2 可直接打开，旧版复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
+    const msg=add(host,'p',notice||(current?'':'V16.0 · 本机项目。V15.1 至 V15.3 可直接打开，旧版复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
     const attempt=fn=>{try{fn();}catch(e){msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});}};
     const currentMeta=live();
     if(currentMeta){
@@ -264,6 +265,7 @@ window.createProjects=function(ui){
         if(!metadata.name.trim()){failure='项目名称不能为空。';status();}
       };
       txt(box,'名称、产线、阶段和草稿一起保存。正式试验须另点提交。');
+      button(actions,'加密导出',()=>attempt(()=>exportDoc(scope(),false,true)),true);
       button(actions,'导出当前项目',()=>attempt(()=>exportDoc(scope())));
       button(actions,'返回临时工作区',()=>attempt(()=>{activate(null);render('projects');}));
       Q.overview(host,box,actions,mode=>attempt(()=>finish(mode)),()=>attempt(()=>duplicate(current.meta,true)));
@@ -284,18 +286,19 @@ window.createProjects=function(ui){
     button(actions,'新建空白项目',()=>attempt(()=>begin(f.name.value,f.line.value,f.stage.value,false)),!!current);
     if(!current)txt(box,'建档复制当前产品条件的工况和分析。已有独立试验、路线、换算记录和仿真输入不自动复制。');
     const library=panel(host,'本机项目');
-    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14、V15.0、V15.1、V15.2 或 V15.3 项目文件（不超过 6 MB），会创建副本。');
+    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.0 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
     const query=controls(library,[['q','查找项目','text'],['stage','阶段筛选','select',[['','全部阶段'],...M.stages.map(x=>[x,x])]],['todo','待办筛选','select',[['','全部项目'],['open','有待处理异常'],['left','有未完成试验'],['stale','有待重算'],['late','已逾期']]]],{});
     query.q.placeholder='名称、编号、产线或基材';
-    const file=add(library,'input');file.type='file';file.accept='.json,application/json';file.hidden=true;
+    const file=add(library,'input');file.type='file';file.accept='.json,.coat,application/json,application/octet-stream';file.hidden=true;
     const management=bar(library);
     button(management,'跨项目待办',()=>checklist(true),true);
     button(management,'导入项目副本',()=>file.click());
     file.onchange=async()=>{
       const source=file.files[0];file.value='';if(!source)return;
       try{
-        if(source.size>6*1024*1024)throw Error('文件过大，请选择不超过 6 MB 的单项目文件。');
-        const doc=M.decode(await source.text());
+        const raw=await w.ProjectBackup.read(source);
+        if(raw==null)return;
+        const doc=M.decode(raw);
         if(!file.isConnected)return;
         const p=M.progress(doc.state,doc.trials);
         if(!w.confirm('导入「'+doc.meta.name+'」为独立副本？'+doc.meta.stage+' · 配方 '+doc.state.versions.length+' 版 · 常规试验 '+doc.trials.length+' 条 · DOE '+p.done+'/'+p.points+' · 待处理异常 '+p.pending+' 个 · '+Math.ceil(source.size/1024)+' KB。不会覆盖已有工程。'))return;
@@ -320,8 +323,9 @@ window.createProjects=function(ui){
           if(m.counts?.due)txt(c,'最近待办 '+m.counts.due+(Q.overdue(m.counts.due)?' · 已逾期':''));
           if(m.owner||m.due)txt(c,[m.owner,m.due,!M.locked(m)&&m.stage!=='已完成'&&Q.overdue(m.due)?'已逾期':''].filter(Boolean).join(' · '));
           const b=bar(c);
+          if(m.id!==scope())button(b,'加密导出',()=>attempt(()=>exportDoc(m.id,m.old,true)));
           if(m.old){
-            button(b,m.old===M.legacy?'复制为 V15 并打开':'复制升级到 V15.3',()=>attempt(()=>migrate(m)),true);
+            button(b,m.old===M.legacy?'复制为 V16 并打开':'复制升级到 V16.0',()=>attempt(()=>migrate(m)),true);
             button(b,'导出原件',()=>attempt(()=>exportDoc(m.id,m.old)));continue;
           }
           if(M.locked(m)){

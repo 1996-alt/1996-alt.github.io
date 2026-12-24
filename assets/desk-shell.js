@@ -62,6 +62,26 @@
       choices.map(x => '<option>' + x + '</option>').join('') + '</select></label>').join('') +
     '<div class="desk-state"><span>数据状态</span><strong id="dataStatus" role="button" tabindex="0" aria-label="查看数据状态">本机数据</strong></div></div></div></header>';
 
+  // 复用原导航事件，切页时不重新加载工作区。
+  const dock=document.createElement('nav');
+  dock.id='mobileDock';dock.setAttribute('aria-label','移动工作台');
+  const shortcuts=[
+    ['dashboard','首页','M3 10l9-7 9 7v10h-6v-7H9v7H3z'],
+    ['chem','材料库'],['calc','计算'],['projects','工程'],
+    ['admin','我的','M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 6 0 0 1 16 0v2']
+  ];
+  for(const [key,title,d] of shortcuts){
+    const target=byId('sideNav').querySelector('[data-key="'+key+'"]');
+    const b=document.createElement('button');b.type='button';b.dataset.page=key;
+    b.innerHTML=d?icon(d):target.querySelector('svg').outerHTML;
+    b.append(title);
+    b.onclick=()=>{
+      if(document.body.dataset.view===key){window.scrollTo(0,0);return;}
+      target.click();
+    };
+    dock.append(b);
+  }
+  byId('deskShell').append(dock);
   const rail = byId('rail'), open = byId('openRail'), shade = byId('shade');
   const small = matchMedia('(max-width: 850px)');
   function menu(value, focus = true) {
@@ -71,7 +91,7 @@
     shade.hidden = !show;
     open.setAttribute('aria-expanded', String(show));
     document.body.classList.toggle('menu-open', show);
-    document.querySelectorAll('main,footer,.context-bar').forEach(el => el.inert = show);
+    document.querySelectorAll('main,footer,.context-bar,#mobileDock').forEach(el => el.inert = show);
     if (focus && small.matches) (show ? byId('closeRail') : open).focus({preventScroll:true});
   }
   open.onclick = () => menu(true);
@@ -131,6 +151,12 @@
   function sync() {
     const current = document.body.dataset.view==='route'&&showingReport?'report':document.body.dataset.view;
     if(document.body.dataset.view!=='route')reflect();
+    const owner=({kb:'chem',peer:'chem',route:'dashboard',report:'projects',r1desk:'dashboard',slot:'dashboard',twin:'dashboard'})[current]||
+      (groups[2][1].some(([k])=>k===current)?'calc':shortcuts.some(([k])=>k===current)?current:'projects');
+    for(const b of dock.children){
+      if(b.dataset.page===owner)b.setAttribute('aria-current',current===owner?'page':'true');
+      else b.removeAttribute('aria-current');
+    }
     byId('sideNav').querySelectorAll('a').forEach(a => {
       if (a.dataset.key === current) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');

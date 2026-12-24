@@ -1,0 +1,101 @@
+/* 桌面继续使用原工作台，移动栏只在窄屏显示。 */
+#mobileDock,.tool-toggle,.phone-shortcuts,.phone-state{display:none}
+.install-card{margin-bottom:16px;line-height:1.65;overflow-wrap:anywhere}
+.app-title{display:flex;align-items:center;gap:14px}
+.app-title img{border-radius:13px}
+.app-title h2,.app-store h3{margin:0;font-size:18px;line-height:1.4}
+.app-title span,.install-card p,.install-card summary,.lockbox p{font-size:14px;color:#4c6279}
+.install-card .pl-bar{margin:12px 0 4px}
+.install-card .app-store p,.install-card #packInfo{margin:10px 0}
+.install-card .app-title h2:before{display:none}
+.install-card summary{color:#075eb2;cursor:pointer;min-height:36px;padding:6px 0}
+.install-card button,.lockbox button,.tool-toggle{cursor:pointer;color:#075eb2;background:#f0f6ff;border:1px solid #d8e5f4;border-radius:12px;min-height:44px;font-size:14px;font-weight:600;padding:8px 14px}
+.install-card #installApp,.lockbox button.primary{background:#0665cf;border-color:#0665cf;color:#fff}
+.install-card button:disabled{opacity:.65}
+.install-card #packInfo{padding:12px 14px;border-radius:12px;background:#f0f5fb}
+.install-card #packInfo.ready{color:#075e52;background:#e9f8f4}
+.app-store{border-top:1px solid var(--line);padding-top:15px;margin-top:12px}
+.lockbox{max-width:430px}
+.lockbox h2{font-size:19px;margin:0}
+.lockbox label{display:block;margin:10px 0;color:#213c5c;font-size:14px}
+.lockbox input{display:block;box-sizing:border-box;width:100%;border:1px solid #bdcddd;border-radius:10px;background:#fff;padding:10px;margin-top:4px;min-height:46px;font:16px system-ui}
+.lockbox .lock-error{color:#aa331a;font-weight:600}
+.lockbox .pl-bar{display:flex;gap:8px;justify-content:flex-end}
+@media screen and (max-width:850px){
+  :root{--dock-h:calc(64px + env(safe-area-inset-bottom));scroll-padding-bottom:calc(var(--dock-h) + 16px)}
+  body{background:#f3f6fa;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(var(--dock-h) + 16px) env(safe-area-inset-left);-webkit-text-size-adjust:100%}
+  #rail{padding-top:calc(12px + env(safe-area-inset-top));padding-left:calc(12px + env(safe-area-inset-left));padding-bottom:calc(20px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+  #mobileDock{position:fixed;bottom:0;inset-inline:0;height:var(--dock-h);z-index:190;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.97);border-top:1px solid #dfe6ef;box-shadow:0 -4px 18px #1f416808;padding:3px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+  #mobileDock button{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font:500 12px/1.2 system-ui;color:#5b7087;background:none;border:0;min-width:0;margin:0;padding:0;cursor:pointer;touch-action:manipulation}
+  #mobileDock button svg{width:23px;height:23px;stroke-width:1.8}
+  #mobileDock button[aria-current]{color:#0064cb;font-weight:700}
+  #mobileDock button[aria-current]::before{content:"";width:46px;height:28px;position:absolute;top:7px;background:#e7f2ff;z-index:-1;border-radius:15px}
+  body:has(:is(input:not([type=checkbox],[type=radio],[type=button]),textarea):focus).touch-keyboard #mobileDock{display:none}
+  .context-inside{gap:7px;background:white}
+  .context-fields select,.desk-state strong{min-height:34px;display:flex;align-items:center;word-break:break-word}
+  .desk-state strong::before{flex:none}
+  .context-fields span{font-size:12px;color:#54687c}
+  #openRail{background:#eef5ff;border-radius:12px;min-width:42px}
+  .wrap{padding-inline:14px}
+  .ax-view .ax-top{gap:6px;margin:14px 0}
+  .ax-view .ax-top h2{font-size:21px;line-height:1.4;margin:0}
+  .ax-view .ax-top .pl-bar{margin:0;gap:6px}
+  .ax-top .pl-bar button{padding-inline:11px;font-size:14px;border-radius:12px}
+  .ax-view .ax-top .pl-bar button:first-child{background:#0866ce;border:1px solid #0866ce;color:#fff}
+  .ax-view .pj-strip{border:1px solid #d9e6f5;background:white;padding:4px 8px;margin:0 0 8px}
+  .ax-view .pj-strip button{font-size:13px;color:#0b5eac;min-height:44px}
+  .ax-view .pj-strip button:first-child{color:#1c3a59;font-weight:650}
+  .ax-view .pj-strip + .pl-muted{font-size:13px;line-height:1.5;margin:8px 3px 12px}
+  .ax-view .ax-card{border-radius:18px;border-color:#e0e8f1;margin:12px 0;box-shadow:0 2px 7px #17385804}
+  #view-dashboard>.eng-hero{background:linear-gradient(135deg,#e5f1ff,#e4f9f6);border-color:#cfe2f4;display:flex;flex-direction:column}
+  #view-dashboard>.eng-hero>strong{display:none}
+  #view-dashboard>.eng-hero h3{font-size:19px;margin:0}
+  #view-dashboard>.eng-hero>.pl-muted{margin:5px 0;color:#3a556a}
+  #view-dashboard>.eng-hero>.pl-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:0;order:3}
+  #view-dashboard>.eng-hero>.pl-bar button{background:#ffffffeb;border-color:transparent;color:#0d4f8d;font-size:14px;border-radius:12px}
+  #view-dashboard>.eng-hero>.pl-bar button:nth-child(odd):last-child{grid-column:1/-1}
+  .phone-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:14px 0}
+  .phone-shortcuts button{background:transparent;border:0;display:flex;flex-direction:column;align-items:center;gap:6px;font:500 13px system-ui;color:#213c5c;cursor:pointer;padding:0}
+  .phone-shortcuts svg{width:44px;height:44px;box-sizing:border-box;padding:10px;color:#075eb6;background:#e0eeff;border-radius:15px}
+  .phone-shortcuts button:nth-child(2) svg{color:#087263;background:#d8f3ed}
+  .phone-shortcuts button:nth-child(3) svg{color:#7550ad;background:#eee6fe}
+  .phone-shortcuts button:nth-child(4) svg{color:#a35413;background:#ffedd9}
+  .phone-state{display:flex;align-items:center;gap:4px;margin:10px 0 0;width:100%;min-height:44px;color:#285376;background:#e6eff9;justify-content:space-between;border-radius:12px;border:0;padding:8px 13px;font-size:13px;cursor:pointer}
+  .phone-state span+span{font-weight:600;color:#065cb1}
+  .phone-state.ready{color:#086454;background:#e0f5ef}
+  .phone-state.warn{background:#fff1da;color:#894200}
+  #view-calc .tool-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 12px;text-align:left}
+  .tool-toggle:after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:6px}
+  .tool-toggle[aria-expanded=true]:after{transform:rotate(225deg)}
+  #view-calc .calc-nav,.chem-layout #chemNav{background:white;padding:10px;position:static;max-height:none;margin:0;min-width:0}
+  #view-calc .calc-nav-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:0 0 8px;border:none}
+  #view-calc #calcNavMeta{margin:0;font-size:12px}
+  #view-calc #calcNav{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:min(50dvh,450px);overflow:auto;overscroll-behavior:contain}
+  #view-calc #calcNav button{white-space:normal;display:block;min-height:44px;padding:6px;text-align:left;line-height:1.4;font-size:14px;width:100%}
+  #calcNav h4{grid-column:1/-1;margin:6px 0 0}
+  #view-calc #calcNav button .nav-sign{display:none}
+  #view-calc .tool-toggle[aria-expanded=false]+#calcNav{display:none}
+  #view-chem #chemNav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;align-items:center;max-width:100%;scrollbar-width:thin}
+  #view-chem #chemNav button{min-height:44px;flex:0 0 auto;width:auto}
+  #view-chem .chem-layout,#view-calc .calc-layout{gap:12px}
+  #view-chem .chem-head p{margin:3px 0}
+  #view-chem .chem-search,#view-chem .chem-head{gap:8px}
+  .pl-dialog{max-height:calc(94dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top));padding:16px}
+  body main input:not([type=radio],[type=checkbox]),body main select,body main textarea,body dialog :is(input,select,textarea),body #calcSearch,body #chemQ{font-size:16px!important;min-height:44px}
+  .install-card{padding:16px}
+}
+@media screen and (max-width:570px){
+  .wrap.context-inside{padding:6px 10px}
+  .context-fields{row-gap:0}
+  .context-fields>*{gap:0}
+  .context-fields select,.desk-state strong{font-size:14px;line-height:1.2}
+  .desk-state strong{font-size:12px}
+}
+@media screen and (max-width:365px){
+  .wrap{padding-inline:10px}
+  .context-fields select{font-size:13px}
+  .ax-view .ax-top h2{font-size:19px}
+  .ax-top .pl-bar button{padding-inline:8px;font-size:13px}
+  #view-calc #calcNav{grid-template-columns:1fr}
+}
+@media print{#mobileDock,.phone-shortcuts,.phone-state,.tool-toggle,.install-card{display:none!important}}
