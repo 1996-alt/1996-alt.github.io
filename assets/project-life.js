@@ -73,7 +73,7 @@ window.createLifecycle=function(ui,repo){
       }
       if(b.inputs)button(buttons,'复制到配方草稿',()=>{
         if(!confirm('替换配方计算器的草稿与报价？已保存的版本和全局参数不变。'))return;
-        api().restoreFormula(b.inputs);mark();
+        api().restoreFormula(b.inputs,window.SelectionModel.restoreRefs(b));mark();
       });
       if(!s.plans.some(p=>p.id===b.id))button(buttons,'放回对比区',()=>{
         if(s.plans.length>=4){err(out,'请先从对比区移除一个方案，历史版本仍保留。');return;}

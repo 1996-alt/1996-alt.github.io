@@ -46,12 +46,30 @@
       if(thermal<hi){hi=thermal;limit=z.bottleneck;}
       if(hi<lo)return {ok:false,film,wet,dry,thermal,reason:'干燥约束使可选线速无交集，限制来自'+limit+'。'};
     }
-    // 中点最大化到两侧设定线速边界的最小绝对距离。
-    const speed=lo+(hi-lo)/2;
+    // 停留按速度正偏差，工期按负偏差，运行时间不含停机和换卷。
+    const tol=Number(v.speedTol)/100;
+    let dwell=null,minimum=null,lower='试机与供液边界',gross=null;
+    if(has(v.oven)||has(v.seconds)){
+      dwell=positive(v.oven,'有效烘程')*60/positive(v.seconds,'最低停留时间')/(1+tol);
+      if(dwell<hi){hi=dwell;limit='烘程与最低停留';}
+    }
+    if(has(v.hours)){
+      gross=w.OrderModel.calculate({area:positive(v.good,'订单合格面积'),yieldRate:positive(v.yieldRate,'面积良率')}).gross;
+      minimum=gross*1000/(v.width*60*positive(v.hours,'可用运行小时')*(1-tol));
+      if(minimum>lo){lo=minimum;lower='订单净运行工时';}
+    }
+    const bounds=finite({lo,hi,dwell,minimum,thermal,limit,lower,gross});
+    if(hi<lo)return {...bounds,ok:false,film,wet,dry,reason:lower+'要求至少 '+Number(lo.toPrecision(6))+' m/min，'+limit+'最多允许 '+Number(hi.toPrecision(6))+' m/min，无交集。'};
+    const center=lo+(hi-lo)/2;
+    const preferred=has(v.preferred)?positive(v.preferred,'期望线速'):null;
+    const speed=preferred==null?center:Math.max(lo,Math.min(hi,preferred));
+    const hours=gross?gross*1000/(v.width*speed*60):null;
+    const stay=dwell==null?null:Number(v.oven)*60/(speed*(1+tol));
     const d=w.ProcessLink.derive({basis:'dry',amount:dry,dryRho:v.dryRho,width:v.width,speed,solid:v.solid,rho:v.rho});
     const point=tools.window.calc({...v,gap:1,vNow:speed,hNow:film}).envelope;
     check(!point.flags.length,'反算点未通过窗口校核，请检查输入精度。');
-    return finite({ok:true,lo,hi,speed,wet,film,dry,thermal,limit,flow:d.flow,rate:d.rate,mass:d.mass,
+    return finite({...bounds,ok:true,center,preferred,speed,wet,film,dry,hours,stay,
+      slowHours:hours==null?null:hours/(1-tol),flow:d.flow,rate:d.rate,mass:d.mass,
       qLo:point.qLo,qHi:point.qHi,lowDry:point.lo*v.rho*v.solid/100/v.dryRho,highDry:point.hi*v.rho*v.solid/100/v.dryRho});
   }
   function parse(text){

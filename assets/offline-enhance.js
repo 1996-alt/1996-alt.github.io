@@ -286,7 +286,7 @@
       '<div class="exp-card"><h3>涂布窗口</h3><p class="muted">横轴为线速 (m/min)，纵轴为湿厚 (μm)。绿色为稳定，橙色为待复测，红色为失稳。</p><canvas id="expChart" width="640" height="300" style="width:100%;height:auto"></canvas><div id="expStats" class="exp-stats"></div></div>' +
       '<div class="exp-card exp-wide"><div class="exp-card-head"><h3>历史试验</h3><span id="expCount" class="muted"></span></div><div class="table-wrap"><table class="exp-table"><thead><tr><th>本地时间</th><th>路线</th><th>批次</th><th>计划 / 配方</th><th>线速 (m/min)</th><th>流量 (mL/min)</th><th>湿厚 (μm)</th><th>干面密度 (g/m²)</th><th>缺陷率 (%)</th><th>判定</th></tr></thead><tbody id="expRows"></tbody></table></div>' +
       '<div class="exp-actions"><button class="ghost" type="button" id="expHistory">历史试验对比</button><button class="ghost" type="button" id="expExport">导出当前条件 CSV</button><button class="ghost" type="button" id="expAll">导出全部 CSV</button><button class="ghost" type="button" id="expClear">清空全部记录</button></div></div>' +
-      '<div class="exp-card exp-wide"><h3>方案对比</h3><p class="muted">按缺陷率从低到高排列稳定试验，缺陷率相同时优先显示线速较高的方案。</p><div id="expCompare" class="exp-compare"></div></div></div>';
+      '<div class="exp-card exp-wide"><h3>单次试验速览</h3><p class="muted">按缺陷率列出前三条稳定记录，未核对配方版本及重复性。按工程目标筛选请打开试验结果评价。</p><button type="button" class="ghost" id="expEvaluate">试验结果评价</button><div id="expCompare" class="exp-compare"></div></div></div>';
     main.appendChild(view);
 
     function field(id, label, unit) {
@@ -505,6 +505,7 @@
         trial.plan = plan;
         trial.example=!!plan.example;
       }
+      if(window.ProcessLink.shared().trialDemo||exampleInput)trial.example=true;
       if(taskId&&trial.example){message('示例不能作为正式计划的实测记录。');return;}
       if (!load())return;
       if(taskId&&records.some(r=>r.taskId===taskId&&r.batch===trial.batch)){message('此计划已有相同批次，请核对后再提交。');return;}
@@ -513,13 +514,14 @@
       ['#expBatch','#expGap','#expDry','#expDefect','#expNote'].forEach(function (id) { $(id).value = ''; });
       $('#expStatus').value = 'retest';
       window.Projects.mark();
-      message('已保存批次 ' + trial.batch + (plan ? '，关联路线 ' + trial.route : '') + '。已保留四项工艺参数，方便继续记录。');
+      message((trial.example?'已保存示例，不参与正式评价 · ':'已保存批次 ') + trial.batch + (plan ? '，关联路线 ' + trial.route : '') + '。已保留四项工艺参数，方便继续记录。');
     });
     function csvCell(value) {
       var text = value == null ? '' : String(value);
       if (typeof value === 'string' && /^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "'" + text;
       return '"' + text.replace(/"/g,'""') + '"';
     }
+    $('#expEvaluate').onclick=()=>window.AnalysisDesk.open('evaluate');
     $('#expHistory').onclick = function () { window.AnalysisDesk.open('history'); };
     $('#expExport').onclick=()=>exportCsv(false);
     $('#expAll').onclick=()=>exportCsv(true);

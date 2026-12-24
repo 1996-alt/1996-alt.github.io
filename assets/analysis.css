@@ -192,3 +192,20 @@ body[data-view=analysis] .wrap.foot>button:last-of-type{display:none}
  .pm-agenda .pm-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:10px}
  .pm-agenda .pm-row .pl-bar{width:auto}
 }
+
+.sel-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.sel-columns>.ax-card{margin:0}
+.sel-columns>div{min-width:0;background:var(--card);border:1px solid var(--line);padding:14px;border-radius:12px}
+.sel-columns .pl-bar{gap:5px 12px}
+.sel-columns .pl-bar span{flex:1 1 130px;font-size:13px}
+#view-evaluate .pm-row>div:first-child{flex:1 1 75%}
+#view-evaluate button[hidden]{display:none}
+#view-evaluate .pm-row p{margin:5px 0}
+#view-reverse .pl-grid{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+@media(max-width:700px){
+ .sel-columns{grid-template-columns:1fr}
+ :is(#view-reverse,#view-selectmix,#view-evaluate) .pl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #view-selectmix .sel-columns .pl-grid{grid-template-columns:1fr}
+ :is(#view-reverse,#view-selectmix,#view-evaluate) .pl-grid label{min-width:0;font-size:13px}
+}
+@media print{.ax-report .sel-columns{display:block}.ax-report .sel-columns>div{padding:4pt 0;border:none}}

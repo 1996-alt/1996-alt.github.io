@@ -132,7 +132,8 @@
       const evidence=[r.use,r.cat,r.water,r.alias,r.name,...(r.kv||[]).map(pair=>pair.join(' '))].filter(Boolean);
       const reason=[];
       if(q.goal){
-        const hit=evidence.find(x=>purposes[q.goal].test(x));
+        const hit=evidence.find(x=>purposes[q.goal].test(x)&&
+          !(q.goal==='包装'&&/包装规格|形态及包装|供货包装|包装形式|纸袋|包装桶|kg\s*[/／]/i.test(x)));
         if(!hit)continue;
         reason.push('用途命中「'+hit+'」');
       }

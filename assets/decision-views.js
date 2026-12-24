@@ -150,6 +150,7 @@ window.createDecisionViews=function(ui){
     const nav=bar(box);
     button(nav,'记录试验',trialPage,true);
     button(nav,'设计试验 DOE',()=>go('doe'));
+    button(nav,'试验结果评价',()=>go('evaluate'));
     button(nav,'重新读取',()=>render('history'));
     button(nav,'质量趋势预测',()=>go('trend'));
     let data;

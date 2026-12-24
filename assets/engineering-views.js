@@ -319,6 +319,7 @@ window.createEngineeringViews=function(ui){
     add(hero,'strong',Object.values(context()).join('　/　'));
     add(hero,'h3',g.origin||'当前工况');
     const nav=baseline(hero);
+    jump(nav,'selectmix','配方智能选型');jump(nav,'evaluate','试验结果评价');
     jump(nav,'compare','配方方案');jump(nav,'reverse','反推参数');
     if(P.summary(g))stats(hero,[['线速',d.speed,'m/min'],['湿膜',d.film,'µm'],['干涂量',d.dry,'g/m²'],['净供液',d.flow,'L/min'],['理论脱除',d.mass,'kg/h'],['合格品成本',e?.r.per,'元/m²']]);
     files(hero,g.refs||(g.url?[[g.origin,g.url]]:[]));
@@ -410,5 +411,5 @@ window.createEngineeringViews=function(ui){
       if(!E.sameChecks(s.doe.plan,env,cap))err(h,'当前校核与生成时不同，请复核试验组合。');
     }
   }
-  return {pages,views:{doe,energy,multi,dashboard},report};
+  return {validEnergy,pages,views:{doe,energy,multi,dashboard},report};
 };

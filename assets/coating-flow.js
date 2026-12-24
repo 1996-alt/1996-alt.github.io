@@ -9,6 +9,7 @@
   const process=()=>w.ProcessLink;
   function note(id,v,data){
     cache.delete(id);
+    if(id==='capacity'&&w.Desk)w.AnalysisDesk?.capacityStatus(!!data);
     if(data&&['window','capacity','glue'].includes(id))cache.set(id,{v,data});
   }
   function button(parent,title,fn){

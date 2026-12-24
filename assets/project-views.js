@@ -127,9 +127,9 @@ window.createProjects=function(ui){
   function migrate(m){
     const doc=M.decode(localStorage.getItem(m.old+m.id));
     if(doc.meta.id!==m.id)throw Error('旧项目编号不匹配。');
-    if(!confirm('将旧工程复制到 V15.2？原件将保留，已归档工程需从列表查看。'))return;
+    if(!confirm('将旧工程复制到 V15.3？原件将保留，已归档工程需从列表查看。'))return;
     if(!save())throw Error(failure);
-    doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,42)+' · V15.2',rev:0,originId:m.id};
+    doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,42)+' · V15.3',rev:0,originId:m.id};
     write(doc);
     if(M.locked(doc.meta)){notice='旧归档已复制，使用「查看归档」查阅。';render('projects');return;}
     activate(doc);go('dashboard');
@@ -239,6 +239,7 @@ window.createProjects=function(ui){
     const row=add(host,'div',null,'pj-strip');
     const title=button(row,live()?heading(live()):'工程项目 · 临时工作区',()=>go('projects'));
     if(live())title.dataset.projectHeading='';
+    if(live()&&document.body.dataset.view==='projects')button(row,'工程总结',()=>go('analysis'));
     if(document.body.dataset.view==='dashboard')button(row,'跨项目待办',()=>checklist(true));
     if(live()){
       const msg=add(row,'span');msg.dataset.projectStatus='';status();
@@ -248,7 +249,7 @@ window.createProjects=function(ui){
     }else button(row,'建档并保存',()=>go('projects'));
   }
   function projects(host){
-    const msg=add(host,'p',notice||(current?'':'V15.2 · 本机项目。V15.1 可直接打开，旧版复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
+    const msg=add(host,'p',notice||(current?'':'V15.3 · 本机项目。V15.1、V15.2 可直接打开，旧版复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
     const attempt=fn=>{try{fn();}catch(e){msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});}};
     const currentMeta=live();
     if(currentMeta){
@@ -283,7 +284,7 @@ window.createProjects=function(ui){
     button(actions,'新建空白项目',()=>attempt(()=>begin(f.name.value,f.line.value,f.stage.value,false)),!!current);
     if(!current)txt(box,'建档复制当前产品条件的工况和分析。已有独立试验、路线、换算记录和仿真输入不自动复制。');
     const library=panel(host,'本机项目');
-    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14、V15.0、V15.1 或 V15.2 项目文件（不超过 6 MB），会创建副本。');
+    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14、V15.0、V15.1、V15.2 或 V15.3 项目文件（不超过 6 MB），会创建副本。');
     const query=controls(library,[['q','查找项目','text'],['stage','阶段筛选','select',[['','全部阶段'],...M.stages.map(x=>[x,x])]],['todo','待办筛选','select',[['','全部项目'],['open','有待处理异常'],['left','有未完成试验'],['stale','有待重算'],['late','已逾期']]]],{});
     query.q.placeholder='名称、编号、产线或基材';
     const file=add(library,'input');file.type='file';file.accept='.json,application/json';file.hidden=true;
@@ -320,7 +321,7 @@ window.createProjects=function(ui){
           if(m.owner||m.due)txt(c,[m.owner,m.due,!M.locked(m)&&m.stage!=='已完成'&&Q.overdue(m.due)?'已逾期':''].filter(Boolean).join(' · '));
           const b=bar(c);
           if(m.old){
-            button(b,m.old===M.legacy?'复制为 V15 并打开':'复制升级到 V15.2',()=>attempt(()=>migrate(m)),true);
+            button(b,m.old===M.legacy?'复制为 V15 并打开':'复制升级到 V15.3',()=>attempt(()=>migrate(m)),true);
             button(b,'导出原件',()=>attempt(()=>exportDoc(m.id,m.old)));continue;
           }
           if(M.locked(m)){

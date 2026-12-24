@@ -10,7 +10,7 @@ url='http://127.0.0.1:'+str(server.server_port)+'/'
 with sync_playwright() as pw:
  browser=pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL','chromium'),headless=True)
  errors=[]
- for scenario in ('order','projects','tracking','thermal','navigation','projectA','projectB','projectC','projectD','projectE','projectF','orderHistory','scope','conditions','source','legacy','detail','pmplan','pmqa','pmver','pmdoe','pmold','inbox','inboxReview','inboxCheck','inboxRace'):
+ for scenario in ('order','projects','tracking','thermal','navigation','projectA','projectB','projectC','projectD','projectE','projectF','orderHistory','scope','conditions','source','legacy','detail','pmplan','pmqa','pmver','pmdoe','pmold','inbox','inboxReview','inboxCheck','inboxRace','selectmix','rate','inverse','example'):
   print(scenario)
   p=browser.new_context(viewport={'width':1400,'height':950}).new_page()
   p.on('pageerror',lambda e:errors.append(e.message))
@@ -172,11 +172,11 @@ with sync_playwright() as pw:
    print('分区无效输入、恢复、价格、体系和路线反向带入通过')
   if scenario=='navigation':
    p.set_viewport_size({'width':375,'height':812})
-   for k in ['dashboard','projects','trace','route','report','experiment','energy','compare','history','doe','calc','analysis','quality','trend','defect','admin','chem','reverse','multi','optimize','sensitivity','chart','r1desk','slot','twin','peer','kb']:
+   for k in ['dashboard','projects','selectmix','evaluate','trace','route','report','experiment','energy','compare','history','doe','calc','analysis','quality','trend','defect','admin','chem','reverse','multi','optimize','sensitivity','chart','r1desk','slot','twin','peer','kb']:
     nav(k)
     assert L('body').get_attribute('data-view')==('route' if k=='report' else k),k
     assert p.evaluate('document.documentElement.scrollWidth')<=375,k
-   print('手机宽度 375 px 的 27 个导航入口通过')
+   print('手机宽度 375 px 的 29 个导航入口通过')
    p.set_viewport_size({'width':1400,'height':950})
    nav('calc')
    items=L('#calcNav button').all_text_contents()
@@ -602,7 +602,7 @@ with sync_playwright() as pw:
    old='coating.project.v15.'+obj['meta']['id'];raw=json.dumps(obj)
    hit('返回临时工作区')
    p.evaluate('([k,v])=>localStorage.setItem(k,v)',[old,raw])
-   p.reload();hit('复制升级到 V15.2');assert '1020.6' in txt()
+   p.reload();hit('复制升级到 V15.3');assert '1020.6' in txt()
    edit(湿料单价=15);nav('projects');hit('保存项目')
    assert p.evaluate('(k)=>localStorage.getItem(k)',old)==raw
    print('V15.0 原件保护通过')
@@ -674,6 +674,93 @@ with sync_playwright() as pw:
    dlg('关闭');hit('跨项目待办');assert 'OTHER' in txt('dialog')
    assert p.evaluate("localStorage.getItem('coating.project.v15.1.broken')")=='INVALID'
    print('损坏存档跳过、打开前版本核对通过')
+  if scenario=='selectmix':
+   choose('#coating','水性');nav('projects');val('[aria-label="新项目名称"]','TEST');hit('新建空白项目')
+   nav('selectmix')
+   choose('[aria-label="主材候选"]','0')
+   choose('[aria-label="辅材候选"]','0')
+   assert 'BYK-346' in txt() and 'Acronal 3608' in txt()
+   L('#view-selectmix summary').filter(has_text='目标混合固含').click()
+   val('[aria-label="合计投料 kg"]',100);val('[aria-label="目标混合固含 %"]',60)
+   hit('反算并填入试算区');assert '目标须在' in txt()
+   val('[aria-label="目标混合固含 %"]',52);hit('反算并填入试算区')
+   assert float(L('[aria-label="主材投料 kg"]').input_value())==87.5
+   assert float(L('[aria-label="辅材投料 kg"]').input_value())==12.5
+   p.set_viewport_size({'width':375,'height':812});assert p.evaluate('document.documentElement.scrollWidth')<=375
+   hit('写入配方综合计算')
+   assert L('#calcField-n1').input_value()=='Acronal 3608' and L('#calcField-s2').input_value()=='45'
+   assert L('#materialLink .mat-notes a').count()>=2
+   nav('projects');hit('保存项目');p.reload();hit('打开项目');nav('selectmix')
+   assert '52 %' in txt() and L('[aria-label="辅材投料 kg"]').input_value()=='12.5'
+   val('[aria-label="主材供货固含 %"]',69)
+   assert '写入配方综合计算' not in txt()
+   nav('projects');val('[aria-label="新项目名称"]','BLANK');hit('新建空白项目')
+   nav('selectmix');assert not L('[aria-label="主材候选"]').input_value()
+   print('选型、固含反算、材料来源、手机与工程隔离通过')
+  if scenario=='rate':
+   choose('#coating','水性');nav('projects');val('[aria-label="新项目名称"]','TEST');hit('新建空白项目')
+   nav('selectmix')
+   choose('[aria-label="主材候选"]','0')
+   choose('[aria-label="辅材候选"]','0')
+   val('[aria-label="主材投料 kg"]',100);val('[aria-label="辅材投料 kg"]',1)
+   hit('写入配方综合计算')
+   choose('#calcField-pricing','on');val('#calcField-price1',10);val('#calcField-price2',10)
+   hit('加入方案对比');dlg('保存并对比');hit('采用方案')
+   val('dialog [aria-label^="额外备料加成"]',5)
+   dlg('保存参数')
+   nav('experiment')
+   for n in (1,2):
+    for k,v in dict(Batch='TEST-'+str(n),Speed=25,Flow=1500,Width=1200,Gap=100,Wet=50,Dry=21.6,Defect=0.4).items():val('#exp'+k,v)
+    choose('#expStatus','stable');hit('保存试验')
+   nav('evaluate');choose('[aria-label="干涂量依据"]','manual')
+   for label,v in [('独立目标',21.6),('允许绝对偏差',0.2),('允许最高缺陷率',0.5),('原料成本上限',1)]:
+    val('[aria-label^="'+label+'"]',v)
+   assert '优先复验 F1' in txt() and '0.428565' in txt()
+   hit('预览复验工况');assert L('dialog [aria-label^="线速"]').input_value()=='25';dlg('关闭')
+   p.set_viewport_size({'width':375,'height':812});assert p.evaluate('document.documentElement.scrollWidth')<=375
+   nav('projects');hit('保存项目');p.reload();hit('打开项目');nav('projects');hit('工程总结')
+   assert '优先复验 F1' in txt()
+   with p.expect_download() as download:hit('下载工程总结')
+   report=download.value.path().read_text(encoding='utf-8-sig')
+   assert '优先复验 F1' in report and 'TEST-1' not in report and 'https://' in report
+   edit(面积良率=40);assert '优先复验' not in txt() and '成本超限' in txt()
+   edit(面积良率=100);assert '优先复验' in txt()
+   nav('quality');choose('#view-quality [aria-label="关联历史试验"]',0)
+   val('#view-quality textarea','1 2 3 4 5 6');val('#view-quality [aria-label="规格上限 USL"]',5);hit('分析数据')
+   nav('evaluate');assert '关联异常未关闭' in txt() and '预览复验工况' not in txt()
+   nav('trace');val('#view-trace [aria-label="处理或复核说明"]','QC');val('#view-trace [aria-label="复测读数"]',4);hit('复核完成')
+   nav('evaluate');assert '优先复验 F1' in txt()
+   val('[aria-label="允许最高缺陷率 %"]',0)
+   nav('analysis');assert '缺陷超限' in txt() and '优先复验' not in txt()
+   nav('compare');hit('复制到配方草稿');assert L('#calcField-price1').input_value()=='10'
+   assert p.evaluate('window.MaterialTools.snapshot().active.map(x=>x.row)')==[1,2]
+   print('工程选材、版本及来源回填、结果评价、良率与异常联动、总结导出通过')
+  if scenario=='inverse':
+   nav('projects');val('[aria-label="新项目名称"]','INV');hit('新建空白项目')
+   hit('预览虚构工况');dlg('保存参数')
+   nav('reverse');hit('加载虚构算例')
+   for label,v in [('期望线速',25),('订单净运行上限',1.1),('有效烘程',15),('最低停留时间',30)]:
+    val('#view-reverse [aria-label^="'+label+'"]',v)
+   assert '23.9234' in txt() and '28.5714' in txt() and '1.5 L/min' in txt()
+   p.set_viewport_size({'width':375,'height':812});assert p.evaluate('document.documentElement.scrollWidth')<=375
+   hit('预览写入全局参数');dlg('保存参数')
+   nav('analysis');assert '反推试算 23.9234' in txt() and '1.05263 h' in txt()
+   edit(订单合格面积=3600);assert '反推条件已变更' in txt() and '反推试算 23.9234' not in txt()
+   nav('reverse');assert '无交集' in txt() and '预览写入全局参数' not in txt()
+   nav('projects');hit('保存项目');p.reload();hit('打开项目')
+   nav('analysis');assert '无交集' in txt()
+   nav('reverse');val('#view-reverse [aria-label^="有效烘程"]','')
+   nav('analysis');assert '反推试算 ' not in txt()
+   print('订单、烘程、供液反推与写回、失效刷新通过')
+  if scenario=='example':
+   nav('projects');val('[aria-label="新项目名称"]','DEMO');hit('新建空白项目')
+   hit('预览虚构工况');dlg('保存参数');nav('experiment')
+   for k,v in dict(Batch='DEMO-A',Speed=25,Flow=1500,Width=1200,Gap=100,Wet=50,Dry=21.6,Defect=0.4).items():val('#exp'+k,v)
+   choose('#expStatus','stable');hit('保存试验')
+   assert 'DEMO-A' not in txt('#expCompare')
+   hit('试验结果评价');assert '示例工况不生成正式试验推荐' in txt()
+   nav('history');assert '当前产品条件 0 条 · 示例 1 条' in txt()
+   print('示例输入不纳入正式评价通过')
   p.context.close()
   assert not errors,errors
  browser.close()

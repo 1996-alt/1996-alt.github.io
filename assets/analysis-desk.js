@@ -118,6 +118,7 @@
     const state=space(),plans=state.plans;
     const actions=bar(host);
     button(actions,'打开配方综合计算',()=>api.open('glue'),true);
+    button(actions,'配方智能选型',()=>go('selectmix'));
     button(actions,'选取材料',()=>api.select());
     button(actions,'配方成本优化',()=>go('optimize'));
     button(actions,'多目标配方优化',()=>go('multi'));
@@ -164,14 +165,18 @@
     draw();
   }
   function compareRefresh(){render('compare');}
-  const reverseFields=[['thickness','目标干膜 µm'],['dryRho','干膜表观密度 g/cm³'],['solid','质量固含 %'],['rho','湿液密度 g/cm³'],['width','有效涂宽 mm'],['vMin','试机线速下限 m/min'],['vMax','试机线速上限 m/min'],['hMin','试机湿膜下限 µm'],['hMax','试机湿膜上限 µm'],['speedTol','线速波动 ±%'],['hTol','湿膜波动 ±µm'],['feed','净供液约束','select',[['off','不叠加'],['on','使用流量上下限']]],['qMin','下限 L/min'],['qMax','上限 L/min']];
+  const reverseFields=[['thickness','目标干膜 µm'],['dryRho','干膜表观密度 g/cm³'],['solid','质量固含 %'],['rho','湿液密度 g/cm³'],['width','有效涂宽 mm'],['vMin','试机线速下限 m/min'],['vMax','试机线速上限 m/min'],['hMin','试机湿膜下限 µm'],['hMax','试机湿膜上限 µm'],['speedTol','线速波动 ±%'],['hTol','湿膜波动 ±µm'],['feed','净供液约束','select',[['off','不叠加'],['on','使用流量上下限']]],['qMin','下限 L/min'],['qMax','上限 L/min'],
+    ['preferred','期望线速 m/min'],['hours','订单净运行上限 h'],['oven','有效烘程 m'],['seconds','最低停留时间 s']];
   function reverseSummary(out,x){
     const {data:d,v,cap}=x;
     stats(out,[['目标干膜',+v.thickness,'µm'],['所需湿膜',d.film,'µm'],['干涂量',d.dry,'g/m²'],['湿涂量',d.wet,'g/m²']]);
     if(cap)txt(out,'热量核算采用进料 '+cap.tin+' ℃、最低停留 '+cap.target+' s、各区净功率 '+Array.from({length:+cap.zones},(_,i)=>cap['kw'+(i+1)]).join(' / ')+' kW。');
     if(!d.ok){err(out,d.reason);return;}
     add(out,'p','可选设定线速 '+fmt(d.lo)+' – '+fmt(d.hi)+' m/min　·　上限受'+d.limit+'约束','pl-info');
-    stats(out,[['中点试算线速',d.speed,'m/min'],['净供液量',d.flow,'L/min'],['湿液用量',d.rate,'kg/min'],['理论脱除量',d.mass,'kg/h']]);
+    if(d.minimum!=null)txt(out,'按合格面积 '+v.good+' m²、良率 '+v.yieldRate+'% 和净运行 '+v.hours+' h，设定线速须 ≥ '+fmt(d.minimum)+' m/min。预计运行 '+fmt(d.hours)+' h，负偏差下 '+fmt(d.slowHours)+' h。');
+    if(d.dwell!=null)txt(out,'有效烘程 '+v.oven+' m，要求 ≥ '+v.seconds+' s。波动下最短停留 '+fmt(d.stay)+' s，设定线速须 ≤ '+fmt(d.dwell)+' m/min。');
+    if(d.preferred!=null)txt(out,'期望 '+fmt(d.preferred)+' m/min，'+(d.preferred===d.speed?'处于区间内。':'超出范围，按最近边界试算，边界一侧无额外余量。')+' 区间中点 '+fmt(d.center)+' m/min。');
+    stats(out,[[d.preferred==null?'中点试算线速':'目标试算线速',d.speed,'m/min'],['净供液量',d.flow,'L/min'],['湿液用量',d.rate,'kg/min'],['理论脱除量',d.mass,'kg/h']]);
     txt(out,'波动所需流量 '+fmt(d.qLo)+'–'+fmt(d.qHi)+' L/min，干膜估计 '+fmt(d.lowDry)+'–'+fmt(d.highDry)+' µm。'+(cap?'已按湿膜上限重算各区热量。':'未叠加干燥约束。'));
     txt(out,'试机线速 '+v.vMin+'–'+v.vMax+' m/min，湿膜 '+v.hMin+'–'+v.hMax+' µm，波动 ±'+v.speedTol+'% 与 ±'+v.hTol+' µm。'+(v.feed==='on'?'净供液 '+v.qMin+'–'+v.qMax+' L/min。':'未限制净供液。'));
   }
@@ -181,6 +186,9 @@
     txt(box,'按质量固含和两种密度换算。请填同一设备、材料和工况的实测稳定边界。中点用于试算，不代表最优或安全生产速度。');
     const shared={width:d.width,thickness:d.dryFilm,solid:d.solid,rho:d.rho,dryRho:d.dryRho};
     const fields=controls(box,reverseFields,state.reverseDraft||{...shared,speedTol:0,hTol:0,feed:'off'});
+    for(const k of ['preferred','hours','oven','seconds'])fields[k].placeholder='可选';
+    txt(box,'订单净运行上限按全局合格面积和良率折算，排除停机。有效烘程与最低停留须成对填写。期望线速留空时选区间中点。');
+    txt(box,'订单 · '+(P.orderSummary(g)||'未填合格面积')+'　'+(g.formulaId?'配方 F'+g.formulaId:'未绑定配方'));
     if(state.adopted)txt(box,'下方沿用已写入的反推边界。若修改计算条件，请重新预览并保存。');
     const actions=bar(box);
     const fill=o=>{for(const [k,v] of Object.entries(o))if(fields[k])fields[k].value=v??'';};
@@ -190,9 +198,12 @@
     const out=add(host,'section',null,'ax-card');
     function draw(){
       out.replaceChildren();
-      const v=values(fields);state.reverseDraft=v;state.reverse=null;
+      const v=values(fields);
+      if(v.hours){v.good=d.area;v.yieldRate=d.yieldRate;}
+      state.reverseDraft=v;state.reverse=null;
+      if(state.adopted)state.reverseEdited=Object.keys(fields).some(k=>String(state.adopted.v[k]??'')!==v[k])||!!state.adopted.cap!==heat.checked;
       for(const k of ['qMin','qMax'])fields[k].parentNode.hidden=v.feed!=='on';
-      const cap=C.read('capacity')?.v||state.adopted?.cap;
+      const cap=C.read('capacity')?.v||(!state.capacityInvalid&&state.adopted?.cap);
       const ready=cap&&C.compatible(d,g,cap,true)&&['solid','rho','width','dryRho'].every(k=>Number(v[k])===Number(d[k]));
       heat.disabled=!ready;
       desc.textContent=ready?'沿用干燥分析的挥发组成、进料温度、分区与净功率，请先核对。':'先将同一涂液、涂宽和挥发组成带入干燥能力，核实分区参数。';
@@ -204,7 +215,8 @@
       try{
         if(heat.checked&&!ready){heat.disabled=false;throw Error('干燥数据不匹配，请重新核算或取消叠加。');}
         if(Object.values(fields).some(c=>!c.parentNode.hidden&&!c.validity.valid))throw Error('请核对输入。');
-        const record={v,cap:heat.checked?cap:null,data:M.reverse(v,heat.checked?cap:null),demo:state.demo};
+        if(v.hours&&!d.area)throw Error('请先在全局参数填写订单合格面积，或清空净运行上限。');
+        const record={v,cap:heat.checked?cap:null,data:M.reverse(v,heat.checked?cap:null),demo:!!(state.demo||g.trialDemo)};
         state.reverse=record;
         if(record.demo)err(out,'含虚构算例条件，仅供演示。');
         reverseSummary(out,record);
@@ -213,15 +225,17 @@
         button(b,'预览写入全局参数',()=>{
           const changed=['solid','rho','dryRho'].some(k=>+v[k]!==d[k]);
           const patch={basis:'dry',amount:a.dry,solid:v.solid,width:v.width,rho:v.rho,dryRho:v.dryRho,speed:a.speed,reverseKey:++nextTrial};
+          if(v.seconds){patch.target=v.seconds;patch.length=v.oven;}
           if(record.demo)patch.trialDemo=true;else delete patch.trialDemo;
-          if(changed)Object.assign(patch,{origin:'反推输入',url:'',mix:[],price:'',visc:'',range:null,target:'',planKey:null});
+          if(changed)Object.assign(patch,{origin:'反推输入',url:'',mix:[],price:'',visc:'',range:null,target:v.seconds||'',planKey:null});
           space().pending={id:patch.reverseKey,record};
-          P.edit(patch,'试算中点，保存后可预览带入供液、工艺窗口或干燥工具。'+(changed?'涂液物性已变，原挥发组成和单价已清除。':''));
+          P.edit(patch,'试算线速 '+fmt(a.speed)+' m/min，保存后可预览带入供液、工艺窗口或干燥工具。'+(changed?'涂液物性已变，原挥发组成和单价已清除。':''));
         },true);
         button(b,'查看工艺报告',()=>go('analysis'));
       }catch(e){txt(out,'填写目标和边界后自动计算。');err(out,e.message);}
     }
     button(actions,'读取全局参数',()=>{fill(shared);draw();});
+    button(actions,'读取线速与烘程',()=>{fill({preferred:d.speed,oven:d.length,seconds:d.target});draw();});
     button(actions,'读取工艺窗口',()=>{
       const v=C.read('window')?.v;
       if(!v){err(out,'尚无有效的窗口结果。请先打开工艺窗口核对边界。');return;}
@@ -231,7 +245,7 @@
     button(actions,'工艺敏感性分析',()=>go('sensitivity'));
     button(actions,'干燥能力',()=>P.go('capacity'));
     button(actions,'加载虚构算例',()=>{
-      fill({thickness:16,dryRho:1.35,solid:40,rho:1.08,width:1200,vMin:20,vMax:60,hMin:40,hMax:60,hTol:2,speedTol:5,feed:'on',qMin:1,qMax:3});
+      fill({hours:'',preferred:'',oven:'',seconds:'',thickness:16,dryRho:1.35,solid:40,rho:1.08,width:1200,vMin:20,vMax:60,hMin:40,hMax:60,hTol:2,speedTol:5,feed:'on',qMin:1,qMax:3});
       heat.checked=false;state.demo=true;draw();
     });
     button(actions,'清空反推',()=>{delete state.reverseDraft;delete state.adopted;state.demo=false;state.heat=false;state.reverse=null;render('reverse');});
@@ -438,6 +452,8 @@
     if(w.Projects.live())txt(title,'工程编号 '+w.Projects.scope().slice(0,8)+' · '+w.Projects.live().stage);
     txt(title,Object.values(ctx).join(' · ')+'　'+new Date().toLocaleString('zh-CN')+'　'+w.APP_VERSION.v);
     txt(title,'本页分析快照，仅供工程核对。请核实示例参数。导出包括汇总及部分异常读数，请妥善保管。');
+    const saved=w.SelectionModel.validReverse(s,g);
+    selection.report(article,actions,engineering.validEnergy(),saved);
     const top=panel(article,'01　当前工况');
     if(d.order)txt(top,P.orderSummary(g));
     if(P.summary(g)||d.order){
@@ -458,12 +474,11 @@
     }else txt(comp,'尚无方案快照或比较条件不完整。');
     if(state.optPending||state.rankPending)err(comp,'全局订单已更新，请重新核算'+[state.optPending?'成本优化':'',state.rankPending?'多目标排序':''].filter(Boolean).join('和')+'。');
     const rec=panel(article,'03　目标反推与工况校核');
-    const saved=s.reverse||s.adopted;
     if(saved){
       if(saved.demo)err(rec,'含虚构反推条件。');
       txt(rec,'独立反推试算 · 涂宽 '+saved.v.width+' mm · 固含 '+saved.v.solid+'% · 湿液 / 干膜密度 '+saved.v.rho+' / '+saved.v.dryRho+' g/cm³');
       reverseSummary(rec,saved);
-    }else txt(rec,'未关联反推结果。');
+    }else txt(rec,s.reverse||s.adopted?'反推条件已变更，请重新核算。':'未关联反推结果。');
     const items=C.evidence(g);
     for(const t of items)add(rec,'p',t,'pl-info');
     if(!items.length)txt(rec,'当前工况尚无匹配的窗口、配方或干燥校核记录。');
@@ -504,7 +519,8 @@
   const sharedUi={install,useCondition,add,txt,err,bar,button,go,panel,input,grid,controls,values,stats,table,files,fmt,space,run,context,render,metrics,chart,api:()=>api};
   w.Projects=w.createProjects(sharedUi);
   const decisions=w.createDecisionViews(sharedUi),engineering=w.createEngineeringViews(sharedUi);
-  Object.assign(pages,decisions.pages,engineering.pages);
+  const selection=w.createSelectionViews(sharedUi);
+  Object.assign(pages,decisions.pages,engineering.pages,selection.names);
   function render(id){
     if(!Object.hasOwn(pages,id))return;
     const host=byId('view-'+id);host.replaceChildren();
@@ -515,15 +531,16 @@
     if(id!=='analysis')button(b,'工艺分析报告',()=>go('analysis'));
     if(w.Projects.live()||id==='dashboard')w.Projects.header(host);
     if(!w.Projects.live()&&id!=='projects')txt(host,'临时工作区 · 刷新前请在「工程项目」建档。独立保存的试验和路线保留在本机。');
-    ({projects:w.Projects.projects,trace:w.Projects.trace,compare,reverse,quality,analysis:report,...decisions.views,...engineering.views})[id](host);
+    ({selectmix:selection.selectmix,evaluate:selection.evaluate,projects:w.Projects.projects,trace:w.Projects.trace,compare,reverse,quality,analysis:report,...decisions.views,...engineering.views})[id](host);
   }
   function applied(g){
     const pending=space().pending;
     if(!pending||g.reverseKey!==pending.id)return;
     const {data:a,v}=pending.record,d=P.derive(g);
-    if([['rho',v.rho],['dryRho',v.dryRho],['width',v.width],['solid',v.solid],['speed',a.speed],['dry',a.dry]].every(([k,x])=>Math.abs(d[k]-x)<1e-8)&&(!pending.record.cap||C.compatible(d,g,pending.record.cap,true))){
+    if(w.SelectionModel.orderValid(v,d)&&(!v.oven||+v.oven===d.length&&+v.seconds===d.target)&&
+      [['rho',v.rho],['dryRho',v.dryRho],['width',v.width],['solid',v.solid],['speed',a.speed],['dry',a.dry]].every(([k,x])=>Math.abs(d[k]-x)<1e-8)&&(!pending.record.cap||C.compatible(d,g,pending.record.cap,true))){
       const s=run();
-      s.adopted=pending.record;s.reverseDraft={...v};s.demo=pending.record.demo;s.heat=!!pending.record.cap;
+      s.reverse=null;s.reverseEdited=false;s.adopted=pending.record;s.reverseDraft={...v};s.demo=pending.record.demo;s.heat=!!pending.record.cap;
     }
     delete space().pending;
   }
@@ -584,11 +601,11 @@
       render(document.body.dataset.view);
     });
   }
-  w.AnalysisDesk={initialize,changing,pages,open:go,diagnosis:items=>{run().diagnosis=items;},
+  w.AnalysisDesk={initialize,changing,pages,open:go,capacityStatus:valid=>{run().capacityInvalid=!valid;},diagnosis:items=>{run().diagnosis=items;},
     limits(g){
       if(!g.reverseKey||g!==P.shared())return null;
       const t=run().adopted;
-      if(!t)return null;
+      if(!t||!w.SelectionModel.validReverse(run(),g)||run().reverseEdited)return null;
       const {v}=t;
       const keys=['vMin','vMax','hMin','hMax','hTol','speedTol',...(v.feed==='on'?['qMin','qMax']:[])];
       return {feed:v.feed,...Object.fromEntries(keys.map(k=>[k,+v[k]]))};

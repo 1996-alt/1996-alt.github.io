@@ -236,6 +236,13 @@
     if(s.routeDraft)check(s.routeDraft.values.length===Object.keys(w.CoatingRoute.fields).length&&typeof s.routeDraft.route==='string');
     if(s.trialDraft)check(s.trialDraft.values.length===10);
     if(s.batches)check(Array.isArray(s.batches));
+    for(const v of [s.brief,s.criteria,s.basket?.balance])if(v!=null)
+      check(object(v)&&Object.values(v).every(x=>typeof x==='string'));
+    if(s.basket!=null){
+      check(object(s.basket));
+      for(const t of [s.basket.base,s.basket.aid])if(t!=null)
+        check(object(t)&&nonempty(t.id)&&typeof t.kg==='string');
+    }
     function restoreRoute(r){
       check(w.CoatingRoute.sameContext(r.context,meta.context)&&nonempty(r.context.route)&&date(r.generated_at)&&uid(r.run_id));
       r.results=w.CoatingRoute.calculate(r.inputs);
