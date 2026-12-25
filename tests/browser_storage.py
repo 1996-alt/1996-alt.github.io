@@ -18,12 +18,12 @@ def exercise(browser,url,local=True):
   if block:p.add_init_script("Object.defineProperty(window,'indexedDB',{value:undefined})")
   p.goto(url,timeout=60000)
   p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=90000)
-  assert p.evaluate('APP_VERSION.v').endswith('public-16.4.4')
+  assert p.evaluate('APP_VERSION.v').endswith('public-16.5')
   return p
  p=new()
  def hit(name,scope=None):
   (scope or p).get_by_role('button',name=name,exact=True).first.click()
- def nav(key):p.locator('[data-page="'+key+'"]').click()
+ def nav(key):p.evaluate('k=>document.querySelector("#sideNav [data-key=\\""+k+"\\"]").click()',key)
  def add(name):
   nav('projects');p.get_by_label('新项目名称').fill(name);hit('新建空白项目');nav('projects')
  def flush():p.evaluate('ProjectStore.flush()')

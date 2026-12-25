@@ -91,7 +91,7 @@
     shade.hidden = !show;
     open.setAttribute('aria-expanded', String(show));
     document.body.classList.toggle('menu-open', show);
-    document.querySelectorAll('main,footer,.context-bar,#mobileDock').forEach(el => el.inert = show);
+    document.querySelectorAll('main,footer,.context-bar,#mobileDock,#pwaDock').forEach(el => el.inert = show);
     if (focus && small.matches) (show ? byId('closeRail') : open).focus({preventScroll:true});
   }
   open.onclick = () => menu(true);

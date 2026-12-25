@@ -2,6 +2,15 @@
 
 [打开工作台](https://1996-alt.github.io/) · [路线估算与报告](https://1996-alt.github.io/integrated.html) · [计算工具](https://1996-alt.github.io/index.html?view=calc) · [溶剂与材料](https://1996-alt.github.io/index.html?view=chem&sec=solvent)
 
+## 2026.12.25 V16.5 手机端体验与 PWA 全屏离线版
+
+手机浏览器可直接使用。安卓 Chrome 可按提示安装；iPhone 请用 Safari 打开后点分享 → 添加到主屏幕。首次安装后请保持联网，待离线包就绪再断网。公开版继续只收录脱敏资料与计算工具。
+
+- **安装与离线**　新增 `manifest.webmanifest` 与图标集，支持全屏 standalone。HTML 导航采用联网优先、离线回退缓存，并保留 `?calc=`、`?ck_*` 等查询参数。发现新版服务工作线程时会提示刷新。
+- **手机操作**　窄屏提供底部快捷导航（资料检索 / 缺陷宝典 / 计算工具 / 工艺工作台 / 更多），输入框字号不小于 16px，并适配刘海安全区。安装提示可关闭，关闭后不再打扰。
+- **兼容**　保留原 `#tabs`、计算深链、复制工具链接，以及 6 项计算器带入驾驶舱的横幅、高亮与撤销。工程数据结构仍为 V16.4.4。
+- **验证**　运行 `node tests/pack.cjs` 与 `python tests/browser_pwa_mobile.py`。测试只使用合成数据。
+
 ## 2026.12.25 V16.4.4 数据底座增强版
 
 建议先导出加密工程备份，再从[我的](https://1996-alt.github.io/index.html?view=admin)检查更新。下载完成后关闭全部本站窗口，重新打开原网址。请保留浏览器站点数据。

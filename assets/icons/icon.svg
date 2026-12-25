@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="涂布工艺助手">
+  <rect width="512" height="512" rx="108" fill="#0f6c62"/>
+  <rect x="92" y="118" width="328" height="58" rx="16" fill="#f5f7f6"/>
+  <rect x="92" y="196" width="328" height="58" rx="16" fill="#d7efe9"/>
+  <rect x="92" y="274" width="328" height="58" rx="16" fill="#8fd0c4"/>
+  <rect x="92" y="352" width="328" height="42" rx="14" fill="#f5f7f6" opacity=".92"/>
+  <circle cx="392" cy="147" r="14" fill="#0f6c62"/>
+</svg>
