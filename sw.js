@@ -1,7 +1,15 @@
 // Explicit public file list. Regenerate the integrity table with node tests/pack.cjs --write.
 'use strict';
 const FILES={
-  "app.webmanifest": "7538676c6b7a27cddbd550fa25fdcc970f7723e2bb60a42d11351a8a68b85c70",
+  "app.webmanifest": "ccaf9573e722c8b2b139c72bd2a9dc164b75756e75287240d9e4a133083d9e8e",
+  "manifest.webmanifest": "63d20166a3d2009a9e024fe40bdcf87ba46ddc692eaea6402f3398acd7e4dade",
+  "assets/icons/icon.svg": "e075460cffe270cb2e7cf5ce9058162dda01a9c0f7e136cab0e4437285271eda",
+  "assets/icons/icon-192.png": "df98147e6552bf5ed1a6d1f7d007c20298fbc67acc17b791d0e753cfb568ec6c",
+  "assets/icons/icon-512.png": "d858eb9414b3d39a8c6c2b7060137ef310504378012d899e6bf24346cf2cbb97",
+  "assets/icons/icon-maskable-512.png": "fc916ef0f109c34fad4240d93db521042870977e09e4a097519fb21ef9cef234",
+  "assets/icons/apple-touch-icon-180.png": "89e6ece1eff67d60b59f035dd8f283d28193a9dcba3ec193e98e62bae618f1cb",
+  "assets/mobile-pwa.css": "8c2d4e0b0c73192608fb4173cb8dcb76a34da2f58612e54dfdb977446330ac56",
+  "assets/mobile-pwa.js": "1150248e27b680e4038714d12a3a5bb5116f08b82811270d23283de1dd7b2f1c",
   "assets/amine-refs.js": "a7fa484c83c77849b83c1d14b4614a88a5760bf5e2b1071f970bf5250cb586e4",
   "assets/analysis-desk.js": "4cf9bf4bcfbc95525879d5625c59fb7a0b7ccdd78af1215f5a69429f8cbcadba",
   "assets/analysis-model.js": "27aec48a94048f8222a2c47bdfaddf97d88d257ff7d8906483c7a141afe9e5d1",
@@ -28,7 +36,7 @@ const FILES={
   "assets/decision-model.js": "bae00e233b4377598e6f3a102a3fa83c4f231e1149b7ff9ad9b6e8383c81b13c",
   "assets/decision-views.js": "ed3228cf8aacc9622f78736b27679e901786c87e2148528897ceb50795869ce9",
   "assets/defects.min.js": "a6584f32e9be16528860424b8e60e7d54ba78073f8cec82f313b7f4ce153d1b2",
-  "assets/desk-shell.js": "2dd02c4f86dee9aab6c45a182c96f334025c44b10460b92b4577320537701e37",
+  "assets/desk-shell.js": "595229ec16709ddd6882303c8588acc902bc212531a436ab22b23d8dc565864c",
   "assets/drying-capacity.js": "30102a62cbfa27facbffd5cbc2c6a707ea4d027ffb147da35b3f3538926d56aa",
   "assets/engineering-views.js": "d98f2acdeca108c4707bdf86cf3a63f8c5fcfa564df711ec91ebd146330d224d",
   "assets/engineering.js": "c7cab13c12802a676b78ae20ed918ef5509234bd43edeb8f9027f3bc4a8636f9",
@@ -50,7 +58,7 @@ const FILES={
   "assets/material-library.js": "dcf5f873f3ccd154234b441bd493f7d4d762cf2dac67de218317dadfd2dbcf21",
   "assets/material-tools.js": "e758d7902754ec0376e8616d304d457008a5fbc815f347ec58a21b933953d5b3",
   "assets/materials.css": "d7c7b6bc4fc55d812d4fc9b48a0072528ce3f6052e7ebc292fa8af7235cdf9a9",
-  "assets/mobile-app.js": "ab07aba78f7fa56f8c5da1828a5cc9667e13a8397be1a0380252a3de279bfcd4",
+  "assets/mobile-app.js": "a9dd27a394f0661f525965a47b329a52f2f0c71d0609287db6dcc2c73201f562",
   "assets/mobile.css": "0ee29e612704c28ac67fbe0dd8f800defc19988f5094febb1fa9880f248d873d",
   "assets/offline-enhance.css": "86747eb3871c8859c5f3860eb382f1e79bb06417cfefd4ab5600b1bea524b2c5",
   "assets/offline-enhance.js": "aabdab6d7be54549df670aa3b0718c2763c53f80eb5d856c42ba523dc0128174",
@@ -91,18 +99,18 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "58a1f2e202c67730e0b9d8db26cb514cdd81caacac00f15550faccadcfb5dff4",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "5966e294c102081d882ab697df067e5884554c6abb69bb5f535bcbeb0f0154e1",
+  "assets/version.min.js": "cbba9d58942cf6330fa104398da9ac55a310301e87c7d305886f7f7e2991881f",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
   "assets/vhb.css": "f97a4b86d4f1ef161718644a4f6dcdff1f795ce07aa5930ed42830d8830ec34a",
   "assets/waterborne.js": "a661a561ac60efb8f16921f6b6f9d01b43bb73d3437c95bcdc344e3470c7d272",
   "assets/xlsx-lite.min.js": "77f0acc7c4b52d6b6e4d70c329e8e97046d2c176945ac05ad9d8e12ffd3ebc74",
   "charts/solvent-lel.html": "80cf33f327dc6e56ba4ebdfc939da8e70fa361665fc859a3f117439e9617f7c2",
-  "index.html": "8a9800fb75b3c1d0248c9898972bd5fb165f1c411cce16eda4777bc3acfe794b",
-  "integrated.html": "3a642e5950306a173fbcf1a008cd56c119d7aa1d1d1f641addcea983b64b4dec",
-  "twin/coating-line-cockpit.html": "37f9298d9c9a0738745709e737ba4f3b03f4be1d1f4a1ae7ecb937281f7238dd"
+  "index.html": "8e9e819296b3bb5da4e66102a262320abc6f1a5865908180a40bd3789fcd8b90",
+  "integrated.html": "266d75b93a3eefa2bf53fe5fa6c57d0ee931f8f28e07daf708c4286a813bf5ac",
+  "twin/coating-line-cockpit.html": "b3321056cd6ef6f438c110a56a08832253ac06258ee82e259dd613fe46b750ff"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'a05173d1d5b0300f0e00';
+const CACHE=PREFIX+'609018777f739e0d0bed';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');
@@ -126,12 +134,12 @@ async function fill(){
   }));
 }
 self.addEventListener('install',e=>e.waitUntil(fill()));
-// Do not skipWaiting. Keep the previous build in use until all its windows have closed.
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const name of await caches.keys())if(name.startsWith(PREFIX)&&name!==CACHE)await caches.delete(name);
   await self.clients.claim();
 })()));
 self.addEventListener('message',e=>{
+  if(e.data==='skip-waiting'){self.skipWaiting();return;}
   if(!e.ports[0]||!['check-pack','repair-pack'].includes(e.data))return;
   e.waitUntil((async()=>{
     try{
@@ -142,6 +150,9 @@ self.addEventListener('message',e=>{
     }catch{e.ports[0].postMessage(false);}
   })());
 });
+function isHTML(path,request){
+  return path.endsWith('.html')||request.mode==='navigate'||request.destination==='document';
+}
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||e.request.headers.has('Range'))return;
   const target=new URL(e.request.url);
@@ -150,8 +161,28 @@ self.addEventListener('fetch',e=>{
   if(!path)return;
   e.respondWith((async()=>{
     const cache=await caches.open(CACHE);
+    if(isHTML(path,e.request)){
+      try{
+        const fresh=await fetch(e.request,{credentials:'omit'});
+        if(fresh&&fresh.ok){
+          try{await cache.put(url(path),fresh.clone());}catch{}
+          return fresh;
+        }
+      }catch{}
+      const cached=await cache.match(url(path));
+      if(cached)return cached;
+      return new Response('离线文件缺失，请联网后重新打开，或在「我的」中检查更新。',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}});
+    }
     const response=await cache.match(url(path));
-    if(response)return response;
+    if(response){
+      e.waitUntil((async()=>{
+        try{
+          const fresh=await fetchVerified(path);
+          await cache.put(url(path),fresh.clone());
+        }catch{}
+      })());
+      return response;
+    }
     try{
       const r=await fetchVerified(path);
       try{await cache.put(url(path),r.clone());}catch{}

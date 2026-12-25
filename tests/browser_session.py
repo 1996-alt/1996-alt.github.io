@@ -18,7 +18,7 @@ def exercise(b,url):
   nav('projects');p.get_by_label('新项目名称').fill(name);hit('新建空白项目')
  p.goto(url,timeout=70000)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.4.4')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.5')
  c.set_offline(True);p.reload()
  def dlg(n):hit(n,'dialog[open]:last-of-type')
  def v(k):return L('#exp'+k).input_value()
@@ -36,7 +36,7 @@ def exercise(b,url):
  for w in (320,375,390,412,768):
   p.set_viewport_size(dict(width=w,height=812))
   p.evaluate('FieldSession.focus()')
-  assert p.evaluate('''()=>{const a=expSave.getBoundingClientRect(),b=mobileDock.getBoundingClientRect();
+  assert p.evaluate('''()=>{const a=expSave.getBoundingClientRect(),dock=document.getElementById("pwaDock")||mobileDock,b=dock.getBoundingClientRect();
    return document.documentElement.scrollWidth<=innerWidth&&a.top>0&&a.bottom<=b.top&&a.height>=44}'''),w
  p.set_viewport_size(dict(width=375,height=812))
  setfields(Batch='LOCAL-164',Speed=30,Flow=1800,Width=1200,Wet=50,Dry=21.6,Gap=90,Defect=0.9,Note='NOTE-164')

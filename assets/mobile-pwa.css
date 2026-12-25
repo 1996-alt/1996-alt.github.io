@@ -1,0 +1,194 @@
+/* 手机端与 PWA 增强层：不改原有桌面工作台结构。 */
+:root{
+  --pwa-dock-h: calc(58px + env(safe-area-inset-bottom, 0px));
+  --pwa-accent: #0f6c62;
+  --pwa-bg: #f5f7f6;
+}
+html,body{max-width:100%;}
+html{overflow-x:hidden;}
+body{overflow-x:hidden;}
+img,svg,video,canvas,iframe{max-width:100%;}
+button,a,[role="button"],input,select,textarea,summary{touch-action:manipulation;}
+
+#pwaDock,#pwaMore,#pwaInstall,#pwaUpdate{display:none;}
+#pwaDock button,#pwaMore button,#pwaInstall button,#pwaUpdate button{
+  touch-action:manipulation;
+  min-height:44px;
+}
+
+@media screen and (max-width:768px){
+  html,body{overflow-x:hidden;}
+  body{
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: calc(var(--pwa-dock-h) + 12px);
+  }
+  .context-bar{
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .context-fields{min-width:0;}
+  .context-fields select,.desk-state strong{max-width:100%;}
+  #openRail,.context-bar button{min-width:44px;min-height:44px;}
+  #mobileDock{display:none !important;}
+  :root{--dock-h: var(--pwa-dock-h);}
+
+  input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=range]):not([type=hidden]),
+  select,textarea{
+    font-size:16px !important;
+    min-height:44px;
+  }
+  button,.tabs button,#calcNav button,.pl-bar button,.ax-top button{
+    min-height:44px;
+    touch-action:manipulation;
+  }
+
+  .calc-layout,.chem-layout,.edit-layout,.pl-grid,.ax-view .pl-grid{
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  #calcForm,.calc-fields,.field{min-width:0;max-width:100%;}
+  #calcForm{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
+  .table-wrap,.ax-scroll,#propTable,#solventTable{
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    max-width:100%;
+  }
+  table{max-width:none;}
+
+  #t3dCockpit,iframe#t3dCockpit{
+    width:100%;
+    min-height:70vh;
+    max-width:100%;
+  }
+  #view-twin,#view-slot{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+
+  #pwaDock{
+    position:fixed;
+    left:0;right:0;bottom:0;
+    z-index:240;
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    height:var(--pwa-dock-h);
+    padding:4px env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+    box-sizing:border-box;
+    background:rgba(255,255,255,.97);
+    border-top:1px solid #d5e3df;
+    box-shadow:0 -6px 18px rgba(15,108,98,.08);
+  }
+  #pwaDock button{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    margin:0;
+    padding:0 2px;
+    border:0;
+    background:none;
+    color:#4d635e;
+    font:600 11px/1.2 system-ui,sans-serif;
+    min-width:0;
+    min-height:44px;
+  }
+  #pwaDock button[aria-current]{color:var(--pwa-accent);}
+  #pwaDock svg{width:22px;height:22px;stroke-width:1.8;}
+
+  #pwaMore{
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:220;
+    background:rgba(16,32,30,.42);
+    padding-bottom:var(--pwa-dock-h);
+  }
+  #pwaMore.open{display:block;}
+  #pwaMore .sheet{
+    position:absolute;
+    left:0;right:0;bottom:var(--pwa-dock-h);
+    max-height:min(78dvh,640px);
+    overflow:auto;
+    background:#fff;
+    border-radius:18px 18px 0 0;
+    padding:14px 14px calc(18px + env(safe-area-inset-bottom,0px));
+    box-shadow:0 -10px 30px rgba(15,40,36,.16);
+  }
+  #pwaMore h2{margin:0 0 10px;font-size:16px;}
+  #pwaMore .grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  #pwaMore button{
+    min-height:44px;
+    border:1px solid #d5e3df;
+    border-radius:12px;
+    background:#f5f7f6;
+    color:#1b252c;
+    font-size:14px;
+    padding:8px 10px;
+    text-align:left;
+  }
+
+  #pwaInstall,#pwaUpdate{
+    display:none;
+    position:fixed;
+    left:10px;right:10px;
+    z-index:230;
+    padding:10px 12px;
+    border-radius:14px;
+    background:#123f3a;
+    color:#f5f7f6;
+    box-shadow:0 8px 24px rgba(15,40,36,.22);
+    gap:8px;
+    align-items:center;
+  }
+  #pwaInstall.show,#pwaUpdate.show{display:flex;}
+  #pwaInstall{bottom:calc(var(--pwa-dock-h) + 10px);}
+  #pwaUpdate{top:calc(10px + env(safe-area-inset-top,0px));}
+  #pwaInstall p,#pwaUpdate p{margin:0;flex:1;font-size:13px;line-height:1.45;}
+  #pwaInstall button,#pwaUpdate button{
+    flex:none;
+    border:0;
+    border-radius:10px;
+    padding:8px 12px;
+    font-weight:700;
+    background:#f5f7f6;
+    color:#0f6c62;
+  }
+  #pwaInstall .ghost,#pwaUpdate .ghost{
+    background:transparent;
+    color:#d7efe9;
+    min-width:44px;
+  }
+}
+
+@media screen and (min-width:769px){
+  #pwaDock,#pwaMore,#pwaInstall{display:none !important;}
+}
+
+@media print{
+  #pwaDock,#pwaMore,#pwaInstall,#pwaUpdate{display:none !important;}
+}
+
+/* 独立驾驶舱页 */
+html.cockpit-page,body.cockpit-page{overflow-x:hidden;}
+@media screen and (max-width:768px){
+  body.cockpit-page{
+    padding: env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  }
+  body.cockpit-page header,body.cockpit-page main{max-width:100%;}
+  body.cockpit-page .grid{grid-template-columns:minmax(0,1fr) !important;}
+  body.cockpit-page input,body.cockpit-page select,body.cockpit-page textarea{
+    font-size:16px !important;
+    min-height:44px;
+  }
+  body.cockpit-page button,.ct-btn,.ct-btn-primary,.ct-btn-emerald,.ct-seg button{
+    min-height:44px;
+    touch-action:manipulation;
+  }
+  body.cockpit-page table,.ct-table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;}
+  body.cockpit-page svg{max-width:100%;height:auto;}
+  #ck_import_banner{overflow-wrap:anywhere;}
+}
