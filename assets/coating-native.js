@@ -1,0 +1,232 @@
+// 统一存储与原生能力适配层。浏览器默认走 IndexedDB；安卓宿主可注入桥接，失败时自动回退。
+//
+// 公开桥接约定（无账号、无云同步、不含业务数据）：
+//   window.CoatingAndroidBridge 或 window.AndroidStorage
+//   version: 1
+//   readAttachment(path) -> Promise<string|{mime,data}>   data 为 JPEG data URL 或纯 base64
+//   writeAttachment(path, payload) -> Promise<void>       payload: {mime,data,sha256,size}
+//   deleteAttachment(path) -> Promise<void>
+//   listAttachments(prefix) -> Promise<string[]>
+//   quota() -> Promise<{usage,quota,free}>
+//   pickImage({source:'camera'|'gallery'|'file'}) -> Promise<{mime,data}|null>
+//   exportFile({name,mime,data}) -> Promise<void>         data 为 base64 或 data URL
+//   shareFile({name,mime,data}) -> Promise<void>
+//   requestPermission(name) -> Promise<boolean>
+//   onLifecycle(handler) 可选，handler({state:'pause'|'resume'})
+//
+// 路径隔离：
+//   projects/{projectId}/attachments/{attachmentId}
+//   working-copies/{workingCopyId}/attachments/{attachmentId}
+//
+// 同时识别 Capacitor：window.Capacitor.Plugins.Filesystem / Camera / Share。
+// 任一原生调用失败时回退到网页 IndexedDB，不向页面抛出未捕获异常。
+window.CoatingNativeBridge=(()=>{
+  'use strict';
+  const w=window;
+  const listeners=new Set();
+  const webName='coating-native-web';
+  let opening,engine='web-idb',detail='网页 IndexedDB',native=null,readyPromise;
+  const now=()=>new Date().toISOString();
+  function emit(event){for(const fn of listeners)try{fn(event);}catch{}}
+  function bridge(){
+    const api=w.CoatingAndroidBridge||w.AndroidStorage;
+    return api&&typeof api==='object'?api:null;
+  }
+  function capacitor(){
+    const cap=w.Capacitor;
+    if(!cap||typeof cap!=='object')return null;
+    const plugins=cap.Plugins||{};
+    if(plugins.Filesystem||plugins.Camera||typeof cap.isNativePlatform==='function'&&cap.isNativePlatform())return plugins;
+    return null;
+  }
+  function detect(){
+    const api=bridge(),plugins=capacitor();
+    if(api&&(api.writeAttachment||api.readAttachment||api.quota)){
+      engine='android-bridge';detail='安卓原生存储桥';native={kind:'bridge',api};return engine;
+    }
+    if(plugins){
+      engine='capacitor';detail='Capacitor 原生插件';native={kind:'capacitor',plugins};return engine;
+    }
+    engine=w.indexedDB?'web-idb':'memory';
+    detail=engine==='web-idb'?'网页 IndexedDB':'内存回退';
+    native=null;return engine;
+  }
+  function database(){
+    if(!w.indexedDB)return Promise.reject(Error('IndexedDB unavailable'));
+    if(opening)return opening;
+    opening=new Promise((resolve,reject)=>{
+      const request=indexedDB.open(webName,1);
+      request.onupgradeneeded=()=>{
+        const db=request.result;
+        if(!db.objectStoreNames.contains('files'))db.createObjectStore('files',{keyPath:'path'});
+      };
+      request.onsuccess=()=>{
+        const db=request.result;
+        db.onversionchange=()=>{db.close();opening=null;};
+        resolve(db);
+      };
+      request.onerror=()=>reject(request.error);
+    }).catch(e=>{opening=null;throw e;});
+    return opening;
+  }
+  async function idb(mode,work){
+    const db=await database();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('files',mode),store=tx.objectStore('files');
+      let result;
+      tx.oncomplete=()=>resolve(result);
+      tx.onabort=()=>reject(tx.error);
+      Promise.resolve(work(store,v=>{result=v;})).catch(e=>{try{tx.abort();}catch{}reject(e);});
+    });
+  }
+  const memory=new Map();
+  async function webRead(path){
+    if(!w.indexedDB)return memory.get(path)||null;
+    return idb('readonly',(store,end)=>{
+      const req=store.get(path);req.onsuccess=()=>end(req.result||null);
+    });
+  }
+  async function webWrite(path,payload){
+    const row={path,mime:payload.mime||'image/jpeg',data:payload.data,sha256:payload.sha256||'',size:payload.size||0,updatedAt:now()};
+    if(!w.indexedDB){memory.set(path,row);return;}
+    await idb('readwrite',store=>{store.put(row);});
+  }
+  async function webDelete(path){
+    if(!w.indexedDB){memory.delete(path);return;}
+    await idb('readwrite',store=>{store.delete(path);});
+  }
+  async function webList(prefix=''){
+    if(!w.indexedDB)return [...memory.keys()].filter(k=>k.startsWith(prefix));
+    return idb('readonly',(store,end)=>{
+      const req=store.getAllKeys();req.onsuccess=()=>end((req.result||[]).filter(k=>String(k).startsWith(prefix)));
+    });
+  }
+  function asData(value){
+    if(!value)return '';
+    if(typeof value==='string')return value.startsWith('data:')?value:'data:image/jpeg;base64,'+value;
+    if(value.data)return asData(value.data);
+    return '';
+  }
+  async function nativeCall(name,args,fallback){
+    detect();
+    try{
+      if(native?.kind==='bridge'&&typeof native.api[name]==='function')return await native.api[name](...args);
+      if(native?.kind==='capacitor')return await capacitorCall(name,args);
+    }catch(e){emit({type:'fallback',name,message:e.message});}
+    return fallback();
+  }
+  async function capacitorCall(name,args){
+    const plugins=native.plugins,fs=plugins.Filesystem,camera=plugins.Camera,share=plugins.Share;
+    if(name==='readAttachment'&&fs?.readFile){
+      const out=await fs.readFile({path:args[0],directory:'DATA'});
+      return asData(out.data);
+    }
+    if(name==='writeAttachment'&&fs?.writeFile){
+      const payload=args[1]||{};
+      const data=String(payload.data||'').replace(/^data:[^;]+;base64,/,'');
+      await fs.writeFile({path:args[0],data,directory:'DATA',recursive:true});
+      return;
+    }
+    if(name==='deleteAttachment'&&fs?.deleteFile){
+      await fs.deleteFile({path:args[0],directory:'DATA'});return;
+    }
+    if(name==='listAttachments'&&fs?.readdir){
+      const out=await fs.readdir({path:args[0]||'',directory:'DATA'});
+      return (out.files||[]).map(f=>typeof f==='string'?f:f.name);
+    }
+    if(name==='quota'){
+      if(navigator.storage?.estimate){
+        const {usage,quota}=await navigator.storage.estimate();
+        return {usage,quota,free:quota-usage};
+      }
+      throw Error('quota unavailable');
+    }
+    if(name==='pickImage'&&camera?.getPhoto){
+      const source=args[0]?.source==='gallery'?'PHOTOS':'CAMERA';
+      const photo=await camera.getPhoto({resultType:'dataUrl',source,quality:82});
+      return photo?.dataUrl?{mime:'image/jpeg',data:photo.dataUrl}:null;
+    }
+    if((name==='exportFile'||name==='shareFile')&&(share?.share||fs?.writeFile)){
+      const file=args[0]||{};
+      if(fs?.writeFile){
+        const data=String(file.data||'').replace(/^data:[^;]+;base64,/,'');
+        await fs.writeFile({path:'exports/'+file.name,data,directory:'CACHE',recursive:true});
+      }
+      if(share?.share)await share.share({title:file.name,url:file.name,dialogTitle:file.name});
+      return;
+    }
+    if(name==='requestPermission')return true;
+    throw Error('capacitor method missing');
+  }
+  async function readAttachment(path){
+    return nativeCall('readAttachment',[path],async()=>{
+      const row=await webRead(path);return row?row.data:null;
+    }).then(asData);
+  }
+  async function writeAttachment(path,payload){
+    const body=typeof payload==='string'?{mime:'image/jpeg',data:payload}:payload||{};
+    return nativeCall('writeAttachment',[path,body],()=>webWrite(path,body));
+  }
+  async function deleteAttachment(path){
+    return nativeCall('deleteAttachment',[path],()=>webDelete(path));
+  }
+  async function listAttachments(prefix=''){
+    return nativeCall('listAttachments',[prefix],()=>webList(prefix));
+  }
+  async function quota(){
+    detect();
+    try{
+      if(native?.kind==='bridge'&&typeof native.api.quota==='function'){
+        const q=await native.api.quota();
+        if(q&&Number.isFinite(q.quota))return {usage:q.usage||0,quota:q.quota,free:q.free??(q.quota-(q.usage||0)),source:'native'};
+      }
+    }catch(e){emit({type:'fallback',name:'quota',message:e.message});}
+    try{
+      const est=await navigator.storage?.estimate?.()||{};
+      return {usage:est.usage||0,quota:est.quota||0,free:(est.quota||0)-(est.usage||0),source:'browser'};
+    }catch{return {usage:0,quota:0,free:0,source:'unknown'};}
+  }
+  async function pickImage(options={}){
+    return nativeCall('pickImage',[options],async()=>null);
+  }
+  async function exportFile(file){
+    return nativeCall('exportFile',[file],async()=>{
+      const a=document.createElement('a');
+      const raw=asData(file.data);
+      a.href=raw;a.download=file.name||'export.bin';a.click();
+    });
+  }
+  async function shareFile(file){
+    return nativeCall('shareFile',[file],async()=>exportFile(file));
+  }
+  async function requestPermission(name){
+    return nativeCall('requestPermission',[name],async()=>true);
+  }
+  function onLifecycle(fn){
+    listeners.add(fn);return ()=>listeners.delete(fn);
+  }
+  function diagnostics(){
+    detect();
+    return {engine,detail,native:!!native,bridge:!!bridge(),capacitor:!!capacitor(),
+      indexedDB:!!w.indexedDB,opfs:!!navigator.storage?.getDirectory,estimate:!!navigator.storage?.estimate};
+  }
+  async function ready(){
+    if(readyPromise)return readyPromise;
+    readyPromise=(async()=>{
+      detect();
+      if(engine==='web-idb')try{await database();}catch{engine='memory';detail='内存回退';}
+      const api=bridge();
+      if(api?.onLifecycle)try{api.onLifecycle(state=>emit({type:'lifecycle',state}));}catch{}
+      document.addEventListener('visibilitychange',()=>emit({type:'lifecycle',state:document.hidden?'pause':'resume'}));
+      return diagnostics();
+    })();
+    return readyPromise;
+  }
+  detect();
+  w.CoatingStorageAdapter={
+    ready,detect,diagnostics,readAttachment,writeAttachment,deleteAttachment,listAttachments,
+    quota,pickImage,exportFile,shareFile,requestPermission,onLifecycle,
+    path:(scope,owner,id)=>scope==='working-copy'?'working-copies/'+owner+'/attachments/'+id:'projects/'+owner+'/attachments/'+id
+  };
+  return w.CoatingStorageAdapter;
+})();

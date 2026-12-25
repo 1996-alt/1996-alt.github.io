@@ -1,4 +1,4 @@
-"""V16.4.3 offline field workflows with synthetic data only."""
+"""V16.4.4 offline field workflows with synthetic data only."""
 from browser_field import Local, sample
 import os, threading, http.server
 from playwright.sync_api import sync_playwright, expect
@@ -18,7 +18,7 @@ def exercise(b,url):
   nav('projects');p.get_by_label('新项目名称').fill(name);hit('新建空白项目')
  p.goto(url,timeout=70000)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.4.3')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.4.4')
  c.set_offline(True);p.reload()
  def dlg(n):hit(n,'dialog[open]:last-of-type')
  def v(k):return L('#exp'+k).input_value()
@@ -129,12 +129,13 @@ def exercise(b,url):
  assert p.evaluate('s=>ProjectStore.preview(s).length',raw)==1
  assert p.evaluate('''s=>{const d=JSON.parse(s);d.retainedPhotos[0].version=5;
   try{ProjectModel.decode(JSON.stringify(d));return false}catch{return true}}''',raw)
- p.evaluate('''async()=>{for(let i=0;i<6;i++){Projects.save(true);await ProjectStore.flush()}}''')
+ p.evaluate('''async()=>{for(let i=0;i<6;i++){Projects.save(true);await Projects.flush()}}''')
  db=p.evaluate('''async()=>{
+  await Projects.flush();
   const S=ProjectStore,id=Projects.scope(),d=Projects.data(),rows=(await S.all()).filter(x=>x.id===id);
   const files=new Set([...d.photos,...d.retainedPhotos].map(p=>p.jpeg)),last=rows.at(-1);
   const item=await S.read(id,last.rev);
-  if(item.raw!==localStorage.getItem(ProjectModel.prefix+id))throw Error('roundtrip');
+  if(item.raw!==await AttachmentStore.hydrate(id))throw Error('roundtrip');
   const db=await new Promise(resolve=>{const r=indexedDB.open('coating-projects');r.onsuccess=()=>resolve(r.result)});
   const get=request=>new Promise(resolve=>{request.onsuccess=()=>resolve(request.result)});
   const tx=db.transaction(['attachments','revisions']),[media,revs]=await Promise.all([get(tx.objectStore('attachments').getAll()),get(tx.objectStore('revisions').getAll())]);
@@ -146,7 +147,7 @@ def exercise(b,url):
   await write(a=>a.delete([id,f.hash]));
   let rejected=false;
   try{await S.read(id,last.rev)}catch{rejected=true}
-  if(!rejected||localStorage.getItem(ProjectModel.prefix+id)!==item.raw)throw Error('missing');
+  if(!rejected||await AttachmentStore.hydrate(id)!==item.raw)throw Error('missing');
   await S.scan();await S.read(id,last.rev);
   const legacy={...revs.at(-1),raw:item.raw};
   delete legacy.refs;delete legacy.bodyBytes;

@@ -425,7 +425,8 @@ window.BatchBook=(()=>{
         }
       });
     }
-    search.oninput=filter.onchange=()=>{limit=20;render();d.scrollTop=0;};
+    let wait=0;search.oninput=()=>{clearTimeout(wait);wait=setTimeout(()=>{if(!detail.hidden)return;limit=20;render();d.scrollTop=0;},160);};
+    filter.onchange=()=>{limit=20;render();d.scrollTop=0;};
     const target=uid&&groups.find(g=>g.rows.some(t=>t.uid===uid));
     if(target)show(target,uid);else render();
     d.showModal();

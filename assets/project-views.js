@@ -55,7 +55,7 @@ window.createProjects=function(ui){
   }
   function projectCounts(doc,p=M.progress(doc.state,doc.trials,undefined,doc)){
     return {summaryVersion:1643,proofDue:p.proofDue,due:p.due,lotDue:p.lotDue,stale:p.stale,actions:p.actions,open:p.pending,left:p.points-p.done+p.remaining,
-      done:p.done,total:p.points,versions:doc.state.versions?.length||0};
+      done:p.done,total:p.points,versions:doc.state.versions?.length||0,summaryVersion:1644};
   }
   function write(doc){
     const {meta}=doc;
@@ -74,7 +74,19 @@ window.createProjects=function(ui){
     try{localStorage.setItem(key(meta.id),raw);}
     catch{throw Error('本机空间不足或禁止存储，请立即导出当前项目。');}
     doc.meta=next;
+    w.AttachmentStore?.persist(next.id,raw)?.catch?.(()=>{});
     w.ProjectStore.sync(raw,next.id);
+  }
+  async function loadDoc(id,old){
+    if(old){
+      const doc=M.decode(localStorage.getItem(old+id));
+      if(doc.meta.id!==id)throw Error('旧项目编号不匹配。');
+      return doc;
+    }
+    await w.AttachmentStore?.ready?.();
+    const raw=w.AttachmentStore?await w.AttachmentStore.hydrate(id):localStorage.getItem(key(id));
+    const doc=M.decode(raw);if(doc.meta.id!==id)throw Error('项目编号不匹配。');
+    return doc;
   }
   function save(force=false){
     clearTimeout(timer);
@@ -105,7 +117,7 @@ window.createProjects=function(ui){
         if(!old&&current&&m.id===scope()&&m.rev===live().rev){
           // 用户可能在 450 ms 自动保存完成前切换到项目列表。
           m.counts=projectCounts({...current,state:space()});
-        }else if(!old&&!M.locked(m)&&m.counts?.summaryVersion!==1643){
+        }else if(!old&&!M.locked(m)&&m.counts?.summaryVersion!==1644){
           // 首次打开旧工程前也可筛出新增的待重算状态，不回写原存档。
           try{
             const doc=M.decode(localStorage.getItem(k)),p=M.progress(doc.state,doc.trials,undefined,doc);
@@ -129,20 +141,32 @@ window.createProjects=function(ui){
       w.Desk.reflect();status();
     }finally{busy=false;}
   }
-  function migrate(m){
-    const doc=M.decode(localStorage.getItem(m.old+m.id));
-    if(doc.meta.id!==m.id)throw Error('旧项目编号不匹配。');
-    if(!confirm('将旧工程复制到 V16.4.3？原件将保留，已归档工程需从列表查看。'))return;
+  async function migrate(m){
+    const doc=await loadDoc(m.id,m.old);
+    if(!confirm('将旧工程复制到 V16.4.4？原件将保留，已归档工程需从列表查看。'))return;
     if(!save())throw Error(failure);
-    doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,40)+' · V16.4.3',rev:0,originId:m.id};
+    doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,40)+' · V16.4.4',rev:0,originId:m.id};
     write(doc);
     if(M.locked(doc.meta)){notice='旧归档已复制，使用「查看归档」查阅。';render('projects');return;}
     activate(doc);go('dashboard');
   }
-  function open(id){
+  async function open(id){
     if(id===scope()){go('dashboard');return;}
-    const doc=M.decode(localStorage.getItem(key(id)));if(doc.meta.id!==id)throw Error('项目编号不匹配。');
+    let doc;
+    try{
+      const raw=localStorage.getItem(key(id));
+      doc=M.decode(raw);if(doc.meta.id!==id)throw Error('项目编号不匹配。');
+    }catch{
+      doc=await loadDoc(id);
+    }
     activate(doc);go('dashboard');
+    if(w.AttachmentStore){
+      w.AttachmentStore.fork(id).then(()=>w.AttachmentStore.hydrate(id)).then(raw=>{
+        if(scope()!==id||!current)return;
+        const full=M.decode(raw);
+        current.photos=full.photos;current.retainedPhotos=full.retainedPhotos;
+      }).catch(()=>{});
+    }
   }
   function begin(name,line,stage,copy,initial){
     if(M.locked({stage}))throw Error("不能以归档状态建项。");
@@ -159,7 +183,7 @@ window.createProjects=function(ui){
     }
     doc.meta.rev=0;write(doc);activate(doc);go('dashboard');
   }
-  function checklist(all){
+  async function checklist(all){
     if(current&&(!save()||failure)){alert(failure);return;}
     try{
       const docs=[];
@@ -168,7 +192,8 @@ window.createProjects=function(ui){
         if(m.error){skipped++;continue;}
         if(m.old||M.locked(m))continue;
         try{
-          const doc=M.decode(localStorage.getItem(key(m.id)));
+          const raw=w.AttachmentStore?await w.AttachmentStore.hydrate(m.id):(w.AttachmentStore?.readCached(m.id)||localStorage.getItem(key(m.id)));
+          const doc=M.decode(raw);
           if(doc.meta.id!==m.id||doc.meta.rev!==m.rev)throw Error('项目已变更，请重新检查。');
           docs.push(doc);
         }catch(e){if(!all)throw e;skipped++;}
@@ -178,9 +203,10 @@ window.createProjects=function(ui){
       d.onclose=()=>d.remove();
       const row=bar(d);add(row,'strong',all?'跨项目待办':'归档检查');button(row,'关闭',()=>d.close());
       const message=add(d,'p','','ax-error');message.setAttribute('role','alert');
-      Q.checklist(d,docs,skipped,(m,t)=>{
+      Q.checklist(d,docs,skipped,async(m,t)=>{
         try{
-          const doc=M.decode(localStorage.getItem(key(m.id)));
+          const raw=w.AttachmentStore?await w.AttachmentStore.hydrate(m.id):(localStorage.getItem(key(m.id)));
+          const doc=M.decode(raw);
           if(doc.meta.rev!==m.rev||doc.meta.id!==m.id||M.locked(doc.meta))
             throw Error('项目已在其他窗口变更，请关闭待办后重新检查。');
           if(scope()!==m.id){
@@ -213,9 +239,9 @@ window.createProjects=function(ui){
     const id=scope();activate(null);ui.install(id,null);
     notice='项目'+stage+'，可查看归档或重新开启。';render('projects');
   }
-  function duplicate(m,template){
+  async function duplicate(m,template){
     if(!save())throw Error(failure);
-    const source=M.decode(localStorage.getItem(key(m.id)));
+    const source=await loadDoc(m.id);
     if(source.meta.id!==m.id)throw Error('项目编号不匹配。');
     const reason=template?'从模板建立':prompt('请填写重新开启原因。原归档保持只读，将生成独立续作副本。');
     if(reason==null)return;
@@ -235,9 +261,11 @@ window.createProjects=function(ui){
     a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
     a.download='涂布工程-'+M.now().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   }
-  function exportDoc(id,old=false,secure=false){
-    const raw=old?localStorage.getItem(old+id):id===scope()?M.encode({...current,meta:pendingMeta(),state:state()}):localStorage.getItem(key(id));
+  async function exportDoc(id,old=false,secure=false){
+    let raw=old?localStorage.getItem(old+id):id===scope()?M.encode({...current,meta:pendingMeta(),state:state()}):null;
+    if(!old&&id!==scope())raw=w.AttachmentStore?await w.AttachmentStore.hydrate(id):localStorage.getItem(key(id));
     if(!raw)throw Error('未找到项目。');
+    if(w.AttachmentStore?.needsHydration(raw))raw=await w.AttachmentStore.hydrate(id);
     if(secure)return w.ProjectBackup.download(raw);
     if(w.confirm('导出本机项目文件，可能包含配方、成本、试验、异常和备注。文件可能含现场照片和物料编码，未加密，请妥善保管。'))download(raw);
   }
@@ -255,8 +283,8 @@ window.createProjects=function(ui){
     }else button(row,'建档并保存',()=>go('projects'));
   }
   function projects(host){
-    const msg=add(host,'p',notice||(current?'':'V16.4.3 · 本机项目。V15.1 至 V16.4.2 可直接打开，旧版复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
-    const attempt=fn=>{try{fn();}catch(e){msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});}};
+    const msg=add(host,'p',notice||(current?'':'V16.4.4 · 本机项目。V15.1 至 V16.4.3 可直接打开，旧版复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
+    const attempt=fn=>{try{const r=fn();if(r&&typeof r.then==='function')r.catch(e=>{msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});});}catch(e){msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});}};
     const storage=bar(host);
     button(storage,'数据管理',()=>w.StoragePanel.open(scope()));
     const storageState=add(storage,'span',null,'pl-muted');storageState.dataset.dbStatus='';
@@ -289,7 +317,7 @@ window.createProjects=function(ui){
       txt(box,'切换产品条件将返回临时工作区。归档和中止会锁定此版本，续作需另建副本。');
       const discard=button(actions,'放弃本页修改并退出',()=>{
         if(!confirm('放弃此页未保存的项目修改？建议先导出副本。'))return;
-        dirty=false;activate(null);render('projects');
+        dirty=false;activate(null);w.AttachmentStore?.discard(scope()).catch(()=>{});render('projects');
       });
       discard.dataset.projectDiscard='';discard.hidden=!failure;
     }
@@ -303,7 +331,7 @@ window.createProjects=function(ui){
     button(actions,'新建空白项目',()=>attempt(()=>begin(f.name.value,f.line.value,f.stage.value,false)),!!current);
     if(!current)txt(box,'建档复制当前产品条件的工况和分析。已有独立试验、路线、换算记录和仿真输入不自动复制。');
     const library=panel(host,'本机项目');
-    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.4.3 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
+    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.4.4 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
     const query=controls(library,[['q','查找项目','text'],['stage','阶段筛选','select',[['','全部阶段'],...M.stages.map(x=>[x,x])]],['todo','待办筛选','select',[['','全部项目'],['open','有待处理异常'],['lotDue','有批次待办'],['proofDue','有证据缺口'],['left','有未完成试验'],['stale','有待重算'],['late','已逾期']]]],{});
     query.q.placeholder='名称、编号、产线或基材';
     const file=add(library,'input');file.type='file';file.accept='.json,.coat,application/json,application/octet-stream';file.hidden=true;
@@ -324,14 +352,19 @@ window.createProjects=function(ui){
       }catch(e){err(library,'未导入。'+e.message);}
     };
     const cards=add(library,'div',null,'ax-plans');
+    let page=20;
     function draw(){
       cards.replaceChildren();
       attempt(()=>{
         const q=query.q.value.toLowerCase().trim(),stage=query.stage.value;
+        const hits=[];
         for(const m of list()){
           if(m.error){err(cards,'一项本机数据格式异常，已跳过，原数据仍保留。');continue;}
           if(stage&&m.stage!==stage||q&&![m.name,m.id,m.line,m.owner||'',...Object.values(m.context)].join(' ').toLowerCase().includes(q))continue;
           if(query.todo.value&&(M.locked(m)||m.old||!(query.todo.value==='late'?(Q.overdue(m.due)&&m.stage!=='已完成'||Q.overdue(m.counts?.due)):m.counts?.[query.todo.value])))continue;
+          hits.push(m);
+        }
+        for(const m of hits.slice(0,page)){
           const c=panel(cards,heading(m));
           if(!m.old)c.dataset.projectCard=m.id;
           add(c,'strong',(m.old?(m.old===M.legacy?'V14':'V15.0')+' 原件 · ':'')+stageName(m),'pj-tag');
@@ -342,12 +375,12 @@ window.createProjects=function(ui){
           const b=bar(c);
           if(m.id!==scope())button(b,'加密导出',()=>attempt(()=>exportDoc(m.id,m.old,true)));
           if(m.old){
-            button(b,m.old===M.legacy?'复制为 V16 并打开':'复制升级到 V16.4.3',()=>attempt(()=>migrate(m)),true);
+            button(b,m.old===M.legacy?'复制为 V16 并打开':'复制升级到 V16.4.4',()=>attempt(()=>migrate(m)),true);
             button(b,'导出原件',()=>attempt(()=>exportDoc(m.id,m.old)));continue;
           }
           button(b,'备份历史',()=>w.StoragePanel.open(m.id));
           if(M.locked(m)){
-            button(b,'查看归档',()=>attempt(()=>Q.archive(M.decode(localStorage.getItem(key(m.id))))),true);
+            button(b,'查看归档',()=>attempt(async()=>Q.archive(await loadDoc(m.id))),true);
             button(b,'重新开启',()=>attempt(()=>duplicate(m,false)));
             button(b,'复制为模板',()=>attempt(()=>duplicate(m,true)));
             button(b,'导出',()=>attempt(()=>exportDoc(m.id)));continue;
@@ -357,20 +390,22 @@ window.createProjects=function(ui){
           if(m.id!==scope())button(b,'删除',()=>attempt(()=>{
             if(!confirm('删除工作区项目「'+heading(m)+'」及其关联记录？数据库中已完成的备份将保留，未备份的修改将丢失。若要安全移出，请改用「数据管理」。'))return;
             if(JSON.parse(localStorage.getItem(key(m.id))).meta.rev!==m.rev)throw Error('版本已变，请刷新列表。');
-            localStorage.removeItem(key(m.id));ui.install(m.id,null);draw();
+            localStorage.removeItem(key(m.id));w.AttachmentStore?.dropWorking(m.id);ui.install(m.id,null);draw();
           }));
         }
+        if(hits.length>page)button(bar(cards),'加载更多项目',()=>{page+=20;draw();});
         if(!cards.children.length)txt(cards,'没有符合条件的本机项目。');
       });
     }
-    query.q.oninput=query.stage.onchange=query.todo.onchange=draw;draw();
+    const rerun=()=>{page=20;draw();};
+    query.q.oninput=query.stage.onchange=query.todo.onchange=rerun;draw();
     if(cards.querySelector('.ax-card')){
       host.insertBefore(library,box);
       button(library.querySelector('.pl-bar'),current?'新建项目':'新建或建档',()=>{box.scrollIntoView({block:'start'});f.name.focus();},true);
     }
   }
   function initialize(){
-    document.addEventListener('DOMContentLoaded',()=>w.StoragePanel.initialize(),{once:true});
+    document.addEventListener('DOMContentLoaded',()=>{Promise.resolve(w.AttachmentStore?.ready?.()).finally(()=>w.StoragePanel.initialize());},{once:true});
     for(const [key,tool] of [['slot',w.SlotUI],['twin',w.TwinProject],['r1desk',w.R1Project]]){
       const host=document.getElementById('view-'+key);
       if(!host||!tool)continue;
@@ -834,5 +869,6 @@ window.createProjects=function(ui){
     current=null;metadata=null;dirty=false;failure='';w.Desk.setContext(next);return true;
   }
   return {life:Q,live,scope,issueExport,initialize,openSource,sourceIssue,invalid,validForecast,pendingCount,mark,save,leave,status,header,pointEditor,designList,summary,trace,captureQuality,report,projects,
-    open,dirty:()=>dirty,data:()=>current,savePart,failed:()=>!!failure,changing:()=>busy};
+    open,dirty:()=>dirty,data:()=>current,savePart,failed:()=>!!failure,changing:()=>busy,
+    flush:()=>Promise.all([w.AttachmentStore?.flush?.(),w.ProjectStore?.flush?.()])};
 };

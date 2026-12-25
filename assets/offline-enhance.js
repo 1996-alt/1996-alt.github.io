@@ -463,7 +463,9 @@
       $('#expExport').disabled=!selected.length;
       $('#expAll').disabled=!records.length;
       var rows = $('#expRows'); rows.textContent = '';
-      selected.slice().reverse().forEach(function (r) {
+      const pageSize=Number(rows.dataset.page||40);
+      rows.dataset.page=String(pageSize);
+      selected.slice().reverse().slice(0,pageSize).forEach(function (r) {
         var tr = document.createElement('tr');
         var time = new Date(r.time);
         var label = isNaN(time.getTime()) ? r.time : time.toLocaleString('zh-CN', {hour12:false});
@@ -483,6 +485,12 @@
         rows.appendChild(tr);
       });
       $('#expCount').textContent = '当前 '+selected.length+' 条 · 其他条件、示例或未纳入 '+(records.length-selected.length)+' 条';
+      rows.parentNode.querySelectorAll('[data-more-trials]').forEach(n=>n.remove());
+      if(selected.length>pageSize){
+        const more=document.createElement('button');more.type='button';more.textContent='加载更多试验';more.dataset.moreTrials='';
+        more.onclick=()=>{rows.dataset.page=String(pageSize+40);refresh();};
+        rows.parentNode.appendChild(more);
+      }
       $('#expStats').textContent = selected.length ? '共 ' + selected.length + ' 次试验，稳定 ' +
         selected.filter(function (r) { return r.status === 'stable'; }).length + ' 次' : '保存试验后可查看涂布窗口。';
       drawChart(selected); renderCompare(selected);

@@ -2,6 +2,16 @@
 
 [打开工作台](https://1996-alt.github.io/) · [路线估算与报告](https://1996-alt.github.io/integrated.html) · [计算工具](https://1996-alt.github.io/index.html?view=calc) · [溶剂与材料](https://1996-alt.github.io/index.html?view=chem&sec=solvent)
 
+## 2026.12.25 V16.4.4 数据底座增强版
+
+建议先导出加密工程备份，再从[我的](https://1996-alt.github.io/index.html?view=admin)检查更新。下载完成后关闭全部本站窗口，重新打开原网址。请保留浏览器站点数据。
+
+- **工作副本附件**　打开工程时复制一份独立附件到工作副本。工作副本内新增、标注、替换或删除照片只改工作副本记录，不改主工程附件编号。保存后把新附件提交到主工程；放弃修改或移出工作区只清理工作副本缓存。
+- **容量与性能**　工程清单不再把照片正文写入列表解析。照片按缩略图延迟读取，项目、批次和试验列表支持分批显示与检索防抖。在「我的 → 工程数据管理」可查看按工程、工作副本和类型划分的附件容量、站点或原生配额、孤立附件扫描与清理、大型附件检查和压缩。
+- **存储引擎**　浏览器默认使用 IndexedDB。若宿主提供 `window.CoatingAndroidBridge`、`window.AndroidStorage` 或 Capacitor 插件，则优先走原生读写、配额、选图和导出；失败时自动回退网页存储。公开桥接约定写在 `assets/coating-native.js`。
+- **兼容**　首次打开会把 V16.4.3 及更早工程中的内嵌照片迁移到独立附件库，原记录保留到写入成功。导出和加密迁移仍生成含完整照片的工程文件。计算默认值与既有模块保持不变。
+- **验证**　运行 `node tests/pack.cjs` 与 `python tests/browser_foundation.py`。测试只使用合成数据。当前交付为网页与 PWA，并为后续独立安卓应用预留原生存储接口。
+
 ## 2026.12.26 V16.4.3 批次协同与现场证据管理版
 
 建议先导出加密工程备份，再从[我的](https://1996-alt.github.io/index.html?view=admin)检查更新。下载完成后关闭全部本站窗口，重新打开原网址。请保留浏览器站点数据。

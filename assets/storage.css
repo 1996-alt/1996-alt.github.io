@@ -2,7 +2,7 @@
 #storageCenter h2{font-size:18px}
 #storageCenter p,.storage-dialog p{font-size:14px;color:#455e76;margin:9px 0}
 #storageCenter .db-status{background:#e9f7f3;color:#096956;padding:10px 13px;border-radius:12px}
-#storageCenter .db-warning{background:#fff3de;color:#884013}
+#storageCenter .db-warning,.db-size .db-warning{background:#fff3de;color:#884013;padding:8px 10px;border-radius:10px}
 .db-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
 .db-stats div{display:flex;flex-direction:column;gap:4px;background:#f2f6fc;border-radius:14px;padding:14px}
 .db-stats span,.db-stats small{font-size:13px;color:#465e79}

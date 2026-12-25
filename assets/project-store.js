@@ -86,7 +86,13 @@ window.ProjectStore=(()=>{
       for(const k of keys)if(!used.has(k[1]))a.delete(k);
     });
   }
-  const all=(working=new Map())=>transaction('readonly',(s,get,end)=>{
+  const all=async(working=new Map())=>{
+    if(window.AttachmentStore){
+      for(const item of working.values()){
+        try{item.raw=await AttachmentStore.hydrate(item.id);}catch{}
+      }
+    }
+    return transaction('readonly',(s,get,end)=>{
     const items=[],known=new Set(),a=s.transaction.objectStore(media);
     let saved='',cache=[];
     get(s.openCursor(),cursor=>{
@@ -107,16 +113,19 @@ window.ProjectStore=(()=>{
       if(saved!==item.id){known.clear();saved=item.id;get(a.getAll(mediaRange(item.id)),files=>{cache=files;finish(files);});}
       else finish(cache);
     });
-  });
+    });
+  };
   async function fetchRow(id,rev){
     const data=await transaction('readonly',(s,get,end)=>get(s.get([id,rev]),row=>{
       if(!row?.refs)return end({row,files:[]});
       const files=[],a=s.transaction.objectStore(media);
+      let left=row.refs.length;
+      if(!left)return end({row,files});
       for(const hash of row.refs)get(a.get([id,hash]),f=>{
         if(!f)throw Error('附件缺失，请保留原件并重新核对。');
         files.push(f);
+        if(!--left)end({row,files});
       });
-      end({row,files});
     }));
     for(const file of data.files)if(await digest(file.jpeg)!==file.hash)throw Error('附件校验失败，未覆盖原工程。');
     return join(data.row,data.files);
@@ -135,9 +144,12 @@ window.ProjectStore=(()=>{
     const doc=verify(raw,id,rev);
     const {row,files}=await split(entry(raw,doc.meta,manual));
     if(join(row,[...files.values()]).raw!==raw)throw invalid();
+    let current=localStorage.getItem(key(id));
+    if(current!==raw&&window.AttachmentStore){
+      try{if(await AttachmentStore.hydrate(id)===raw)current=raw;}catch{}
+    }
     return transaction('readwrite',(s,get,end)=>get(s.getAll(range(id)),rows=>{
       // 排队期间工作副本可能被其他窗口更新、移走或删除。
-      const current=localStorage.getItem(key(id));
       if(current!==raw){if(manual)throw conflict();return end(false);}
       const prior=rows.at(-1);
       if(prior&&(prior.rev>rev||prior.rev===rev&&prior.raw!==(prior.refs?row.raw:raw)))throw conflict();
@@ -204,7 +216,8 @@ window.ProjectStore=(()=>{
       for(const item of working.values()){
         const latest=latestById.get(item.id);
         if(latest?.matched){issues.delete(item.id);continue;}
-        await sync(item.raw,item.id);
+        const raw=window.AttachmentStore?await AttachmentStore.hydrate(item.id):item.raw;
+        await sync(raw,item.id);
       }
       failure='';
     }catch(e){failure=message(e);}
@@ -219,10 +232,11 @@ window.ProjectStore=(()=>{
   async function park(id,rev){
     if(window.Projects.scope()===id)throw Error('请在工程项目中先返回临时工作区。');
     const entry=await read(id,rev);
+    const current=window.AttachmentStore?await AttachmentStore.hydrate(id):localStorage.getItem(key(id));
     return transaction('readonly',(s,get)=>get(s.openCursor(range(id),'prev'),cursor=>{
-      if(cursor?.value.rev!==rev||localStorage.getItem(key(id))!==entry.raw||window.Projects.scope()===id)throw conflict();
+      if(cursor?.value.rev!==rev||current!==entry.raw||window.Projects.scope()===id)throw conflict();
       localStorage.removeItem(key(id));
-    }));
+    })).then(()=>window.AttachmentStore?.dropWorking(id));
   }
   async function resume(id,rev){
     const entry=await read(id,rev);
@@ -230,7 +244,7 @@ window.ProjectStore=(()=>{
       if(cursor?.value.rev!==rev||localStorage.getItem(key(id))!=null||window.Projects.scope()===id)throw conflict();
       try{localStorage.setItem(key(id),entry.raw);}
       catch{throw Error('工作区空间不足或不可写，数据库中的工程仍保留。');}
-    }));
+    })).then(()=>window.AttachmentStore?.fork(id));
   }
   // 旧版按工程转换。所有正文、修订清单和清理在同一事务中提交。
   async function compact(id){

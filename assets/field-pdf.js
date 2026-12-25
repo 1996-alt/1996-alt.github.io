@@ -83,7 +83,7 @@ window.FieldPDF=(()=>{
       c.fillStyle='#fff';c.fillRect(0,0,width,height);
       c.fillStyle=blue;c.fillRect(left,60,10,38);
       put('涂布工艺助手    /    工程分析',left+26,90,27,blue,true);
-      put('V16.4.3     ·     '+job.id,right-310,88,23,muted);
+      put('V16.4.4     ·     '+job.id,right-310,88,23,muted);
       c.fillStyle='#d7e5ef';c.fillRect(left,118,right-left,2);
       y=183;
     }

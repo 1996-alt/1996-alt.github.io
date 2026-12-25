@@ -37,7 +37,7 @@ window.StoragePanel=(()=>{
     else $('sideNav').querySelector('[data-key=admin]').click();
   }
   async function pin(id){
-    const raw=localStorage.getItem(M.prefix+id);
+    const raw=w.AttachmentStore?await w.AttachmentStore.hydrate(id):localStorage.getItem(M.prefix+id);
     if(!await S.sync(raw,id,true))throw Error(S.status()||'保留失败，请核对项目。');
     return JSON.parse(raw).meta.rev;
   }
@@ -86,7 +86,7 @@ window.StoragePanel=(()=>{
       if(!head)throw Error('请选择已备份的工程。');
       if(latest.get(id)!==head.rev)throw Error('版本已变，请重新核对后再迁移。');
       const r=await S.read(id,head.rev);
-      const source=localStorage.getItem(M.prefix+id);
+      const source=w.AttachmentStore?await w.AttachmentStore.hydrate(id).catch(()=>localStorage.getItem(M.prefix+id)):localStorage.getItem(M.prefix+id);
       if(source!=null&&source!==r.raw)throw Error('工作区有更新，请先刷新并核对最新备份。');
       rows.push(r);
     }
@@ -100,6 +100,8 @@ window.StoragePanel=(()=>{
     if(!panel)return;
     try{
       if(!w.Projects.save()||w.Projects.failed())info='当前项目有未保存内容。以下为已保存的版本，请先回工程页核对。';
+      await w.AttachmentStore?.ready?.();
+      await w.AttachmentStore?.flush?.();
       await S.flush();
       const inv=S.inventory(),items=[...inv.working.values()];
       const groups=new Map();
@@ -138,8 +140,61 @@ window.StoragePanel=(()=>{
       if(ratio!=null){
         const meter=add(store,'progress');meter.max=1;meter.value=Math.min(1,ratio);meter.setAttribute('aria-label','站点占用估计');
       }
-      add(store,'p','工作副本和导出包仍含完整照片。数据库按工程共享照片，备份统计按去重后的编码长度估算。可用「整理历史附件」转换旧备份，空间不足将自动回退。旧版原件另占 '+size(bytes(inv.old))+'。浏览器站点估计含离线资源，不代表工作区剩余空间。工作区有单独的容量限制。');
+      add(store,'p','工作副本照片与主工程分开存放。导出包仍含完整照片。数据库备份按工程保存修订附件。可用「整理历史附件」转换旧备份，空间不足将自动回退。旧版原件另占 '+size(bytes(inv.old))+'。浏览器站点估计含离线资源，不代表工作区剩余空间。工作区有单独的容量限制。');
       add(store,'p','保存后自动保留最近 '+S.limit+' 个版本，手动保留的版本不参与轮换。工作区与备份都在同一设备，未加密。清理站点数据前请另存迁移包。');
+      const media=w.AttachmentStore?await w.AttachmentStore.stats():null;
+      if(media){
+        const box=add(contents,'details',null,'db-size');box.open=true;
+        add(box,'summary','附件容量 · '+media.count+' 项 · '+size(media.total));
+        const engine=media.engine||{};
+        add(box,'p','存储引擎 · '+(engine.detail||engine.engine||'网页 IndexedDB')+(engine.native?' · 已检测到原生接口':' · 浏览器模式'));
+        const q=media.quota||{};
+        if(q.quota){
+          const used=q.usage||0,ratio=used/q.quota;
+          add(box,'p',(q.source==='native'?'原生容量':'站点估计')+' · '+size(used)+' / '+size(q.quota)+' · 剩余 '+size(q.free));
+          if(ratio>=.8)add(box,'p','附件或站点存储已用八成以上，建议导出后清理。','db-warning');
+          else if(ratio>=.6)add(box,'p','存储已用六成以上，请留意后续照片。');
+        }
+        add(box,'p','主工程 '+size(media.projectBytes)+' · 工作副本 '+size(media.workingBytes));
+        const kinds=media.byKind||{};
+        add(box,'p','分类 · 缺陷 '+size(kinds.defect||0)+' · 整改证据 '+size(kinds.evidence||0)+' · 标注 '+size(kinds.annotation||0)+' · 现场 '+size(kinds.field||0));
+        for(const item of media.byProject.slice(0,12)){
+          const name=inv.working.get(item.id)?.name||groups.get(item.id)?.at(-1)?.name||item.id.slice(0,8);
+          add(box,'p',name+' · '+item.count+' 项 · '+size(item.bytes)+' · 主工程 '+size(item.project)+' · 工作副本 '+size(item.working));
+        }
+        for(const item of media.byCopy.slice(0,8))add(box,'p','工作副本 '+item.id.slice(0,8)+' · '+item.count+' 项 · '+size(item.bytes));
+        const tools=row(box);
+        button(tools,'扫描孤立附件',async()=>{
+          const list=await w.AttachmentStore.orphans();
+          await refresh(list.length?'发现 '+list.length+' 项未引用附件，可清理。':'未发现孤立附件。');
+        });
+        button(tools,'清理孤立附件',async()=>{
+          const list=await w.AttachmentStore.orphans();
+          if(!list.length){await refresh('未发现孤立附件。');return;}
+          if(!await confirmDialog('清理孤立附件',['将删除 '+list.length+' 项未被任何工程、工作副本或备份引用的附件。主工程证据不会因此改写。'],'确认清理'))return;
+          const n=await w.AttachmentStore.cleanupOrphans();
+          await refresh('已清理 '+n+' 项孤立附件。');
+        });
+        button(tools,'清理已放弃的工作副本缓存',async()=>{
+          const n=await w.AttachmentStore.cleanupDiscarded();
+          await refresh(n?'已清理 '+n+' 项工作副本缓存。':'没有可清理的工作副本缓存。');
+        });
+        button(tools,'检查大型附件',async()=>{
+          const list=await w.AttachmentStore.inspectLarge();
+          await refresh(list.length?'大型附件 '+list.length+' 项，最大 '+size(list[0].size)+'。可按项压缩。':'没有超过阈值的大型附件。');
+        });
+        button(tools,'压缩大型附件',async()=>{
+          const list=await w.AttachmentStore.inspectLarge();
+          if(!list.length){await refresh('没有需要压缩的大型附件。');return;}
+          if(!await confirmDialog('压缩大型附件',['将重编码 '+list.length+' 项附件，保持比例与可读性。压缩后替换原记录，请先导出加密备份。'],'确认压缩并替换'))return;
+          let saved=0;
+          for(const item of list){
+            const out=await w.AttachmentStore.compress(item.id,{replace:true});
+            saved+=Math.max(0,out.before-out.after);
+          }
+          await refresh('已压缩 '+list.length+' 项，约节省 '+size(saved)+'。');
+        });
+      }
       const options=row(contents);
       button(options,'重新核对',async()=>{await S.scan();await refresh();});
       button(options,'导入迁移包',()=>file.click());

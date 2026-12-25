@@ -48,6 +48,7 @@ window.FieldStudio=(()=>{
   }
   function show(img,p){
     img.alt=p.type;img.src=p.jpeg;
+    if(w.AttachmentStore&&(!p.jpeg||p.jpeg.startsWith('att:')))w.AttachmentStore.blob(p).then(src=>{if(src&&img.isConnected){p.jpeg=src;img.src=src;}});
     if(p.marks?.length)render(p).then(cv=>{if(img.isConnected&&!img.dataset.raw)img.src=cv.toDataURL('image/jpeg',.94);})
       .catch(()=>{img.alt='标注读取失败';});
   }

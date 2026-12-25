@@ -18,7 +18,7 @@ def exercise(browser,url,local=True):
   if block:p.add_init_script("Object.defineProperty(window,'indexedDB',{value:undefined})")
   p.goto(url,timeout=60000)
   p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=90000)
-  assert p.evaluate('APP_VERSION.v').endswith('public-16.4.3')
+  assert p.evaluate('APP_VERSION.v').endswith('public-16.4.4')
   return p
  p=new()
  def hit(name,scope=None):

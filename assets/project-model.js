@@ -345,7 +345,7 @@
       check(object(p)&&uid(p.id)&&!seen.has(p.id)&&date(p.time)&&nonempty(p.type)&&p.type.length<=80&&
         typeof p.note==='string'&&p.note.length<=240&&typeof p.location==='string'&&p.location.length<=64&&
         (!p.trial||uid(p.trial))&&(!p.batch||typeof p.batch==='string'&&p.batch.length<=120)&&
-        typeof p.jpeg==='string'&&p.jpeg.length<=230000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(p.jpeg),'照片数据格式无效。');
+        typeof p.jpeg==='string'&&(p.jpeg.length<=230000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(p.jpeg)||/^att:[0-9a-f-]{36}$/.test(p.jpeg)&&(!p.bytes||Number.isSafeInteger(p.bytes)&&p.bytes>0&&p.bytes<=230000)),'照片数据格式无效。');
       if(p.versions!=null||p.version!=null){
         check(Number.isSafeInteger(p.version)&&p.version>=1&&p.version<=101&&Array.isArray(p.versions)&&p.version===p.versions.length+1,'照片版本不连续。');
         for(const old of p.versions)check(object(old)&&Object.keys(old).every(k=>['note','marks','edited'].includes(k))&&
@@ -356,7 +356,7 @@
           object(m)&&['rect','arrow','circle','point'].includes(m.tool)&&['red','gold','blue'].includes(m.color)&&
           [m.x,m.y,m.u,m.v].every(x=>Number.isFinite(x)&&x>=0&&x<=1)),'照片标注无效。');
       }
-      seen.add(p.id);total+=p.jpeg.length;
+      seen.add(p.id);total+=/^att:/.test(p.jpeg)?(p.bytes||0):p.jpeg.length;
     }
     check(total<=1800000,'含整改留存图的照片总量超过工程限制。');
     for(const p of retained)seen.delete(p.id);
@@ -388,7 +388,7 @@
   }
   function decode(json){
     const doc=JSON.parse(json,revive);
-    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'仅支持有效的 V14 至 V16.4.3 工程项目文件。');
+    check(doc?.schema===schema||['coating-project/14','coating-project/15'].includes(doc?.schema),'仅支持有效的 V14 至 V16.4.4 工程项目文件。');
     doc.schema=schema;
     checkField(doc);
     if(doc.processRecords!=null){

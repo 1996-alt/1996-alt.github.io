@@ -164,10 +164,14 @@ window.FieldTools=(()=>{
         for(const p of doc.retainedPhotos)button(bar(history),'留存图 · '+trialLabel(p)+' · '+p.type,()=>w.FieldStudio.view(p));
       }
       gallery.replaceChildren();
-      stamp.textContent=doc.meta.name+' · '+list().length+' 张 · 约 '+Math.ceil(list().reduce((n,p)=>n+p.jpeg.length,0)/1024)+' KB';
-      for(const photo of list().filter(x=>!filter.value||x.trial===filter.value)){
+      stamp.textContent=doc.meta.name+' · '+list().length+' 张 · 约 '+Math.ceil(list().reduce((n,p)=>n+(p.bytes||p.jpeg.length),0)/1024)+' KB';
+      const visible=list().filter(x=>!filter.value||x.trial===filter.value);
+      const page=Math.min(visible.length,Math.max(12,Number(gallery.dataset.page)||12));
+      gallery.dataset.page=String(page);
+      for(const photo of visible.slice(0,page)){
         const card=add(gallery,'article');
-        const img=add(card,'img');img.loading='lazy';w.FieldStudio.show(img,photo);
+        const img=add(card,'img');img.loading='lazy';
+        Promise.resolve(w.AttachmentStore?.thumb(photo)).then(src=>{if(img.isConnected){img.src=src||photo.jpeg;if(!src)w.FieldStudio.show(img,photo);}}).catch(()=>w.FieldStudio.show(img,photo));
         add(card,'strong',[photo.type,photo.location].filter(Boolean).join(' · '));
         info(card,trialLabel(photo)+' · '+new Date(photo.time).toLocaleString('zh-CN'));
         if(photo.note)add(card,'p',photo.note);
@@ -194,6 +198,7 @@ window.FieldTools=(()=>{
           draw();
         });
       }
+      if(visible.length>page)button(bar(gallery),'加载更多照片',()=>{gallery.dataset.page=String(page+12);draw();});
       if(!gallery.childElementCount)info(gallery,'此范围尚无照片。');
     }
     filter.onchange=draw;draw();d.showModal();return d;
