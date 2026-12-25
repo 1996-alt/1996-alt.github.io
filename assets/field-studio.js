@@ -271,7 +271,7 @@ window.FieldStudio=(()=>{
         if(!desc.toLowerCase().includes(q.value.trim().toLowerCase()))continue;
         const card=add(list,'article');add(card,'strong',desc);
         const tools=bar(card);button(tools,'编辑标签',()=>label(c,c,draw));
-        button(tools,'追溯用料',()=>{d.close();w.BatchBook.open(null,c.lot||c.code);});
+        button(tools,'追溯用料',()=>{d.close();w.BatchBook.open(null,c);});
         button(tools,'查物性与计算',()=>{d.close();w.FieldLookup.material(c.name);},true);
         button(tools,'解除关联',()=>{
           if(confirm('解除后已打印的标签在本工程中将失效，确认解除？')){

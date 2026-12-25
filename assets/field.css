@@ -102,3 +102,25 @@
 .batch-book button,.field-actions button{max-width:100%;overflow-wrap:anywhere;white-space:normal}
 .batch-book select,.pl-grid select{max-width:100%;min-width:0;text-overflow:ellipsis}
 #expBatch[readonly]{background:#eef5ff;color:#19538c}
+
+.lot-rail{background:#fff;position:sticky;top:58px;z-index:1;padding:5px 0 8px;border-bottom:1px solid #d8e6f2}
+.lot-rail .field-actions{margin:0 0 5px}
+.lot-rail button{flex:1}
+.lot-filters,.lot-mode{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px}
+.lot-filters label,.lot-mode label{margin:0;font-size:13px;min-width:0}
+.lot-mode{padding:9px 12px;background:#f2f7ff;border-radius:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+.lot-mode .field-note{margin:0;grid-column:1/-1;color:#235278}
+#expForm .lot-mode :is(input,select){display:block;width:100%;min-width:0;min-height:44px;font-size:16px}
+.lot-mode[hidden],.lot-mode label[hidden]{display:none!important}
+.lot-hit{display:block;color:#067154}
+.lot-query:not(:empty){padding:10px;border-radius:10px;background:#eef6ff;margin-top:8px}
+.batch-book .lot-card .field-actions button{min-height:44px}
+.batch-book header{z-index:3}
+.batch-book .lot-card p,.batch-book .lot-query{overflow-wrap:anywhere}
+#view-trace .field-note{color:#385873;overflow-wrap:anywhere;font-size:14px}
+@media(max-height:560px){.lot-rail{position:static}}
+
+#expForm .trial-banner strong{white-space:normal;overflow-wrap:anywhere;max-height:3.2em;overflow:auto}
+#expForm .lot-mode label:only-child{grid-column:1/-1}
+#expForm .lot-mode:has(label[hidden]) label:first-child{grid-column:1/-1}
+#expForm .trial-banner span{flex-shrink:0}

@@ -564,6 +564,7 @@
       window.Projects.life.syncTasks();
       window.FieldSession.committed();
       window.FieldTools?.saved(trial);
+      window.BatchBook.afterTrial(trial);
       message((trial.example?'已保存示例，不参与正式评价 · ':'已保存批次 ') + trial.batch + (plan ? '，关联路线 ' + trial.route : '') + '。已保留四项工艺参数，方便继续记录。');
     });
     function csvCell(value) {
@@ -578,10 +579,10 @@
     function exportCsv(all) {
       if(all&&!confirm('导出当前工作区全部试验和示例，包括批次和备注。请妥善保管，继续吗？'))return;
       if (!load() || !records.length) return;
-      var csv = '时间 (UTC),产品,基材,涂层体系,示例,批次,线速 (m/min),流量 (mL/min),有效宽度 (mm),间隙 (μm),湿厚 (μm),干面密度 (g/m²),缺陷率 (%),判定,备注,路线,计算记录 ID,配方版本,计划编号,试验编号,批次编号,试次\r\n' +
+      var csv = '时间 (UTC),产品,基材,涂层体系,示例,批次,线速 (m/min),流量 (mL/min),有效宽度 (mm),间隙 (μm),湿厚 (μm),干面密度 (g/m²),缺陷率 (%),判定,备注,路线,计算记录 ID,配方版本,计划编号,试验编号,批次编号,试次,操作类型,来源试次,变更原因\r\n' +
         (all?records:currentRows()).map(function (r) {
           const c=r.context||r.plan?.context||{};
-          return [r.time,c.product,c.substrate,c.coating,r.example||r.plan?.example?'是':'',r.batch,r.speed,r.flow,r.width,r.gap,r.wet,r.dry,r.defect,r.status,r.note,r.route,r.run_id,r.formulaId?'F'+r.formulaId:'',r.taskId,r.uid,window.ProjectModel.rootId(r),window.BatchBook.rank(records,r)].map(csvCell).join(',');
+          return [r.time,c.product,c.substrate,c.coating,r.example||r.plan?.example?'是':'',r.batch,r.speed,r.flow,r.width,r.gap,r.wet,r.dry,r.defect,r.status,r.note,r.route,r.run_id,r.formulaId?'F'+r.formulaId:'',r.taskId,r.uid,window.ProjectModel.rootId(r),window.BatchBook.rank(records,r),window.ProjectModel.modes[r.mode]||(r.repeatOf?'历史复测':'首试'),r.originTrial,r.why].map(csvCell).join(',');
         }).join('\r\n');
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'}));

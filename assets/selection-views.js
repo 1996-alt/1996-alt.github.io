@@ -122,7 +122,7 @@ window.createSelectionViews=function(ui){
   const defaults={auto:'global',scope:'all',min:2};
   function rating(q,s=space(),g=P.shared(),ctx=context(),records=w.CoatingRoute.trialRows()){
     const data=w.DecisionModel.trials(records,ctx,w.CoatingRoute),versions=M.retain(s);
-    return B.judge(data.matched.map(t=>records[t.index]),versions,M.activeBatches(s),q,g);
+    return B.judge(data.matched.map(t=>records[t.index]),versions,M.activeBatches(s),q,g,M.lotChecks(s,records));
   }
   function summary(h,r){
     const best=r.passed[0];
@@ -160,8 +160,8 @@ window.createSelectionViews=function(ui){
         if(Object.values(f).some(c=>!c.parentElement.hidden&&!c.validity.valid))throw Error('请核对目标范围。');
         const r=rating(q);
         summary(card,r);
-        txt(card,'同一版本、路线、涂宽、线速、湿膜、流量和间隙完全相同才合组。按各批最高缺陷率、最大干涂量偏差从低到高、再按线速从高到低排列。失稳、重复批次和未关闭关联异常均需复查。');
-        txt(card,'范围外 '+r.other+' 条 · 示例及未标条件记录不参与。缺陷率按批次等权。');
+        txt(card,'同一版本、路线、涂宽、线速、湿膜、流量和间隙完全相同才合组。按各批最高缺陷率、最大干涂量偏差从低到高、再按线速从高到低排列。合法复测只算一批，保留全部读数检查超限。同名独立批、同批条件变更和未关闭异常需复查。');
+        txt(card,'范围外 '+r.other+' 条 · 示例及未标条件记录不参与。缺陷率先算批内均值，再按批次等权。');
         if(!r.all.length){txt(card,'暂无符合范围的正式记录。请核对路线、配方版本或补录试验。');return;}
         const list=add(card,'div',null,'pm-list');
         let n=0;
@@ -173,7 +173,7 @@ window.createSelectionViews=function(ui){
             txt(left,t.width+' mm · '+t.speed+' m/min · 湿膜 '+t.wet+' µm · '+t.flow+' mL/min · 间隙 '+t.gap+' µm');
             txt(left,'缺陷率均值 '+fmt(t.mean)+'% / 最高 '+fmt(t.worst)+'% · 干涂量最大偏差 '+fmt(t.error)+' g/m² · 原料 '+(t.per==null?'未核价':fmt(t.per)+' 元/m²'));
             const detail=add(left,'details');add(detail,'summary','核对批次与读数');
-            table(detail,['批次','干涂量 g/m²','缺陷率 %','判定'],t.records.map(x=>[x.batch,x.dry,x.defect,({stable:'稳定',unstable:'失稳'})[x.status]||'待复测']));
+            table(detail,['批次','干涂量 g/m²','缺陷率 %','判定'],t.records.map(x=>[x.batch+(x.repeatOf?' · '+(M.modes[x.mode]||'复测'):''),x.dry,x.defect,({stable:'稳定',unstable:'失稳'})[x.status]||'待复测']));
             if(t.pass)button(bar(row),'预览复验工况',()=>{
               const v=M.retain(state).find(x=>x.id===t.id);
               const patch=w.CoatingFlow.recipePatch(v.recipe);

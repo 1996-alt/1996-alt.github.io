@@ -1,7 +1,7 @@
 // 复用工艺分析页的控件、工况分组和报告布局。
 window.createDecisionViews=function(ui){
   'use strict';
-  const w=window,D=w.DecisionModel,P=w.ProcessLink,C=w.CoatingFlow;
+  const w=window,M=w.ProjectModel,D=w.DecisionModel,P=w.ProcessLink,C=w.CoatingFlow;
   const {add,txt,err,bar,button,go,panel,input,grid,controls,values,stats,table,files,fmt,space,run,context,render,metrics,api}=ui;
   const pages={optimize:'配方成本优化',sensitivity:'工艺敏感性分析',history:'历史试验对比',trend:'质量趋势预测'};
   const trialPage=()=>document.querySelector('#sideNav [data-key="experiment"]').click();
@@ -133,7 +133,7 @@ window.createDecisionViews=function(ui){
     return D.trials(rows,context(),w.CoatingRoute);
   }
   function chooseHistory(data,opt){
-    return data[opt.scope].filter(x=>(!opt.batch||x.batch.toLowerCase().includes(opt.batch.trim().toLowerCase()))&&
+    return data[opt.scope].filter(x=>(!opt.root||M.rootId(x)===opt.root)&&(!opt.batch||x.batch.toLowerCase().includes(opt.batch.trim().toLowerCase()))&&
       (!opt.formula||String(x.formulaId||'none')===opt.formula)&&(!opt.task||opt.task===x.taskId)&&(!opt.route||x.route===opt.route)&&(!opt.status||x.status===opt.status));
   }
   function historySummary(h,r){
@@ -167,26 +167,34 @@ window.createDecisionViews=function(ui){
     const list=add(host,'div');
     function draw(){
       list.replaceChildren();state.hist=null;
-      const cfg=state.filter=values(f),rows=chooseHistory(data,cfg);
+      const cfg=state.filter=values(f);
+      if(opt.root){
+        cfg.root=opt.root;
+        button(bar(list),'取消批次限定',()=>{delete cfg.root;render('history');});
+      }
+      const rows=chooseHistory(data,cfg);
       const legacy=cfg.scope!=='matched';
       if(legacy)err(list,'旧记录或示例仅供人工对照，不进入报告、全局参数或趋势。');
       if(!rows.length){txt(panel(list,'没有符合条件的记录'),'可调整筛选，或在「试验优化」保存实测数据。历史试验只保存在原浏览器中。');return;}
-      const info=panel(list,rows.length+' 条 · 按保存时间排列');
-      stats(info,[['稳定记录',rows.filter(x=>x.status==='stable').length,'次'],['平均缺陷率',rows.reduce((a,x)=>a+x.defect,0)/rows.length,'%'],['最低缺陷率',Math.min(...rows.map(x=>x.defect)),'%']]);
-      txt(info,'缺陷率按批次简单平均，未按产量加权。');
+      const groups=M.lots(rows);
+      const info=panel(list,groups.size+' 批 / '+rows.length+' 条 · 按保存时间排列');
+      stats(info,[['稳定记录',rows.filter(x=>x.status==='stable').length,'次'],['按批平均缺陷率',M.average(rows,'defect'),'%'],['按试次平均缺陷率',rows.reduce((a,x)=>a+x.defect,0)/rows.length,'%'],['最低缺陷率',Math.min(...rows.map(x=>x.defect)),'%']]);
+      txt(info,'按批先求筛选范围内各批的试次均值，再对各批等权平均。按试次每条等权，均未按产量加权。');
+      if([...groups.values()].some(g=>new Set(g.map(M.processKey)).size>1))err(info,'含同批不同工况，汇总仅供回顾，请分组核对。');
       if(!legacy){
         const tools=bar(info),field=input(grid(info),'按试验顺序分析','defect','select',[['defect','缺陷率 %'],['dry','干涂量 g/m²'],['wet','湿膜 µm']]);
+        const mode=input(grid(info),'趋势口径',opt.root?'within':'lots','select',[['lots','跨批次 · 每批一个均值'],['within','同批时序 · 每次一个点']]);
         button(tools,'用筛选结果查看趋势',()=>{
           const s=run(),k=field.value;
-          if(new Set(rows.map(x=>x.formulaId||0)).size>1){err(info,'含不同配方版本，请先按版本筛选。');return;}
-          if(rows.length<12||rows.length>2000){err(info,'请筛选 12–2000 条记录。');return;}
+          let next;
+          try{next=sequence(rows,k,mode.value);}catch(e){err(info,e.message);return;}
           if(s.tuning)delete s.tuning.trials;
-          s.series={ids:rows.map(t=>t.uid||t.time),x:rows.map(x=>x[k]),label:D.dimensions[k],filter:{...cfg},k};
+          s.series={...next,filter:{...cfg},k};
           s.trendSource='trials';s.forecast=null;go('trend');
         });
       }
       if(rows.length<2){txt(info,'再保存一条记录即可比较。');return;}
-      const options=rows.map((x,i)=>[i,x.batch+' · '+new Date(x.time).toLocaleString('zh-CN')+' · '+(x.route||'未关联')]);
+      const options=rows.map((x,i)=>[i,x.batch+' · '+(x.uid?x.uid.slice(0,6)+' · ':'')+(x.repeatOf?(M.modes[x.mode]||'复测')+' · ':'')+new Date(x.time).toLocaleString('zh-CN')+' · '+(x.route||'未关联')]);
       const indices=(id,fallback)=>{const i=rows.findIndex(x=>x.index===id);return i<0?fallback:i;};
       const sel=controls(info,[['a','基准 A','select',options],['b','对照 B','select',options]],{a:indices(state.first,rows.length-2),b:indices(state.second,rows.length-1)});
       const result=add(info,'div');
@@ -202,6 +210,7 @@ window.createDecisionViews=function(ui){
         table(result,['指标','基准 A','对照 B','B − A','当前全局'],[...Object.entries(D.dimensions).map(([k,label])=>[label,a[k],b[k],b[k]-a[k],global[k]]),['判定',status[a.status]||'未知',status[b.status]||'未知','—','—']]);
         if(!legacy){
           const act=bar(result);
+          if(w.Projects.live())for(const [id,v] of [['A',a],['B',b]])if(v.uid)button(act,'查看批次 '+id,()=>w.BatchBook.open(null,'',v.uid));
           for(const [id,v] of [['A',a],['B',b]])button(act,'预览带入 '+id,()=>P.edit({origin:'本机试验 '+id,url:'',width:v.width,speed:v.speed,basis:'film',amount:v.wet,range:null,rho:'',solid:'',dryRho:'',visc:'',mix:[],target:'',length:''},'带入实测涂宽、线速和湿膜，保留本单面积、良率、加成和单价。请重新核对单价并补充密度、固含与烘区条件。'));
         }
       }
@@ -211,9 +220,26 @@ window.createDecisionViews=function(ui){
     for(const k of ['route','status','batch','formula','task'])if(f[k])f[k].oninput=()=>{state.first=state.second=null;draw();};
     draw();
   }
+  function sequence(rows,k,mode){
+    const within=mode==='within',groups=M.lots(rows),n=within?rows.length:groups.size;
+    if(within&&groups.size!==1)throw Error('同批时序仅限一个批次，请筛选批次或从批次详情进入。');
+    if(n<12||n>2000)throw Error((within?'同批时序需 12–2000 次，当前 ':'跨批趋势需 12–2000 个独立批次，当前 ')+n+(within?' 次':' 批')+'。');
+    const raw=w.CoatingRoute.trialRows();
+    for(const group of groups.values())if(group.some(t=>!M.sameMaterials(raw[group[0].index],raw[t.index])))
+      throw Error('同批用料不一致，请核对历史试次后重新筛选。');
+    const keys=rows.map(t=>M.processKey(raw[t.index]));
+    if(new Set(keys).size!==1)throw Error('配方、路线或工况不同，请按相同条件筛选。');
+    const ids=rows.map(t=>t.uid||t.time),roots=rows.map(t=>t.repeatOf||t.uid||t.index);
+    const x=within?rows.map(t=>t[k]):[...groups.values()].map(g=>g.reduce((a,t)=>a+t[k],0)/g.length);
+    return {mode,ids,roots,x,label:(within?'同批时序 · ':'跨批均值 · ')+D.dimensions[k]};
+  }
   function stillMatches(rows,series){
     const current=chooseHistory(rows,series.filter);
-    return current.length===series.x.length&&new Set(current.map(t=>t.formulaId||0)).size===1&&current.every((x,i)=>x[series.k]===series.x[i]&&(!series.ids||series.ids[i]===(x.uid||x.time)));
+    if(!series.mode)return false;
+    try{
+      const next=sequence(current,series.k,series.mode);
+      return ['ids','roots','x'].every(k=>JSON.stringify(next[k])===JSON.stringify(series[k]));
+    }catch{return false;}
   }
   const methodUrl='https://otexts.com/fpp3/toolbox.html';
   function forecastSummary(h,r){
@@ -253,7 +279,7 @@ window.createDecisionViews=function(ui){
     pick.onchange=()=>{s.trendSource=pick.value;render('trend');};
     const source=sources.get(selected);
     const f=controls(box,[['steps','预测步数'],['size','近期窗口 6–60 点'],['low','规格下限'],['high','规格上限']],s.tuning?.[selected]||{steps:3,size:12,low:source.low,high:source.high});
-    txt(box,'请使用采样间隔相近、工况一致的连续读数。历史试验按批次先后排序，不按日历时间预测。');
+    txt(box,'请使用采样间隔相近、工况一致的连续读数。跨批按各批首条入选记录排序，同批按试次排序。预测步长不代表日历时间。');
     const out=add(host,'div');
     function draw(){
       out.replaceChildren();s.forecast=null;
@@ -284,7 +310,10 @@ window.createDecisionViews=function(ui){
         const data=readTrials();
         if(st.hist&&[st.hist.a,st.hist.b].every(v=>data.matched.some(x=>x.index===v.index&&JSON.stringify(v)===JSON.stringify(x))))
           historySummary(panel(article,'历史试验对比 · 同产品条件 · 已省略批次代号'),st.hist);
-        if(s.forecast?.trial&&stillMatches(data,s.forecast))forecastSummary(panel(article,'质量趋势 · 历史试验'),s.forecast);
+        if(s.forecast?.trial){
+          if(stillMatches(data,s.forecast))forecastSummary(panel(article,'质量趋势 · 历史试验'),s.forecast);
+          else err(panel(article,'质量趋势 · 历史试验'),'来源或统计口径已变化，请重新筛选。');
+        }
       }catch{txt(article,'本机试验暂不可读，已跳过对应分析。');}
     }
     if(w.Projects.validForecast(s))forecastSummary(panel(article,'质量趋势 · 当前工况'),s.forecast);

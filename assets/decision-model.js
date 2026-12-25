@@ -131,6 +131,8 @@
       const c=r.context||r.plan?.context;
       if(c&&(!route.validContext(c)||(r.plan?.context&&!route.sameContext(c,r.plan.context)))){invalid++;continue;}
       const v={index,...(r.uid?{uid:r.uid}:{}),...(r.formulaId?{formulaId:r.formulaId}:{}),...(r.taskId?{taskId:r.taskId}:{}),time:r.time,batch:r.batch,route:String(r.route||''),status:r.status};
+      if(r.repeatOf)v.repeatOf=r.repeatOf;
+      if(r.mode)v.mode=r.mode;
       for(const k of Object.keys(dimensions))v[k]=r[k];
       if(!c)legacy.push(v);
       else if(route.sameContext(c,context))(r.example||r.plan?.example?examples:matched).push(v);

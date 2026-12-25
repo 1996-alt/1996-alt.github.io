@@ -41,51 +41,124 @@ window.BatchBook=(()=>{
       const uid=source(b,issue,xs);
       byTrial.get(uid)?.issues.push({b,issue,uid});
     }
+    const checks=M.lotChecks(doc.state,doc.trials);
     const pending=g=>g.issues.filter(a=>M.unresolved(a.issue)).length;
     for(const g of groups.values()){
-      g.pending=pending(g);g.note=doc.lotNotes?.find(n=>n.id===g.root.uid);
+      g.check=checks.get(g.root.uid);
+      g.pending=pending(g)||Number(!!g.check?.reason);
+      g.pending+=g.check?.points.length||0;g.note=doc.lotNotes?.find(n=>n.id===g.root.uid);
       g.status=g.note?.stage||'跟进中';
       g.task=doc.state.tasks?.find(v=>v.id===g.root.taskId)?.title;
       g.materials=g.rows.flatMap(t=>t.field?.materials||[]);
       g.search=[g.root.batch,g.task,g.root.formulaId&&'F'+g.root.formulaId,g.note?.owner,g.note?.note,
         ...g.rows.map(t=>t.uid),...g.materials.flatMap(m=>[m.name,m.cas,m.lot,m.code,m.alias])].join(' ').toLowerCase();
     }
-    return [...groups.values()].reverse();
+    return [...groups.values()].reverse().sort((a,b)=>Date.parse(b.rows.at(-1).time)-Date.parse(a.rows.at(-1).time));
   }
-  function repeat(t){
+  function repeat(t,mode='sample',repair){
     const doc=P.data(),g=w.ProcessLink.shared();
     if(!doc||P.changing()||!find(doc,t.uid)||!usable(t)||t.example||t.plan?.example)return false;
-    if(stage(doc,id(t))!=='跟进中'){alert('请在批次管理中先恢复跟进。');return false;}
-    if(g.trialDemo||(g.formulaId??null)!==(t.formulaId??null)||(g.recipeKey||'')!==(t.recipeKey||'')||
-      (t.run_id&&w.CoatingRoute.read()?.run_id!==t.run_id)){
+    if(mode!=='change'&&stage(doc,id(t))!=='跟进中'){alert('请在批次管理中先恢复跟进。');return false;}
+    if(g.trialDemo||mode!=='change'&&((g.formulaId??null)!==(t.formulaId??null)||(g.recipeKey||'')!==(t.recipeKey||'')||
+      (t.run_id&&w.CoatingRoute.read()?.run_id!==t.run_id))){
       alert('请先切回本批的正式配方和路线，或另建独立批次。');return false;
     }
-    if(!confirm('复测 '+t.batch+'？沿用该次工况和用料，清空实测结果。将替换对应计划下的草稿。'))return false;
+    const changed=mode==='change';
+    if(!confirm(M.modes[mode]+' · '+t.batch+' · 第 '+rank(doc.trials,t)+' 次。'+
+      (changed?'使用当前配方建立独立新批，清空批号、用料与实测。':'沿用该次工况和用料，清空实测结果。')+'将替换对应草稿，是否继续？'))return false;
     P.life.syncTasks();
-    const el=$('expTask');el.value=t.taskId||'';
-    if(el.value!==(t.taskId||'')){P.life.syncTasks();alert('计划已变更。');return false;}
+    const el=$('expTask'),task=changed?'':t.taskId||'';el.value=task;
+    if(el.value!==task){P.life.syncTasks();alert('计划已变更。');return false;}
     el.dispatchEvent(new Event('change'));
-    const prev=T.capture(),field={repeatOf:id(t),source:'同批复测 · 参考第 '+rank(doc.trials,t)+' 次',materials:structuredClone(t.field?.materials||[])};
+    const prev=T.capture(),field={originTrial:t.uid,mode,repair,source:M.modes[mode]+' · 参考第 '+rank(doc.trials,t)+' 次',materials:changed?[]:structuredClone(t.field?.materials||[])};
+    if(!changed)field.repeatOf=id(t);
     delete prev.field.undo;
     if(!prev.plan)field.undo=prev;
-    T.restore({plan:t.plan||null,field,values:[t.batch,t.speed,t.flow,t.width,'',t.wet,'','','retest',''].map(String)});
+    T.restore({plan:changed?null:t.plan||null,field,values:[changed?'':t.batch,t.speed,t.flow,t.width,'',t.wet,'','','retest',''].map(String)});
     w.FieldSession.changed();F.quick();return true;
   }
-  const exit=button($('expForm').querySelector('.trial-strip'),'退出复测',()=>{
-    if(!confirm('退出复测并恢复之前的草稿？没有旧草稿时将清空本次输入。'))return;
+  const form=$('expForm'),classification=add(form,'div',null,'lot-mode');
+  $('fieldFast').after(classification);
+  const mode=input(classification,'操作类型','select'),why=input(classification,'变更原因','input',180);
+  const delta=info(classification,'');
+  why.placeholder='调参或换料时填写';
+  mode.onchange=()=>{
+    const f=T.field();f.mode=mode.value;
+    if(f.source)f.source=f.source.replace(/原样复测|调参验证/,M.modes[f.mode]);
+    w.FieldSession.changed();
+  };
+  why.oninput=()=>{T.field().why=why.value;P.mark();};
+  function changes(t,r){
+    const names=['线速 m/min','幅宽 mm','湿厚 μm','流量 mL/min','间隙 μm'];
+    return M.settings.flatMap((k,i)=>Number.isFinite(r[k])&&t[k]!==r[k]?[names[i]+' '+t[k]+' → '+r[k]]:[]);
+  }
+  function badgePhrase(){
+    const f=T.field(),doc=P.data(),src=find(doc,f.originTrial||f.repeatOf);
+    if(!src)return '';
+    const n=f.repeatOf?doc.trials.filter(t=>id(t)===f.repeatOf).length+1:1;
+    return ' · 第 '+n+' 次 · '+(M.modes[f.mode]||'复测');
+  }
+  function classify(trial,f,records){
+    const src=records.find(t=>t.uid===f.originTrial);
+    if(f.repair&&!P.data().state.batches?.some(b=>b.id===f.repair.batch&&b.issues.some(i=>i.i===f.repair.i)))throw Error('异常已移除，请重新核对来源。');
+    if(!src||src.example||trial.example||!P.live())throw Error('来源试验已变更，请重新发起。');
+    const kind=M.repeatKind(src,trial),why=f.mode==='sample'?'':(f.why||'').trim();
+    if(f.mode==='change'){
+      if(trial.batch===src.batch||!trial.field?.materials?.length||kind!=='change')throw Error('换料须使用新批号，并核对、添加变更后的用料。');
+    }else{
+      if(!f.repeatOf||id(src)!==f.repeatOf||kind==='change')throw Error('原料或批号有变化，不能作为原批复测。请恢复用料或从批次详情选「换料新批」。');
+      if(f.mode==='sample'&&kind==='adjust')throw Error('工况已变化，请核对差异，选择「调参验证」并说明原因。');
+    }
+    if(f.mode!=='sample'&&!why)throw Error('请填写变更原因。');
+    Object.assign(trial,{originTrial:src.uid,mode:f.mode,why,repair:f.repair});
+  }
+  const exit=button(form.querySelector('.trial-strip'),'退出复测',()=>{
+    if(!confirm('退出本次操作并恢复之前的草稿？没有旧草稿时将清空本次输入。'))return;
     T.restore(T.field().undo);w.FieldSession.changed();
   });
   function banner(){
-    exit.hidden=!T.field().repeatOf;$('expBatch').readOnly=!exit.hidden;
+    const f=T.field(),src=find(P.data(),f.originTrial||f.repeatOf);
+    if(f.repeatOf&&src&&!f.originTrial){f.originTrial=src.uid;f.mode='sample';}
+    exit.hidden=classification.hidden=!src;$('expBatch').readOnly=!!f.repeatOf;
+    $('expSave').textContent=f.repair?'保存并返回整改':'保存试验';
+    if(!src)return;
+    const change=f.mode==='change';
+    exit.textContent=change?'退出换料':'退出复测';
+    if(mode.dataset.scope!==String(change)){
+      mode.replaceChildren();mode.dataset.scope=String(change);
+      for(const k of change?['change']:['sample','adjust'])option(mode,k,M.modes[k]);
+    }
+    mode.value=f.mode;mode.disabled=change;
+    why.parentNode.hidden=f.mode==='sample';
+    if(why.value!==(f.why||''))why.value=f.why||'';
+    const actual=Object.fromEntries(M.settings.map(k=>[k,$('exp'+k[0].toUpperCase()+k.slice(1)).valueAsNumber]));
+    const diff=changes(src,actual);
+    delta.textContent=change?'原批 '+src.batch+' · 请填新批号并重新添加用料':!M.sameMaterials(src,{field:f})?'用料已变化，不能提交同批复测':diff.length?diff.join(' · '):'沿用原料，请核对本次实测条件';
+  }
+  let returning;
+  function afterTrial(trial){
+    if(!trial.repair)return;
+    const b=M.activeBatches(P.data().state).find(b=>b.id===trial.repair.batch),issue=b?.issues.find(i=>i.i===trial.repair.i);
+    if(!issue||!M.unresolved(issue)){
+      alert('试验已保存。原异常已重判或已复核，请核对最新记录。');return;
+    }
+    returning={b,issue,uid:trial.uid};
+    P.life.jumpIssue(b,issue.i,true);
+    returning=null;
   }
   banner();
   function historyCell(cell,t){
     if(!P.live()||!t.uid)return;
     const b=button(cell,'第 '+rank(P.data().trials,t)+' 次',()=>open(null,'',t.uid));b.className='field-link';
   }
+  function handleBack(){
+    const dlg=[...document.querySelectorAll('dialog[open]')].at(-1);
+    return !!dlg?.batchBack?.();
+  }
   function open(archive=null,query='',uid=''){
     const doc=archive||P.data();
     if(!doc){alert('请先打开或新建工程。批次追溯只在所属工程内进行。');w.AnalysisDesk.open('projects');return;}
+    let exact=typeof query==='object'?query:null,scroll=0,limit=20;
     const groups=index(doc),d=dialog(archive?'归档批次':'批次管理');
     d.classList.add('batch-book');
     info(d,doc.meta.name+' · '+groups.length+' 批 / '+doc.trials.length+' 次 · 复测不增加计划完成批数');
@@ -93,64 +166,146 @@ window.BatchBook=(()=>{
     d.addEventListener('close',()=>{
       if(!archive&&doc===P.data()&&document.body.dataset.view==='projects')w.AnalysisDesk.render('projects');
     });
-    const search=input(list,'查批次与用料');search.type='search';search.placeholder='批号、原料批号、物料码、牌号或跟进人';search.value=query;
-    const filter=input(list,'批次状态','select');
-    for(const v of ['全部','跟进中','暂停','结束','有待办'])option(filter,v,v);
+    const rail=add(list,'div',null,'lot-rail');
+    if(!archive){
+      const actions=bar(rail);
+      button(actions,'新批次快录',()=>{
+        if(!confirm('开始新批次？将清空当前计划下的试验草稿，保留已保存记录。'))return;
+        T.restore();w.FieldSession.changed();d.close();F.quick();
+      },true);
+      button(actions,'扫码追溯',()=>{d.close();F.scan();});
+    }
+    const fields=add(rail,'div',null,'lot-filters');
+    const search=input(fields,'查批次与用料');search.type='search';search.placeholder='批号、物料码或跟进人';search.value=exact?'':query;
+    const filter=input(fields,'批次状态','select');
+    for(const v of ['全部','跟进中','暂停','结束','有待办','待复测','待整改'])option(filter,v,v);
+    const trace=add(list,'div',null,'lot-query');
     const count=info(list,''),cards=add(list,'div');
-    if(!archive)button(bar(list),'新批次快录',()=>{
-      if(!confirm('开始独立新批次？将清空当前计划下的试验草稿，保留已保存记录。'))return;
-      T.restore();w.FieldSession.changed();d.close();F.quick();
-    },true);
+    const hit=m=>m.name===exact.name&&m.kind===exact.kind&&(!exact.code||m.code===exact.code)&&(!exact.lot||m.lot===exact.lot);
+    const matchRow=t=>t.field?.materials?.some(hit);
+    function showTrace(m){
+      exact=m;search.value='';filter.value='全部';limit=20;render();d.scrollTop=0;
+    }
     function render(){
       cards.replaceChildren();detail.hidden=true;list.hidden=false;
-      const q=search.value.trim().toLowerCase(),matches=groups.filter(g=>g.search.includes(q)&&
-        (filter.value==='全部'||(filter.value==='有待办'?g.pending:g.status===filter.value)));
+      trace.replaceChildren();
+      if(exact){
+        info(trace,[exact.lot?'精确追溯':'未指定原料批号 · 仅列候选',exact.name,exact.code,exact.lot].filter(Boolean).join(' · '));
+        button(trace,'取消追溯限定',()=>{exact=null;render();});
+      }
+      const q=search.value.trim().toLowerCase(),matches=groups.filter(g=>(!exact||g.materials.some(hit))&&g.search.includes(q)&&
+        (filter.value==='全部'||(filter.value==='有待办'?g.pending:filter.value==='待复测'?g.check?.reason:
+          filter.value==='待整改'?g.issues.some(a=>M.unresolved(a.issue)):g.status===filter.value)));
       count.textContent=matches.length?'匹配 '+matches.length+' 批':'没有匹配批次';
       let n=0;
       function page(){
-        for(const g of matches.slice(n,n+20)){
+        for(const g of matches.slice(n,limit)){
           const card=add(cards,'article',null,'lot-card'),t=g.root;
           add(card,'strong',t.batch+(t.example?' · 示例':'')+'　'+g.status);
-          info(card,[g.task,t.formulaId&&'F'+t.formulaId,g.note?.owner,stamp(t.time),t.uid?.slice(0,6)].filter(Boolean).join(' · '));
+          info(card,[g.task,t.formulaId&&'F'+t.formulaId,g.note?.owner,stamp(g.rows.at(-1).time),t.uid?.slice(0,6)].filter(Boolean).join(' · '));
           const lots=[...new Set(g.materials.map(x=>x.lot||x.code||x.name))];
-          if(lots.length)info(card,'用料 · '+lots.join('、'));
+          if(exact)info(card,'匹配试次 · '+g.rows.flatMap((t,i)=>matchRow(t)?['第 '+(i+1)+' 次']:[]).join('、'));
+          else if(lots.length)info(card,'用料 · '+lots.slice(0,3).join('、')+(lots.length>3?' 等 '+lots.length+' 项':''));
+          const latest=g.rows.at(-1);
+          info(card,'最近 · '+latest.dry+' g/m² · 缺陷率 '+latest.defect+'%'+(g.check?.reason?' · '+g.check.reason:''));
+          if(g.pending&&g.status==='结束')info(card,'结束后需重新跟进');
           info(card,g.rows.length+' 次 · DOE '+new Set(g.points.map(a=>a.p)).size+' 点 · 待办 '+g.pending);
-          button(bar(card),'批次详情',()=>show(g),true);
+          button(bar(card),'批次详情',()=>{scroll=d.scrollTop;show(g);},true);
         }
-        n+=20;
-        if(n<matches.length){const b=button(cards,'更多批次',()=>{b.remove();page();});}
+        n=limit;
+        if(n<matches.length){const b=button(cards,'更多批次',()=>{b.remove();limit+=20;page();});}
       }
       page();
+    }
+    d.batchBack=()=>{
+      if(!list.hidden)return false;
+      render();d.scrollTop=scroll;return true;
+    };
+    d.addEventListener('cancel',e=>{if(d.batchBack())e.preventDefault();});
+    const descendants=new Map();
+    for(const group of groups)if(group.root.mode==='change'){
+      const key=group.root.originTrial;
+      if(!descendants.has(key))descendants.set(key,[]);
+      descendants.get(key).push(group);
     }
     function show(g){
       list.hidden=true;detail.hidden=false;detail.replaceChildren();d.scrollTop=0;
       const root=g.root;
-      button(bar(detail),'返回批次列表',()=>{render();d.scrollTop=0;});
+      button(bar(detail),'返回批次列表',d.batchBack);
       add(detail,'h3',root.batch+' · '+g.rows.length+' 次');
       info(detail,[g.task||'独立试验',root.formulaId&&'F'+root.formulaId,g.status,'待办 '+g.pending,root.uid?.slice(0,8)].filter(Boolean).join(' · '));
       if(g.note?.note)info(detail,g.note.note);
+      const check=g.check;
+      if(check){
+        if(check.reason)info(detail,'批次待办 · '+check.reason+'，请复测或记录处置依据。');
+        if(check.points.length)info(detail,'测点待核 · '+check.points.join('、'));
+        for(const e of doc.state.lotDecisions||[])if(g.rows.some(t=>t.uid===e.uid))info(detail,stamp(e.time)+' · '+(e.result==='stop'?'终止验证':'人工核实')+' · '+e.note);
+        if(!archive){
+          const actions=bar(detail);
+          button(actions,'本批历史与趋势',()=>{doc.state.filter={scope:'matched',root:root.uid};P.mark();d.close();w.AnalysisDesk.open('history');});
+          if(check.reason&&!check.issues.length&&!check.points.length)button(actions,'记录处置',()=>{
+            const pop=dialog('批次处置'),kind=input(pop,'处理方式','select');
+            option(kind,'stop','终止验证 · 不作合格判定');
+            if(check.last.repeatOf&&check.reason==='待复测'&&g.rows.some(t=>t!==check.last&&M.sameMaterials(t,check.last)))option(kind,'verified','已有复测 · 人工核实');
+            const note=input(pop,'处置依据','textarea',180);
+            info(pop,'保留原始判定。人工处理仅结束此项待办，不作为合格放行依据。');
+            button(bar(pop),'确认处置',()=>{
+              if(!note.value.trim())return alert('请填写处置依据。');
+              const prev=doc.state.lotDecisions;
+              doc.state.lotDecisions=[...prev||[],{uid:check.last.uid,result:kind.value,note:note.value.trim(),time:M.now()}];
+              if(!P.save(true)){doc.state.lotDecisions=prev;return alert('未能保存处置，请检查项目状态。');}
+              pop.close();Object.assign(g,index(doc).find(x=>x.root===root));show(g);
+            },true);pop.showModal();
+          });
+        }
+      }
       if(!archive&&usable(root)&&!root.example&&!root.plan?.example){
         const box=add(detail,'details',null,'lot-card');
         add(box,'summary','批次信息 · '+(g.note?.owner||'设置跟进人及状态'));
         const owner=input(box,'批次跟进人','input',32),status=input(box,'跟进状态','select'),note=input(box,'批次备注','textarea',240);
         for(const v of ['跟进中','暂停','结束'])option(status,v,v);
         owner.value=g.note?.owner||'';note.value=g.note?.note||'';status.value=g.status;
+        const draftKey='coating.lot.edit.1642.'+doc.meta.id+'.'+root.uid,basis=g.note?.time||'';
+        const hint=info(box,'');
+        try{
+          const draft=JSON.parse(sessionStorage.getItem(draftKey));
+          if(draft&&draft.basis===basis){
+            owner.value=draft.owner;note.value=draft.note;status.value=draft.stage;
+            hint.textContent='已恢复本标签页草稿，请核对后保存。';box.open=true;
+          }
+        }catch{}
+        box.oninput=()=>{
+          try{
+            sessionStorage.setItem(draftKey,JSON.stringify({basis,owner:owner.value,note:note.value,stage:status.value}));
+            hint.textContent='本标签页已暂存，保存后写入工程。';
+          }catch{hint.textContent='无法暂存，请及时保存。';}
+        };
         button(bar(box),'保存批次信息',()=>{
-          if(status.value==='结束'&&g.pending)return alert('仍有未复核的关联异常，请先完成整改。');
+          if(status.value==='结束'&&g.pending)return alert('本批仍有待办，请先核对试次、测点和整改记录。');
           const entry={id:root.uid,owner:owner.value.trim(),note:note.value.trim(),stage:status.value,time:M.now()};
           try{F.save(doc,'lotNotes',[...(doc.lotNotes||[]).filter(n=>n.id!==root.uid),entry]);}
           catch(e){return alert(e.message);}
+          try{sessionStorage.removeItem(draftKey);}catch{}
           g.note=entry;g.status=entry.stage;g.search=index(doc).find(a=>a.root===root).search;show(g);
         },true);
       }else info(detail,[g.note?.owner,!usable(root)&&'历史记录缺少唯一编号，仅供查阅'].filter(Boolean).join(' · '));
       if(g.pending&&g.status==='结束')info(detail,'结束后出现待办，请恢复跟进，复核后再结束。');
+      for(const b of M.activeBatches(doc.state).filter(b=>b.input.single&&!b.issues.length&&g.rows.some(t=>t.uid===b.trialRef.uid))){
+        const s='第 '+rank(doc.trials,find(doc,b.trialRef.uid))+' 次 · '+({dry:'干涂量',film:'湿膜',defect:'缺陷率'})[b.input.metric]+' · 规格内';
+        if(archive)info(detail,s);else button(bar(detail),s,()=>{d.close();P.life.jumpIssue(b,1,true);});
+      }
       for(const {issue,b,uid} of g.issues){
         const s='第 '+rank(doc.trials,find(doc,uid))+' 次 · 异常 #'+issue.i+' · '+(issue.log.at(-1)?.status||'待处理');
         if(archive)info(detail,s);else button(bar(detail),s,()=>{d.close();P.life.jumpIssue(b,issue.i,true);});
       }
       g.rows.slice().reverse().forEach((t,j)=>{
         const a=add(detail,'article',null,'lot-card'),n=g.rows.length-j,prev=g.rows[n-2];
-        add(a,'strong','第 '+n+' 次 · '+stamp(t.time));
+        add(a,'strong','第 '+n+' 次 · '+(M.modes[t.mode]||(t.repeatOf?'历史复测':'首试'))+' · '+stamp(t.time));
+        const src=find(doc,t.originTrial);
+        if(src)info(a,['来自 '+src.batch+' 第 '+rank(doc.trials,src)+' 次',...changes(src,t),t.why].filter(Boolean).join(' · '));
+        if(src&&t.mode==='change')button(bar(a),'查看来源批',()=>show(groups.find(g=>g.root.uid===id(src))));
+        for(const next of descendants.get(t.uid)||[])button(bar(a),'查看换料批 · '+next.root.batch,()=>show(next));
+        if(exact&&matchRow(t))add(a,'strong','原料匹配','lot-hit');
         info(a,'干涂量 '+t.dry+' g/m² · 缺陷率 '+t.defect+'% · '+({stable:'稳定',unstable:'失稳',retest:'待复测'}[t.status]||t.status));
         if(prev){
           const delta=k=>Number((t[k]-prev[k]).toPrecision(6));
@@ -159,7 +314,7 @@ window.BatchBook=(()=>{
         info(a,[t.speed+' m/min',t.width+' mm',t.flow+' mL/min','湿厚 '+t.wet+' μm','间隙 '+t.gap+' μm',t.note].filter(Boolean).join(' · '));
         for(const m of t.field?.materials||[]){
           const s=[m.name,m.alias,m.code,m.lot||'未记原料批号'].filter(Boolean).join(' · ');
-          button(bar(a),s,()=>{search.value=m.lot||m.code||m.name;filter.value='全部';render();d.scrollTop=0;}).title='查找本工程使用记录';
+          button(bar(a),s,()=>showTrace(m)).title='查找本工程使用记录';
         }
         for(const {x,p,m,rev} of g.points.filter(a=>a.m.trialId===t.uid)){
           const title='DOE '+x.id.slice(0,6)+' · '+p.id+' / 版本 '+rev+(rev===p.log.length?'':' · 历史');
@@ -168,14 +323,64 @@ window.BatchBook=(()=>{
         const actions=bar(a);
         if(!archive&&usable(t)&&!t.example&&!t.plan?.example){
           if(g.status==='跟进中')button(actions,'同批复测',()=>{if(repeat(t))d.close();},true);
+          if(g.status==='跟进中')button(actions,'调参验证',()=>{if(repeat(t,'adjust'))d.close();});
+          button(actions,'换料新批',()=>{if(repeat(t,'change'))d.close();});
+          button(actions,'单次规格核对',()=>single(t,d));
           button(actions,'关联质量分析',()=>{d.close();quality(t);});
         }
         if(t.uid)button(actions,'照片 '+(doc.photos||[]).filter(x=>x.trial===t.uid).length,()=>F.photos(t.uid,archive));
       });
     }
-    search.oninput=filter.onchange=render;
+    search.oninput=filter.onchange=()=>{limit=20;render();d.scrollTop=0;};
     const target=uid&&groups.find(g=>g.rows.some(t=>t.uid===uid));
     if(target)show(target);else render();
+    d.showModal();
+  }
+  function single(t,parent){
+    const doc=P.data(),d=dialog('单次规格核对');
+    info(d,label(doc,t));
+    const metric=input(d,'核对指标','select');
+    for(const [k,title] of [['dry','干涂量 g/m²'],['film','湿膜厚度 μm'],['defect','缺陷率 %']])option(metric,k,title);
+    const reading=add(d,'strong'),row=add(d,'div',null,'field-pair');
+    const low=input(row,'规格下限'),high=input(row,'规格上限');
+    for(const f of [low,high]){f.type='number';f.step='any';f.inputMode='decimal';}
+    const result=info(d,'');result.setAttribute('role','status');
+    const current=()=>M.activeBatches(doc.state).find(b=>b.input.single&&b.trialRef.uid===t.uid&&b.input.metric===metric.value);
+    const values=()=>({single:true,batch:t.batch,metric:metric.value,text:String(t[metric.value==='film'?'wet':metric.value]),low:low.value,high:high.value});
+    const preview=()=>{
+      if(low.validity.badInput||high.validity.badInput)throw Error('请核对输入。');
+      const q=M.quality(values());
+      result.textContent=q.out.length?'超规格，保存后进入异常追溯。':'规格内，仅代表该次读数。';
+      return q;
+    };
+    function update(){try{preview();}catch(e){result.textContent=e.message;}}
+    metric.onchange=()=>{
+      const prior=current();
+      reading.textContent='实测 '+values().text+' · '+metric.selectedOptions[0].textContent;
+      low.value=prior?.input.low??'';high.value=prior?.input.high??'';update();
+    };
+    low.oninput=high.oninput=update;metric.onchange();
+    info(d,'读取本次实测，不生成连续样本。相同指标修改规格会保留历史版本。');
+    button(bar(d),'保存核对',()=>{
+      try{
+        if(P.data()!==doc||P.changing()||!find(doc,t.uid))throw Error('工程已切换，请重新核对。');
+        const q=preview(),v=values(),prior=current(),s=doc.state;
+        if(prior&&+prior.input.text===q.x[0]&&prior.input.low===v.low&&prior.input.high===v.high){
+          d.close();parent.close();P.life.jumpIssue(prior,1,true);return;
+        }
+        if(prior&&!confirm('确认按新规格重新核对？将保留原判定及处理记录。'))return;
+        const ref=w.DecisionModel.trials(doc.trials,doc.meta.context,w.CoatingRoute).matched.find(r=>r.uid===t.uid);
+        if(!ref)throw Error('来源试次不匹配。');
+        const b={id:M.id(),time:M.now(),input:v,trialRef:ref,g:{...(prior?.g||w.ProcessLink.shared())},issues:M.signals(q)};
+        const old=s.batches;
+        M.revise(prior,b,q);s.batches=[b,...old||[]];
+        if(!P.save(true)){
+          s.batches=old;if(prior)delete prior.replacedBy;
+          throw Error('保存失败，原判定已保留。请检查空间和工程版本。');
+        }
+        d.close();parent.close();P.life.jumpIssue(b,1,true);
+      }catch(e){result.textContent=e.message;}
+    },true);
     d.showModal();
   }
   function quality(t){
@@ -200,7 +405,7 @@ window.BatchBook=(()=>{
     add(host,'small','选择后将替换当前输入。固含及未记录的实测项须另填。');
     select.setAttribute('aria-label','关联现场试次');
     option(select,'','独立录入');
-    for(const t of rows)option(select,t.uid,label(doc,t));
+    for(const t of rows)option(select,t.uid,label(doc,t)+(M.modes[t.mode]?' · '+M.modes[t.mode]:''));
     select.value=rows.some(t=>t.uid===init?.trialId)?init.trialId:'';
     select.onchange=()=>{
       const t=find(doc,select.value);
@@ -229,8 +434,9 @@ window.BatchBook=(()=>{
     for(const [i,e] of issue.log.entries()){
       if(e.evidence){
         const t=find(doc,e.evidence.uid);
-        info(card,'记录 '+(i+1)+' · 复测证据 '+(t?label(doc,t):e.evidence.batch+' · 来源已清空'));
+        info(card,'记录 '+(i+1)+' · '+(M.modes[e.evidence.kind]||'历史复测')+' · 复测证据 '+(t?label(doc,t):e.evidence.batch+' · 来源已清空'));
       }
+      if(!e.evidence&&e.value!=null)info(card,'记录 '+(i+1)+' · 手动复测值');
       if(e.photos?.length){
         if(e.comparison)info(card,'记录 '+(i+1)+' · '+e.comparison.title+' · '+(e.comparison.note||'未填结论')+'（提交时快照）');
         const row=bar(card);
@@ -244,21 +450,37 @@ window.BatchBook=(()=>{
   function evidence(card,b,issue,f){
     const doc=P.data(),t=find(doc,source(b,issue,designs(doc))),metric=b.input.metric;
     const key=({film:'wet',dry:'dry',defect:'defect'})[metric];
+    const ref={batch:b.id,i:issue.i};
     let reading,pair;
     const box=add(card,'div',null,'pl-grid');
     if(key&&usable(t)&&!t.example){
-      const rows=doc.trials.slice(doc.trials.indexOf(t)+1).filter(r=>id(t)===id(r));
+      const rows=doc.trials.slice(doc.trials.indexOf(t)+1).filter(r=>id(t)===id(r)&&M.sameMaterials(t,r));
+      const type=r=>M.modes[r.mode==='adjust'?'adjust':M.repeatKind(t,r)];
       reading=input(box,'复测证据','select');option(reading,'','手动填写复测值');
-      for(const r of rows)option(reading,r.uid,label(doc,r)+' · '+r[key]);
+      for(const r of rows)option(reading,r.uid,type(r)+' · '+label(doc,r)+' · '+r[key]);
+      const hint=info(card,'');
+      const describe=()=>{
+        const r=find(doc,reading.value);
+        hint.textContent=r?type(r)+' · '+[...changes(t,r),r.why,'须人工核对后复核'].filter(Boolean).join(' · '):'手填值会标记为人工录入。';
+      };
+      const back=returning?.b===b&&returning.issue===issue&&rows.find(r=>r.uid===returning.uid);
+      if(back){
+        const prior=issue.draft;
+        if(!prior?.retest||confirm('用刚保存的试次替换原复测草稿的读数？')){
+          issue.draft={...prior,evidenceId:back.uid,retest:String(back[key])};P.mark();
+        }
+      }
       if(rows.some(r=>r.uid===issue.draft?.evidenceId)){
         reading.value=issue.draft.evidenceId;f.retest.value=find(doc,reading.value)[key];
       }
+      describe();
       reading.onchange=()=>{
+        describe();
         f.retest.value=find(doc,reading.value)?.[key]??'';f.retest.readOnly=!!reading.value;
         f.retest.dispatchEvent(new Event('input',{bubbles:true}));
       };
       f.retest.readOnly=!!reading.value;
-      if(M.unresolved(issue)&&!b.replacedBy)button(bar(card),'发起同批复测',()=>repeat(t));
+      if(M.unresolved(issue)&&!b.replacedBy)button(bar(card),'发起同批复测',()=>repeat(t,'sample',ref));
     }
     const pairId=p=>p.id||p.a+p.b;
     const groups=M.pairs(doc).filter(p=>!w.FieldSession.stale(doc,p)&&[p.a,p.b].every(k=>{
@@ -284,8 +506,10 @@ window.BatchBook=(()=>{
       const extra={};
       if(reading?.value){
         const r=find(doc,reading.value);
-        if(!r||r[key]!==f.retest.valueAsNumber||id(t)!==id(r))throw Error('请重新核对复测试次。');
-        extra.evidence={uid:r.uid,batch:r.batch,time:r.time,metric};
+        if(!r||r[key]!==f.retest.valueAsNumber||id(t)!==id(r)||!M.sameMaterials(t,r))throw Error('请重新核对复测试次。');
+        const kind=r.mode==='adjust'?'adjust':M.repeatKind(t,r);
+        if(kind==='adjust'&&!confirm('此项为调参验证，工况有变化。确认作为整改验证证据？'))throw Error('已取消，请重新核对证据。');
+        extra.evidence={uid:r.uid,batch:r.batch,time:r.time,metric,kind};
       }
       const group=groups.find(p=>pairId(p)===pair?.value);
       if(group){
@@ -322,7 +546,10 @@ window.BatchBook=(()=>{
     if(!groups.length)return;
     const sum=fn=>groups.reduce((n,g)=>n+fn(g),0);
     add(article,'h3','批次追溯');
-    add(article,'p',groups.length+' 批 · 复测 '+sum(g=>g.rows.length-1)+' 次 · 有原料批号 '+sum(g=>+g.materials.some(m=>m.lot))+' 批 · 已关联 DOE '+sum(g=>new Set(g.points.map(a=>a.p)).size)+' 点 · 待处理异常 '+sum(g=>g.pending)+' 项');
+    const rows=groups.flatMap(g=>g.rows);
+    add(article,'p','缺陷率 · 按批次 '+Number(M.average(rows,'defect').toPrecision(6))+'% · 按试次 '+Number((rows.reduce((n,r)=>n+r.defect,0)/rows.length).toPrecision(6))+'% · 未按产量加权');
+    add(article,'p','原样复测 '+rows.filter(r=>r.mode==='sample').length+' 次 · 调参验证 '+rows.filter(r=>r.mode==='adjust').length+' 次 · 换料新批 '+rows.filter(r=>r.mode==='change').length+' 批 · 历史未分类复测 '+rows.filter(r=>r.repeatOf&&!r.mode).length+' 次');
+    add(article,'p',groups.length+' 批 · 复测 '+sum(g=>g.rows.length-1)+' 次 · 有原料批号 '+sum(g=>+g.materials.some(m=>m.lot))+' 批 · 已关联 DOE '+sum(g=>new Set(g.points.map(a=>a.p)).size)+' 点 · 批次待办 '+sum(g=>g.pending)+' 项');
   }
   function detach(){
     const doc=P.data(),undo=[];
@@ -330,16 +557,17 @@ window.BatchBook=(()=>{
       const old=o[k];undo.push(()=>{if(old===undefined)delete o[k];else o[k]=old;});o[k]=value;
     }
     function clear(field){
-      if(field?.repeatOf)set(field,'repeatOf',undefined);
+      if(field)for(const k of ['repeatOf','originTrial','repair','mode','why'])if(field[k]!=null)set(field,k,undefined);
       if(field?.undo)clear(field.undo.field);
     }
     if(doc){
-      set(doc,'lotNotes',[]);clear(T.field());
+      set(doc,'lotNotes',[]);set(doc.state,'lotDecisions',[]);clear(T.field());
       for(const draft of doc.state.taskDrafts?.values()||[])clear(draft.field);
       for(const x of designs(doc))for(const p of x.points){
         if(p.draft?.trialId)set(p.draft,'trialId','');
         for(const m of p.log)if(m.trialId)set(m,'detached',true);
       }
+      for(const b of doc.state.batches||[])if(b.input.single)set(b,'detached',true);
       for(const b of doc.state.batches||[])for(const issue of b.issues){
         if(issue.draft?.evidenceId){
           set(issue.draft,'evidenceId','');set(issue.draft,'retest','');
@@ -349,5 +577,5 @@ window.BatchBook=(()=>{
     }
     return ()=>{for(const fn of undo.reverse())fn();};
   }
-  return {open,rank,stage,photoLabel,repeat,banner,historyCell,pointSource,verifyPoint,trialLink,issueInfo,evidence,comparisons,pairName,summary,detach};
+  return {open,handleBack,rank,stage,badgePhrase,classify,afterTrial,photoLabel,repeat,banner,historyCell,pointSource,verifyPoint,trialLink,issueInfo,evidence,comparisons,pairName,summary,detach};
 })();

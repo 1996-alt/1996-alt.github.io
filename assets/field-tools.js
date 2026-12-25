@@ -256,7 +256,7 @@ window.FieldTools=(()=>{
       stop();results.replaceChildren();note.textContent=doc.meta.name+' · '+codes().length+' 个已关联编码';
       for(const c of codes()){
         const a=bar(results);
-        button(a,'追溯用料',()=>{d.close();w.BatchBook.open(null,c.lot||c.code);});
+        button(a,'追溯用料',()=>{d.close();w.BatchBook.open(null,c);});
         button(a,[c.code,c.alias,c.name,c.lot].filter(Boolean).join(' · '),()=>search(c.code));
         button(a,'编辑标签',()=>w.FieldStudio.label(c,c,()=>search(c.code)));
         button(a,'解除关联',()=>{
@@ -282,7 +282,7 @@ window.FieldTools=(()=>{
             const hit=add(results,'article');add(hit,'strong',r.name);
             info(hit,[r.kind,r.cas,r.mfr].filter(Boolean).join(' · '));
             if(mapping)info(hit,[mapping.alias,mapping.lot&&'批号 '+mapping.lot].filter(Boolean).join(' · '));
-            if(doc)button(hit,'追溯用料',()=>{d.close();w.BatchBook.open(null,mapping?.code||r.name);});
+            if(doc)button(hit,'追溯用料',()=>{d.close();w.BatchBook.open(null,mapping||r);});
             if(w.FieldSession?.available())button(hit,'加入本次试验',()=>{if(w.FieldSession.attach(r,mapping))d.close();},true);
             if(doc)button(hit,mapping?'编辑标签':'自定义标签',()=>w.FieldStudio.label(r,mapping,c=>search(c)));
             button(hit,'查物性与计算',()=>{d.close();w.FieldLookup.material(r.cas||r.name);},true);

@@ -25,6 +25,15 @@ const sample={formulaId:1,recipeKey:w.CoatingFlow.recipePatch(recipe).recipeKey,
 const a={...sample,uid:'a',batch:'A'},b={...sample,uid:'b',batch:'B'};
 const rule={auto:'global',scope:'all',tol:.2,max:.5,min:2,cost:1};
 const judge=(arr,patch={},events=[],global=g)=>B.judge(arr,versions,events,{...rule,...patch},global);
+const M=w.ProjectModel,again={...a,uid:'a2',repeatOf:a.uid};
+assert.equal(judge([a,again]).passed.length,0);
+assert.equal(judge([a,again,b]).passed.length,1);
+assert.equal(judge([a,{...again,gap:101},b]).passed.length,0);
+near(M.average([{...a,defect:1},{...again,defect:1},{...b,defect:7}],'defect'),4);
+const single={single:true,metric:'defect',text:'0',low:'',high:'0'};
+assert.equal(M.quality(single).out.length,0);
+assert.equal(M.quality({...single,text:'1'}).out.length,1);
+for(const patch of [{text:''},{text:'-1'},{high:'101'},{high:''},{low:'1'}])assert.throws(()=>M.quality({...single,...patch}));
 const good=judge([a,b]);
 near(good.passed[0].per,.0216/r.S*1.05*10/.9);
 for(const p of [{batch:'A'},{example:true},{route:'R'},{flow:1550},{gap:105},{defect:.51},{status:'retest'},{dry:20},{formulaId:2},{recipeKey:'bad'}])

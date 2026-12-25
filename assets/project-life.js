@@ -93,10 +93,11 @@ window.createLifecycle=function(ui,repo){
   function activeIssues(){
     return M.activeBatches(space()).filter(b=>b.issues.some(M.unresolved));
   }
-  const kinds={task:'常规试验',doe:'DOE',issue:'质量异常',quality:'待重算'};
+  const kinds={lot:'批次跟进',task:'常规试验',doe:'DOE',issue:'质量异常',quality:'待重算'};
   const agenda=()=>M.agenda(space(),trials());
   function follow(item){
     const s=space();
+    if(item.kind==='lot'){window.BatchBook.open(null,'',item.id);return;}
     if(item.kind==='issue'){
       const b=M.activeBatches(s).find(b=>b.id===item.id);
       if(!b?.issues.some(t=>t.i===item.i&&M.unresolved(t)))throw Error('异常状态已更新，请刷新待办。');
@@ -168,7 +169,7 @@ window.createLifecycle=function(ui,repo){
         (!q||[m.name,m.id,m.line,t.title,t.note,owner,label(t.g),ui.metrics[t.metric]].join(' ').toLowerCase().includes(q)));
       const found=matches.filter(r=>!period||r.when===period);
       for(const [k,b] of buttons)b.textContent=b.dataset.label+' '+(k?matches.filter(r=>r.when===k).length:matches.length);
-      result.textContent='符合条件 '+found.length+' 项 · '+(found.length?'每份计划、重算或异常点各计一项':'可调整筛选条件');
+      result.textContent='符合条件 '+found.length+' 项 · '+(found.length?'按计划、批次跟进、重算或异常点统计':'可调整筛选条件');
       for(const {m,t,owner,when} of found.slice(0,limit)){
         const box=add(list,'div',null,'pm-row');
         const left=add(box,'div');
@@ -176,7 +177,7 @@ window.createLifecycle=function(ui,repo){
         if(all)add(left,'div',m.name+' · '+m.id.slice(0,8),'pm-project');
         add(left,'div',[label(t.g),ui.metrics[t.metric],t.note].filter(Boolean).join(' · '));
         add(left,'span',(owner||'未分派')+' · '+(t.due||'未定日期')+(when==='late'?' · 已逾期':when==='today'?' · 今天到期':''),when==='late'?'pm-alert':'');
-        const verb={task:'去录入',issue:'去复核',doe:'查看点位',quality:t.source?'去原设计':'去分析'}[t.kind];
+        const verb={lot:'查看批次',task:'去录入',issue:'去复核',doe:'查看点位',quality:t.source?'去原设计':'去分析'}[t.kind];
         button(bar(box),verb,()=>open(m,t));
       }
       more.hidden=limit>=found.length;
@@ -210,6 +211,7 @@ window.createLifecycle=function(ui,repo){
     if(m.goal&&!compact)txt(card,m.goal);
     const a=bar(line);
     button(a,'归档检查 · '+rows.length,()=>repo.checklist(false),!!rows.length).dataset.checklist='';
+    if(p.lotDue)button(a,'批次跟进 · '+p.lotDue,()=>follow(first('lot')));
     if(issue)button(a,'处理异常 · '+p.pending,()=>follow(issue));
     if(work)button(a,'继续 DOE · '+work.id.slice(0,8),()=>follow(work));
     if(task)button(a,'继续常规试验',()=>follow(task));

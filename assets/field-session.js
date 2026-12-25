@@ -39,7 +39,7 @@ window.FieldSession=(()=>{
   for(const k of ['Batch',...keys,'Gap','Dry','Defect'])exp(k).enterKeyHint='next';
   let storageIssue='',tabSaved=false,recent='',returnTo=null,priorView=screen(),sourceY=0;
   function status(){
-    title.textContent=summary();title.title=title.textContent;
+    title.textContent=summary()+(w.BatchBook?.badgePhrase()||'');title.title=title.textContent;
     const error=P.live()?P.failed():!!storageIssue;
     const demo=T.example()||field().demo||w.ProcessLink.shared().trialDemo;
     state.textContent=(demo?'示例 · ':'')+(error?'未保存，请检查':P.live()?
@@ -136,7 +136,7 @@ window.FieldSession=(()=>{
     const clear=reset?(same?'保留批号和已选用料。':'更换批次，清空批号和已选用料。')+'清空间隙、干面密度、缺陷率、判定和备注。':'';
     if(!confirm([source+(demo?'（示例）':''),diff,has&&clear,options.note,'确认带入并按现场情况复核？'].filter(Boolean).join('\n')))return;
     const out={source:String(source).slice(0,180),signature:signature(),demo:!!demo};
-    if(same&&d.field.repeatOf)out.repeatOf=d.field.repeatOf;
+    if(same)for(const k of ['repeatOf','originTrial','mode','why','repair'])if(d.field[k])out[k]=d.field[k];
     if(same&&d.field.materials)out.materials=d.field.materials;
     if(has&&!d.plan){
       delete d.field.undo;out.undo=d;
@@ -159,6 +159,7 @@ window.FieldSession=(()=>{
       trial.field={source:f.source||'现场手填',materials:structuredClone(f.materials||[])};
       M.fieldData(trial.field,false);
     }
+    if(f.originTrial)w.BatchBook.classify(trial,f,records);
     return true;
   }
   function stale(doc,p=doc?.photoPair){
@@ -416,9 +417,10 @@ window.FieldSession=(()=>{
     },true);
     apply.disabled=calc.id==='slotwetpump'&&v.coverage!==100;
   }
-  // 保留浏览器默认历史；原生端可在关闭弹窗后委托现场返回。
+  // 原生端可先委托批次详情返回，再处理其他弹窗与现场跨页返回。
   function handleBack(){
-    if(document.querySelector('dialog[open]')||!available()||!returnTo)return false;
+    if(document.querySelector('dialog[open]'))return !!w.BatchBook?.handleBack();
+    if(!available()||!returnTo)return false;
     goBack();return true;
   }
   const keyboardHeight=()=>{

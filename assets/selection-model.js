@@ -101,7 +101,7 @@
     if(!(f>0&&f<1))throw Error('目标须在两种材料的标称固含之间，且两者均有投料。');
     return [mass*f,mass*(1-f)];
   }
-  function judge(records,versions,rows,q,g){
+  function judge(records,versions,rows,q,g,checks=new Map()){
     if(!['manual','global'].includes(q.auto)||!['all','current'].includes(q.scope))throw Error('请重新选择评价范围。');
     if(g.trialDemo)throw Error('示例工况不生成正式试验推荐。');
     if(q.scope==='current'&&!g.formulaId)throw Error('请先采用一个配方版本，或选择本项目全部版本。');
@@ -114,6 +114,8 @@
     const speed=present(q.speed)?number(q.speed,'线速下限',0):0;
     const groups=new Map(),prices=new Map(),seen=new Map();
     const pending=rows.filter(b=>b.trialRef&&b.issues.some(M.unresolved)).map(b=>b.trialRef);
+    const batches=M.lots(records),changed=new Set();
+    for(const [key,lot] of batches)if(lot.some(t=>M.repeatKind(lot[0],t)!=='sample'))changed.add(key);
     let other=0,demo=0;
     for(const t of records){
       const v=versions.find(v=>v.id===t.formulaId);
@@ -129,11 +131,20 @@
       if(!groups.has(identity))groups.set(identity,{id:t.formulaId,route:t.route||'',speed:t.speed,width:t.width,wet:t.wet,gap:t.gap,flow:t.flow,
         per:prices.get(v?.id),issues:new Set(),batches:new Set(),records:[],worst:0,error:0,stable:0});
       const group=groups.get(identity),flags=group.issues;
-      const name=t.batch.trim();
+      const name=t.batch.trim(),key=M.rootId(t)||t,lot=batches.get(key),last=lot.at(-1),review=checks.get(key);
       if(!v||!t.recipeKey||w.CoatingFlow.recipePatch(v.recipe).recipeKey!==t.recipeKey)flags.add('配方未核实');
-      if(seen.has(name)){flags.add('批次重复');seen.get(name).issues.add('批次重复');}
-      seen.set(name,group);group.batches.add(name);group.records.push(t);
-      if(t.status==='stable')group.stable++;else flags.add(t.status==='unstable'?'有失稳':'待复测');
+      if(seen.has(name)&&seen.get(name).key!==key){
+        flags.add('同名独立批待核');seen.get(name).group.issues.add('同名独立批待核');
+      }
+      seen.set(name,{key,group});group.batches.add(key);group.records.push(t);
+      if(review?.issues.length)flags.add('关联异常未关闭');
+      if(review?.points.length)flags.add('测点待核');
+      if(review?.decision?.result==='stop')flags.add('已终止');
+      if(changed.has(key))flags.add('同批条件有变');
+      if(t===last){
+        if(t.status==='stable')group.stable++;
+        else flags.add(t.status==='unstable'?'有失稳':'待复测');
+      }else if(t.status==='unstable')flags.add('曾失稳');
       const deviation=Math.abs(t.dry-dry);
       group.error=Math.max(group.error,deviation);group.worst=Math.max(group.worst,t.defect);
       if(deviation>tol+1e-10)flags.add('干涂量超差');
@@ -145,7 +156,7 @@
     const all=[...groups.values()];
     for(const group of all){
       group.n=group.batches.size;
-      group.mean=group.records.reduce((n,t)=>n+t.defect/group.records.length,0);
+      group.mean=M.average(group.records,'defect');
       if(group.n<min)group.issues.add('样本不足');
       group.pass=!group.issues.size;
     }

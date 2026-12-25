@@ -25,7 +25,7 @@ def exercise(b,url,local):
  p.on('dialog',lambda d:d.accept())
  p.goto(url,wait_until='domcontentloaded',timeout=70000)
  p.wait_for_function('navigator.serviceWorker.controller && document.querySelector("#packInfo.ready")',timeout=100000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.4.1')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.4.2')
  cache=p.evaluate('caches.keys()')
  assert len(cache)==1,cache
  dock=lambda k:L('[data-page='+k+']').click()
