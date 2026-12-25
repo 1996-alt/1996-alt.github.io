@@ -65,7 +65,7 @@ window.FieldTools=(()=>{
     finally{URL.revokeObjectURL(url);}
   }
   const types=w.DEFECTS.cats.flatMap(c=>c.subs.map(t=>({id:c.id,label:t.n})));
-  function photos(trial='',archive=null){
+  function photos(trial='',archive=null,refresh){
     const doc=archive||P.data(),d=dialog(archive?'归档照片':'缺陷照片');
     if(!doc){
       info(d,'请先新建或打开工程，照片将随工程保存。');
@@ -73,6 +73,8 @@ window.FieldTools=(()=>{
       d.showModal();return;
     }
     const list=()=>doc.photos||[];
+    const revision=doc.meta.rev;
+    if(refresh)d.addEventListener('close',refresh);
     const stamp=add(d,'p',null,'field-note');
     const gallery=add(d,'div',null,'photo-grid');
     const trialLabel=p=>{
@@ -86,8 +88,14 @@ window.FieldTools=(()=>{
     if(!archive){
       const tools=bar(d);
       const camera=file(d,true),album=file(d,false);
-      button(tools,'拍摄缺陷',()=>camera.click(),true);
-      button(tools,'选择照片',()=>album.click());
+      let selectedTrial;
+      function choosePhoto(picker){
+        if(!checkpoint(doc))return;
+        if(jpeg&&!confirm('当前预览尚未保存，要重新选择吗？'))return;
+        selectedTrial=filter.value;picker.click();
+      }
+      button(tools,'拍摄缺陷',()=>choosePhoto(camera),true);
+      button(tools,'选择照片',()=>choosePhoto(album));
       const form=add(d,'div',null,'photo-editor');form.hidden=true;
       const preview=add(form,'img');preview.alt='待保存照片';
       const fields=add(form,'div',null,'field-pair');
@@ -104,10 +112,13 @@ window.FieldTools=(()=>{
       const message=info(d,'将压缩并移除原图元数据。每工程最多 24 张，编码后合计不超过 1.8 MB。照片随工程备份和迁移，请避开敏感信息。');
       message.setAttribute('role','status');
       let jpeg='',seq=0;
+      const guard=()=>!jpeg||confirm('所选照片还未保存，确定放弃吗？');
+      d.addEventListener('cancel',e=>{if(!guard())e.preventDefault();});
+      d.querySelector('header button').onclick=()=>{if(guard())d.close();};
       const reset=()=>{seq++;jpeg='';preview.removeAttribute('src');form.hidden=true;note.value=loc.value=cat.value='';};
       camera.onchange=album.onchange=async e=>{
         const f=e.target.files[0];e.target.value='';if(!f)return;
-        const n=++seq;
+        const n=++seq,origin=selectedTrial??filter.value;selectedTrial=undefined;
         try{
           const c=await fromFile(f,1280);
           if(n!==seq||!d.open)return;
@@ -118,7 +129,10 @@ window.FieldTools=(()=>{
           }
           if(data.length>230000)throw Error('压缩后文件仍过大，请换一张照片。');
           jpeg=data;preview.src=data;form.hidden=false;
-          batch.value=filter.value;message.textContent='预览约 '+Math.ceil(data.length/1024)+' KB。确认缺陷类型和关联批次后保存。';
+          if(P.data()!==doc||origin&&!doc.trials.some(t=>t.uid===origin)){
+            reset();message.textContent='来源试次已变更，未关联照片。请重新选择。';return;
+          }
+          batch.value=origin;message.textContent='预览约 '+Math.ceil(data.length/1024)+' KB。确认缺陷类型和关联批次后保存。';
         }catch(e){message.textContent=e.message;}
       };
       button(actions,'保存照片',()=>{
@@ -133,7 +147,8 @@ window.FieldTools=(()=>{
         }catch(e){message.textContent=e.message;}
       },true);
       button(actions,'取消选择',()=>{reset();message.textContent='未保存本次选择。';});
-      d.addEventListener('close',()=>{if(document.body.dataset.view==='projects')w.AnalysisDesk.render('projects');});
+      d.addEventListener('close',()=>{if(document.body.dataset.view==='projects')w.AnalysisDesk.render('projects');
+        else if(doc===P.data()&&doc.meta.rev!==revision&&document.body.dataset.view==='trace')w.AnalysisDesk.render('trace');});
     }
     const compare=button(bar(d),'缺陷对比',()=>w.FieldStudio.compare(doc,!!archive,filter.value,draw));
     const pairState=info(d,''),history=add(d,'div');
@@ -144,6 +159,10 @@ window.FieldTools=(()=>{
       w.BatchBook.comparisons(history,doc,!!archive,draw);
       compare.disabled=list().length<2;
       compare.textContent=compare.disabled?'缺陷对比（需两张）':'缺陷对比';
+      if(doc.retainedPhotos?.length){
+        info(history,'整改留存 '+doc.retainedPhotos.length+' 张 · 不在当前相册，仍随工程备份并计入容量。');
+        for(const p of doc.retainedPhotos)button(bar(history),'留存图 · '+trialLabel(p)+' · '+p.type,()=>w.FieldStudio.view(p));
+      }
       gallery.replaceChildren();
       stamp.textContent=doc.meta.name+' · '+list().length+' 张 · 约 '+Math.ceil(list().reduce((n,p)=>n+p.jpeg.length,0)/1024)+' KB';
       for(const photo of list().filter(x=>!filter.value||x.trial===filter.value)){
@@ -154,19 +173,30 @@ window.FieldTools=(()=>{
         if(photo.note)add(card,'p',photo.note);
         const tools=bar(card);
         button(tools,'查看大图',()=>w.FieldStudio.view(photo));
+        if(photo.versions?.length){
+          const versions=add(card,'details');
+          add(versions,'summary','标注版本 · V'+photo.version);
+          photo.versions.forEach((v,i)=>button(bar(versions),'查看 V'+(i+1)+' · '+new Date(v.edited).toLocaleString('zh-CN'),()=>w.FieldStudio.view(M.picture(doc,photo.id,i+1))));
+        }
         if(archive)continue;
         button(tools,'标注',()=>w.FieldStudio.annotate(doc,photo,draw),true);
         const type=types.find(t=>t.label===photo.type);
         if(type)button(tools,'查缺陷',()=>{d.close();w.FieldLookup.defect(type.id,type.label);});
         button(tools,'移除照片',()=>{
-          if(!confirm('移除照片及引用它的对比结论？历史备份和已导出文件仍保留。'))return;
-          try{save(doc,'photos',list().filter(x=>x.id!==photo.id));draw();}
-          catch(e){alert(e.message);}
+          const refs=(doc.state.batches||[]).flatMap(b=>b.issues.flatMap(i=>i.log.filter(e=>e.photos?.includes(photo.id)).map(()=>b.id.slice(0,6)+' #'+i.i)));
+          const groups=M.pairs(doc).filter(g=>[g.a,g.b].includes(photo.id));
+          if(!confirm(['从当前相册移除照片？',groups.length?'同时移除对比组 '+groups.map(g=>w.BatchBook.pairName(doc,g)).join('、'):'',
+            refs.length?'整改引用 '+refs.join('、')+'。原图和标注版本将保留在工程中。':'历史备份及已导出文件不受影响。'].filter(Boolean).join('\n')))return;
+          const prior=doc.retainedPhotos;
+          if(refs.length)doc.retainedPhotos=[...prior||[],photo];
+          try{save(doc,'photos',list().filter(x=>x.id!==photo.id));}
+          catch(e){doc.retainedPhotos=prior;alert(e.message);return;}
+          draw();
         });
       }
       if(!gallery.childElementCount)info(gallery,'此范围尚无照片。');
     }
-    filter.onchange=draw;draw();d.showModal();
+    filter.onchange=draw;draw();d.showModal();return d;
   }
   let library;
   function decoder(){
@@ -195,6 +225,12 @@ window.FieldTools=(()=>{
     if(!query||query.length>100||!/[a-z0-9\u3400-\u9fff]/i.test(query)||/[\x00-\x1f<>]/.test(query))throw Error('请使用单个 CAS、牌号或物料码。');
     return query;
   }
+  function checkpoint(doc=P.data()){
+    if(P.changing()||doc!==P.data()||P.failed()||!P.save()){
+      alert('请先处理工程保存问题，再继续拍照或扫码。');return false;
+    }
+    w.FieldSession?.remember();return true;
+  }
   function scan(){
     const doc=P.data(),d=dialog('材料扫码查询');
     info(d,'在本机识别二维码、Code 128 和商品条码。仅查本地材料库，不访问码内网址。');
@@ -210,6 +246,7 @@ window.FieldTools=(()=>{
       video.srcObject=null;video.hidden=true;stopBtn.hidden=true;live.disabled=false;
     }
     const live=button(controls,'开启相机',async()=>{
+      if(!checkpoint(doc))return;
       stop();const tag=seq;live.disabled=true;stopBtn.hidden=false;
       try{
         const z=await decoder();
@@ -230,8 +267,8 @@ window.FieldTools=(()=>{
       }catch{if(tag===seq){stop();note.textContent='相机不可用或未获授权，请选择标签图片或手动查询。';}}
     },true);
     const stopBtn=button(controls,'停止扫码',stop);stopBtn.hidden=true;
-    button(controls,'拍摄标签',()=>{stop();photo.click();});
-    button(controls,'识别图片',()=>{stop();upload.click();});
+    button(controls,'拍摄标签',()=>{stop();if(checkpoint(doc))photo.click();});
+    button(controls,'识别图片',()=>{stop();if(checkpoint(doc))upload.click();});
     photo.onchange=upload.onchange=async e=>{
       const f=e.target.files[0];e.target.value='';if(!f)return;
       stop();const tag=seq;
@@ -268,6 +305,7 @@ window.FieldTools=(()=>{
     function search(raw){
       stop();results.replaceChildren();
       try{
+        if(P.data()!==doc)throw Error('工程已切换，请重新扫码。');
         const code=parse(raw);q.value=code;
         const mapping=codes().find(x=>x.code===code);
         const tagged=codes().filter(x=>x.alias&&x.alias.toLowerCase()===code.toLowerCase());
@@ -387,5 +425,5 @@ window.FieldTools=(()=>{
   }
   new MutationObserver(dashboard).observe($('view-dashboard'),{childList:true});
   dashboard();clear();
-  return {flow,clear,photos,scan,quick,saved,dialog,button,add,info,bar,save,input,decoder,parse};
+  return {checkpoint,flow,clear,photos,scan,quick,saved,dialog,button,add,info,bar,save,input,decoder,parse};
 })();

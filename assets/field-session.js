@@ -136,6 +136,7 @@ window.FieldSession=(()=>{
     const clear=reset?(same?'保留批号和已选用料。':'更换批次，清空批号和已选用料。')+'清空间隙、干面密度、缺陷率、判定和备注。':'';
     if(!confirm([source+(demo?'（示例）':''),diff,has&&clear,options.note,'确认带入并按现场情况复核？'].filter(Boolean).join('\n')))return;
     const out={source:String(source).slice(0,180),signature:signature(),demo:!!demo};
+    if(options.calculation)out.calculation=options.calculation;
     if(same)for(const k of ['repeatOf','originTrial','mode','why','repair'])if(d.field[k])out[k]=d.field[k];
     if(same&&d.field.materials)out.materials=d.field.materials;
     if(has&&!d.plan){
@@ -157,6 +158,7 @@ window.FieldSession=(()=>{
       !confirm('已有同名记录。确定作为独立新批保存？若为复测，请取消并从批次管理选择「同批复测」。'))return false;
     if(f.source||f.materials?.length){
       trial.field={source:f.source||'现场手填',materials:structuredClone(f.materials||[])};
+      if(f.calculation)trial.field.calculation=structuredClone(f.calculation);
       M.fieldData(trial.field,false);
     }
     if(f.originTrial)w.BatchBook.classify(trial,f,records);
@@ -255,6 +257,7 @@ window.FieldSession=(()=>{
     const d=dialog('用料与来源');
     add(d,'strong',t.batch);info(d,t.field.source||'现场录入');
     for(const item of t.field.materials||[])info(d,describe(item));
+    calculation(d,t);
     info(d,'记录的是提交时的用料信息，材料库后续更新不改写本次记录。');d.showModal();
   }
   function attach(r,mapping){
@@ -273,11 +276,38 @@ window.FieldSession=(()=>{
     if(screen()==='experiment')focus();
     return true;
   }
+  function calculation(host,t){
+    const ref=t.field?.calculation;
+    if(!ref)return;
+    const box=add(host,'details',null,'lot-log');
+    add(box,'summary','计算来源 · '+ref.name);
+    info(box,new Date(ref.time).toLocaleString('zh-CN')+' · '+ref.note);
+    for(const row of ref.inputs)info(box,row);
+    for(const [i,k] of keys.entries()){
+      const planned=ref.output[k],actual=t[k.toLowerCase()];
+      if(valid(planned)&&valid(actual))info(box,names[i]+' · 带入 '+fmt(planned)+' / 记录 '+fmt(actual)+(planned!==actual?' · 已调整':''));
+    }
+  }
+  function materialReview(host,materials,formulaId){
+    const version=P.data()?.state.versions?.find(x=>x.id===formulaId);
+    if(!version)return;
+    const plan=new Set(version.recipe.list.map(x=>x.name)),actual=new Set(materials.map(x=>x.name));
+    const report=add(host,'details',null,'lot-log');
+    add(report,'summary','核对 F'+version.id+' 用料 · 同名 '+[...plan].filter(n=>actual.has(n)).length+' / '+plan.size);
+    info(report,'仅按名称对照，须核实牌号及原料批号，不改写配方。');
+    for(const name of plan)info(report,(actual.has(name)?'同名候选 · ':'未登记 · ')+name);
+    for(const m of materials){
+      if(!plan.has(m.name))info(report,'配方未列同名项 · '+m.name);
+      if(!m.lot)info(report,'缺原料批号 · '+m.name);
+    }
+  }
   function listMaterials(){
     const d=dialog('本次试验用料'),list=add(d,'div',null,'scan-results');
     function render(){
       list.replaceChildren();
       const items=field().materials||[];
+      const review=add(list,'div');
+      materialReview(review,items,w.ProcessLink.shared().formulaId);
       if(!items.length)info(list,'扫码可带入工程物料码和批号，材料卡片可直接关联牌号。');
       for(const x of items){
         const a=add(list,'article');add(a,'strong',describe(x));
@@ -287,7 +317,7 @@ window.FieldSession=(()=>{
           if(items.some(y=>y!==x&&x.name===y.name&&x.kind===y.kind&&x.code===y.code&&y.lot===next)){
             lot.value=x.lot;alert('相同物料和批号已存在。');return;
           }
-          x.lot=next;a.querySelector('strong').textContent=describe(x);
+          x.lot=next;review.replaceChildren();materialReview(review,items,w.ProcessLink.shared().formulaId);a.querySelector('strong').textContent=describe(x);
           if(readings())field().review=true;
           changed();persist();
         };
@@ -411,7 +441,8 @@ window.FieldSession=(()=>{
         if(film)proposed.Flow=proposed.Width*proposed.Speed*proposed.Wet/1000;
         if(!keys.every(k=>valid(proposed[k])))throw Error('请先填写试验幅宽和线速，核对计算参数。');
         if(!T.prefill(proposed,T.example()||field().demo||w.ProcessLink.shared().trialDemo,true,
-          calc.name,{same:true,note:note+' 请核对工具默认值与现场是否一致。'}))return;
+          calc.name,{same:true,calculation:{name:calc.name,tool:calc.id,time:M.now(),note,output:{...proposed},
+            inputs:calc.fields.map(f=>[f.label,v[f.k],f.unit].filter(x=>x!=null).join(' '))},note:note+' 请核对工具默认值与现场是否一致。'}))return;
         goBack();
       }catch(e){alert(e.message);}
     },true);
@@ -419,7 +450,8 @@ window.FieldSession=(()=>{
   }
   // 原生端可先委托批次详情返回，再处理其他弹窗与现场跨页返回。
   function handleBack(){
-    if(document.querySelector('dialog[open]'))return !!w.BatchBook?.handleBack();
+    if(w.BatchBook?.handleBack())return true;
+    if(document.querySelector('dialog[open]'))return false;
     if(!available()||!returnTo)return false;
     goBack();return true;
   }
@@ -446,5 +478,5 @@ window.FieldSession=(()=>{
   }
   draw();
   queueMicrotask(()=>{recover();viewChanged();});
-  return {available,focus,status,remember,standalone,changed,restored,committed,approve,next,replace,attach,inspect,result,stale,handleBack};
+  return {materialReview,calculation,available,focus,status,remember,standalone,changed,restored,committed,approve,next,replace,attach,inspect,result,stale,handleBack};
 })();

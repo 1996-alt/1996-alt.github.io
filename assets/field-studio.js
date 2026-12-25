@@ -61,7 +61,7 @@ window.FieldStudio=(()=>{
         original.textContent=raw?'显示标注':'查看原图';
       });
     }
-    info(d,[p.batch,p.location,p.note].filter(Boolean).join(' · '));d.showModal();
+    info(d,['标注 V'+(p.version||1),p.batch,p.location,p.note].filter(Boolean).join(' · '));d.showModal();
   }
   async function annotate(doc,p,refresh){
     const d=dialog('照片标注'),row=pair(d);
@@ -137,7 +137,11 @@ window.FieldStudio=(()=>{
     button(bar(d),'保存标注',()=>{
       try{
         if(!doc.photos.includes(p))throw Error('照片已变更，请重新打开。');
-        save(doc,'photos',doc.photos.map(x=>x===p?{...p,marks,note:note.value.trim()}:x));
+        if(changed()){
+          if((p.versions?.length||0)>=100)throw Error('本图已达 100 次修改，请先导出工程并另存新图。');
+          const versions=[...p.versions||[],{marks:p.marks||[],note:p.note,edited:p.edited||p.time}];
+          save(doc,'photos',doc.photos.map(x=>x===p?{...p,marks,note:note.value.trim(),edited:M.now(),versions,version:versions.length+1}:x));
+        }
         finish();d.close();refresh();
       }catch(e){alert(e.message);}
     },true);
@@ -176,6 +180,30 @@ window.FieldStudio=(()=>{
     const note=input(d,'对比结论（可保存多组）','textarea',240);note.readOnly=archive;
     const drafts=new Map(old?[[old.a+old.b,old.note]]:[]);
     if(w.FieldSession.stale(doc,old))info(d,'原结论为历史参考，来源已变更。请核对证据后重新保存。');
+    const draftKey='coating.pair.1643.'+doc.meta.id+'.'+(trial||'all')+'.'+(chosen?.id||'new');
+    const basis=JSON.stringify([old?.id,old?.time,items.map(p=>[p.id,p.version||1])]);
+    const status=info(d,'');
+    let dirty=false;
+    if(!archive)try{
+      const prior=JSON.parse(sessionStorage.getItem(draftKey));
+      if(prior?.basis===basis&&items.some(p=>p.id===prior.a)&&items.some(p=>p.id===prior.b)){
+        a.value=prior.a;b.value=prior.b;title.value=prior.title;
+        drafts.set(prior.a+prior.b,prior.note);dirty=true;status.textContent='已恢复本标签页的对比草稿。';
+      }else if(prior)status.textContent='来源已更新，未自动带入旧草稿。';
+    }catch{}
+    function remember(){
+      if(archive)return;
+      dirty=true;
+      try{
+        sessionStorage.setItem(draftKey,JSON.stringify({basis,a:a.value,b:b.value,title:title.value,note:note.value}));
+        status.textContent='本标签页已暂存，保存对比后写入工程。';
+      }catch{status.textContent='暂存失败，请及时保存。';}
+    }
+    function forget(){dirty=false;try{sessionStorage.removeItem(draftKey);}catch{}}
+    const leave=()=>!dirty||confirm('对比尚未保存到工程，退出后仅在本标签页尝试恢复。确认退出？');
+    d.addEventListener('cancel',e=>{if(!leave())e.preventDefault();});
+    d.querySelector('header button').onclick=()=>{if(leave())d.close();};
+    note.oninput=title.oninput=remember;
     let key;
     function draw(){
       if(key)drafts.set(key,note.value);
@@ -192,18 +220,19 @@ window.FieldStudio=(()=>{
       const diff=difference(doc,pictures);info(area,diff.warning);
       if(diff.rows)table(area,['工艺参数','A','B','差值'],diff.rows);
     }
-    a.onchange=b.onchange=draw;
-    button(tools,'交换 A / B',()=>{[a.value,b.value]=[b.value,a.value];draw();});
+    a.onchange=b.onchange=()=>{draw();remember();};
+    button(tools,'交换 A / B',()=>{[a.value,b.value]=[b.value,a.value];draw();remember();});
     if(!archive){
       const actions=bar(d);
       function store(revise){
         if(a.value===b.value)return alert('请选择两张不同的照片。');
         if(revise&&!confirm('确认已核对当前证据并更新这组对比？'))return;
         const current={id:revise&&old?.id||M.id(),time:M.now(),title:title.value.trim(),a:a.value,b:b.value,note:note.value.trim()};
-        try{save(doc,'photoPair',{previous:revise?old:null,current});d.close();refresh();}
+        try{save(doc,'photoPair',{previous:revise?old:null,current});forget();d.close();refresh();}
         catch(e){alert(e.message);}
       }
       button(actions,'保存对比',()=>store(false),true);
+      button(actions,'放弃对比草稿',()=>{if(confirm('放弃本次未保存的对比？')){forget();d.close();}});
       if(old)button(actions,'更新此组',()=>store(true));
       if(old)info(d,'保存对比会新建一组。更新此组会替换所选记录。');
     }

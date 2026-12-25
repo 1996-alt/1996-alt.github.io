@@ -138,6 +138,7 @@
       }
       seen.set(name,{key,group});group.batches.add(key);group.records.push(t);
       if(review?.issues.length)flags.add('关联异常未关闭');
+      if(review?.gaps?.length)flags.add('整改证据缺失');
       if(review?.points.length)flags.add('测点待核');
       if(review?.decision?.result==='stop')flags.add('已终止');
       if(changed.has(key))flags.add('同批条件有变');

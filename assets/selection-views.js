@@ -122,7 +122,7 @@ window.createSelectionViews=function(ui){
   const defaults={auto:'global',scope:'all',min:2};
   function rating(q,s=space(),g=P.shared(),ctx=context(),records=w.CoatingRoute.trialRows()){
     const data=w.DecisionModel.trials(records,ctx,w.CoatingRoute),versions=M.retain(s);
-    return B.judge(data.matched.map(t=>records[t.index]),versions,M.activeBatches(s),q,g,M.lotChecks(s,records));
+    return B.judge(data.matched.map(t=>records[t.index]),versions,M.activeBatches(s),q,g,M.lotChecks(s,records,w.Projects.data()));
   }
   function summary(h,r){
     const best=r.passed[0];
@@ -193,7 +193,7 @@ window.createSelectionViews=function(ui){
     const s=space(),g=P.shared(),m=w.Projects.live(),d=P.derive(g);
     if(!m)return;
     const h=panel(article,'工程总结 · '+m.id.slice(0,8));h.classList.add('eng-hero');
-    const tr=w.Projects.data().trials,rows=M.agenda(s,tr),p=M.progress(s,tr,rows);
+    const tr=w.Projects.data().trials,rows=M.agenda(s,tr,w.Projects.data()),p=M.progress(s,tr,rows);
     const active=M.retain(s).find(v=>v.id===g.formulaId);
     txt(h,[m.stage,formula(g),'配方 '+s.versions.length+' 版','已核 DOE '+p.done+'/'+p.points+' 点','常规试验 '+tr.filter(t=>!t.example&&!t.plan?.example).length+' 条'].join(' · '));
     if(g.trialDemo)err(h,'当前为示例工况，仅供演示。');
@@ -232,6 +232,8 @@ window.createSelectionViews=function(ui){
     txt(h,'质量追溯 · 未关闭 '+p.pending+' 点 · 待重算 '+p.stale+' 项 · 归档待办 '+p.actions+' 项');
     const todo=[];
     if(p.stale)todo.push('先重新分析 '+p.stale+' 项质量数据');
+    if(p.lotDue)todo.push('跟进 '+p.lotDue+' 个批次');
+    if(p.proofDue)todo.push('核对 '+p.proofDue+' 项缺图记录');
     if(p.pending)todo.push('复核 '+p.pending+' 个未关闭异常点');
     if(p.remaining)todo.push('完成 '+p.remaining+' 批常规试验');
     if(p.done<p.points||p.drafts||p.blocked)todo.push('核实 DOE 点位、草稿和测试条件');

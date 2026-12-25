@@ -133,7 +133,10 @@ window.createDecisionViews=function(ui){
     return D.trials(rows,context(),w.CoatingRoute);
   }
   function chooseHistory(data,opt){
-    return data[opt.scope].filter(x=>(!opt.root||M.rootId(x)===opt.root)&&(!opt.batch||x.batch.toLowerCase().includes(opt.batch.trim().toLowerCase()))&&
+    const raw=w.CoatingRoute.trialRows();
+    return data[opt.scope].filter(x=>(!opt.process||M.processKey(raw[x.index])===opt.process)&&
+      (!opt.mode||(x.mode||(x.repeatOf?'old':'first'))===opt.mode)&&
+      (!opt.lot||raw[x.index]?.field?.materials?.some(m=>m.lot===opt.lot.trim()))&&(!opt.root||M.rootId(x)===opt.root)&&(!opt.batch||x.batch.toLowerCase().includes(opt.batch.trim().toLowerCase()))&&
       (!opt.formula||String(x.formulaId||'none')===opt.formula)&&(!opt.task||opt.task===x.taskId)&&(!opt.route||x.route===opt.route)&&(!opt.status||x.status===opt.status));
   }
   function historySummary(h,r){
@@ -161,6 +164,17 @@ window.createDecisionViews=function(ui){
     const f=controls(box,[['scope','记录范围','select',[['matched','当前产品条件'],['legacy','未标条件的旧记录'],['examples','同条件示例']]],['route','工艺路线','select',[['','全部路线'],...routes.map(x=>[x,x])]],['status','试验判定','select',[['','全部判定'],...Object.entries(status)]],['batch','批次包含','text']],opt);
     if(w.Projects.live()){
       const more=grid(box);
+      const raw=w.CoatingRoute.trialRows(),groups=new Map();
+      for(const row of data[opt.scope]){
+        const t=raw[row.index],key=M.processKey(t);
+        if(!groups.has(key))groups.set(key,{t,n:0});
+        groups.get(key).n++;
+      }
+      const options=[['','全部工况']];
+      for(const [key,{t,n}] of groups)options.push([key,[n+' 次',t.formulaId?'F'+t.formulaId:'未绑定',t.route,'间隙 '+t.gap+' μm',t.speed+' m/min',t.width+' mm','湿厚 '+t.wet+' μm',t.flow+' mL/min'].filter(Boolean).join(' · ')]);
+      f.process=input(more,'按相同工况',opt.process||'','select',options);
+      f.mode=input(more,'按试次类型',opt.mode||'','select',[['','全部类型'],['first','首试'],...Object.entries(M.modes),['old','历史复测']]);
+      f.lot=input(more,'原料批号精确匹配',opt.lot||'','text');
       f.formula=input(more,'按配方版本',opt.formula||'','select',[['','全部版本'],['none','未绑定'],...w.ProjectModel.retain(state).map(v=>[v.id,'F'+v.id+' · '+v.name])]);
       f.task=input(more,'按试验计划',opt.task||'','select',[['','全部计划'],...(state.tasks||[]).map(t=>[t.id,t.title])]);
     }
@@ -173,6 +187,10 @@ window.createDecisionViews=function(ui){
         button(bar(list),'取消批次限定',()=>{delete cfg.root;render('history');});
       }
       const rows=chooseHistory(data,cfg);
+      if(cfg.process||cfg.lot||cfg.mode){
+        const other=chooseHistory(data,{...cfg,process:'',mode:'',lot:''}).length-rows.length;
+        txt(list,'已选 '+rows.length+' 次 · 因工况、用料或类型排除 '+other+' 次。未记录的物性条件请人工核对。');
+      }
       const legacy=cfg.scope!=='matched';
       if(legacy)err(list,'旧记录或示例仅供人工对照，不进入报告、全局参数或趋势。');
       if(!rows.length){txt(panel(list,'没有符合条件的记录'),'可调整筛选，或在「试验优化」保存实测数据。历史试验只保存在原浏览器中。');return;}
@@ -180,7 +198,10 @@ window.createDecisionViews=function(ui){
       const info=panel(list,groups.size+' 批 / '+rows.length+' 条 · 按保存时间排列');
       stats(info,[['稳定记录',rows.filter(x=>x.status==='stable').length,'次'],['按批平均缺陷率',M.average(rows,'defect'),'%'],['按试次平均缺陷率',rows.reduce((a,x)=>a+x.defect,0)/rows.length,'%'],['最低缺陷率',Math.min(...rows.map(x=>x.defect)),'%']]);
       txt(info,'按批先求筛选范围内各批的试次均值，再对各批等权平均。按试次每条等权，均未按产量加权。');
-      if([...groups.values()].some(g=>new Set(g.map(M.processKey)).size>1))err(info,'含同批不同工况，汇总仅供回顾，请分组核对。');
+      const originals=w.CoatingRoute.trialRows();
+      if(new Set(rows.flatMap(r=>(originals[r.index]?.field?.materials||[]).map(m=>m.lot).filter(Boolean))).size>1)
+        txt(info,'涉及多个原料批号，比较前请核对用料。');
+      if([...groups.values()].some(g=>new Set(g.map(r=>M.processKey(originals[r.index]))).size>1))err(info,'含同批不同工况，汇总仅供回顾，请分组核对。');
       if(!legacy){
         const tools=bar(info),field=input(grid(info),'按试验顺序分析','defect','select',[['defect','缺陷率 %'],['dry','干涂量 g/m²'],['wet','湿膜 µm']]);
         const mode=input(grid(info),'趋势口径',opt.root?'within':'lots','select',[['lots','跨批次 · 每批一个均值'],['within','同批时序 · 每次一个点']]);
@@ -217,7 +238,7 @@ window.createDecisionViews=function(ui){
       sel.a.onchange=sel.b.onchange=diff;diff();
     }
     f.scope.onchange=()=>{state.filter={scope:f.scope.value};state.first=state.second=null;state.hist=null;render('history');};
-    for(const k of ['route','status','batch','formula','task'])if(f[k])f[k].oninput=()=>{state.first=state.second=null;draw();};
+    for(const k of ['route','status','batch','formula','task','process','mode','lot'])if(f[k])f[k].oninput=()=>{state.first=state.second=null;draw();};
     draw();
   }
   function sequence(rows,k,mode){

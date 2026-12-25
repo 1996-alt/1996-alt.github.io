@@ -1,4 +1,4 @@
-"""V16.4.2 offline field workflows with synthetic data only."""
+"""V16.4.3 offline field workflows with synthetic data only."""
 from browser_field import Local, sample
 import os, threading, http.server
 from playwright.sync_api import sync_playwright, expect
@@ -18,7 +18,7 @@ def exercise(b,url):
   nav('projects');p.get_by_label('新项目名称').fill(name);hit('新建空白项目')
  p.goto(url,timeout=70000)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.4.2')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.4.3')
  c.set_offline(True);p.reload()
  def dlg(n):hit(n,'dialog[open]:last-of-type')
  def v(k):return L('#exp'+k).input_value()
@@ -63,7 +63,7 @@ def exercise(b,url):
   assert L('.batch-book').evaluate('d=>d.scrollWidth<=d.clientWidth+1') and no_overflow(),width
  p.set_viewport_size(dict(width=375,height=812))
  def status(s):
-  if not p.get_by_label('跟进状态').is_visible():L('.batch-book summary').click()
+  if not p.get_by_label('跟进状态').is_visible():L('.batch-book summary').filter(has_text='批次信息').click()
   p.get_by_label('跟进状态').select_option(s);p.get_by_label('批次跟进人').fill('QA-TEST')
   dlg('保存批次信息')
  status('暂停');assert not L('dialog[open]').get_by_text('同批复测',exact=True).count()

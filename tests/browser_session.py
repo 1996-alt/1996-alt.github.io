@@ -1,4 +1,4 @@
-"""V16.4.2 offline field workflows with synthetic data only."""
+"""V16.4.3 offline field workflows with synthetic data only."""
 from browser_field import Local
 import os, threading, http.server
 from playwright.sync_api import sync_playwright, expect
@@ -18,7 +18,7 @@ def exercise(b,url):
   nav('projects');p.get_by_label('新项目名称').fill(name);hit('新建空白项目')
  p.goto(url,timeout=70000)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.4.2')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.4.3')
  c.set_offline(True);p.reload()
  def dlg(n):hit(n,'dialog[open]:last-of-type')
  def v(k):return L('#exp'+k).input_value()
@@ -74,7 +74,10 @@ def exercise(b,url):
  setfields(Gap=86,Dry=21.6,Defect=0.2)
  hit('保存试验');expect(L('#expMessage')).to_contain_text('LOCAL-164')
  assert p.evaluate("Projects.data().trials[0].field.materials[0].lot==='LOT-164' && !TrialStudio.field().materials")
- hit('用料与来源');expect(L('dialog')).to_contain_text('LOT-164');dlg('关闭')
+ hit('用料与来源');expect(L('dialog')).to_contain_text('LOT-164')
+ assert p.evaluate("Projects.data().trials[0].field.calculation.output.Flow===1500")
+ L('dialog summary').filter(has_text='计算来源').click()
+ expect(L('dialog')).to_contain_text('带入 1500');dlg('关闭')
  print('Material snapshot, calculation round-trip, cancel, net vs gross flow, restore and commit passed')
  setfields(Batch='NEXT',Dry=25,Defect=1,Gap=79,Note='NEXT-NOTE')
  hit('沿用上批工况')

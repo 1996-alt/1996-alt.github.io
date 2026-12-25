@@ -91,6 +91,7 @@
     calc: 'calcSearch', r1desk: 'r1ChemQ'
   };
   document.addEventListener('keydown', function (e) {
+    if (e.isComposing || document.querySelector('dialog[open]')) return;
     if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !editable(e.target)) {
       var id = SEARCH_OF[document.body.getAttribute('data-view')] || 'q';
       var n = document.getElementById(id) || document.getElementById('q');
@@ -100,7 +101,7 @@
       }
       return;
     }
-    if (e.key === 'Escape' && editable(e.target)) {
+    if (e.key === 'Escape' && editable(e.target) && (e.target.type === 'search' || Object.values(SEARCH_OF).includes(e.target.id))) {
       e.target.value = '';
       e.target.dispatchEvent(new Event('input', { bubbles: true }));
     }

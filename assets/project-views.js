@@ -20,7 +20,7 @@ window.createProjects=function(ui){
   const scope=()=>live()?.id||'';
   const heading=m=>m.name+' · '+m.id.slice(0,8);
   const stageName=m=>m.stage+(m.line?' · '+m.line:'');
-  const counts=c=>'配方 '+c.versions+' 版 · 已核 '+c.done+'/'+c.total+' · 剩余试验 '+c.left+' · 待处理异常 '+c.open+(c.lotDue?' · 批次跟进 '+c.lotDue:'')+(c.stale?' · 待重算 '+c.stale:'');
+  const counts=c=>'配方 '+c.versions+' 版 · 已核 '+c.done+'/'+c.total+' · 剩余试验 '+c.left+' · 待处理异常 '+c.open+(c.lotDue?' · 批次跟进 '+c.lotDue:'')+(c.proofDue?' · 待补证据 '+c.proofDue:'')+(c.stale?' · 待重算 '+c.stale:'');
   function status(){
     w.FieldSession?.status();
     if(!current)return;
@@ -53,8 +53,8 @@ window.createProjects=function(ui){
     }
     return s;
   }
-  function projectCounts(doc,p=M.progress(doc.state,doc.trials)){
-    return {due:p.due,lotDue:p.lotDue,stale:p.stale,actions:p.actions,open:p.pending,left:p.points-p.done+p.remaining,
+  function projectCounts(doc,p=M.progress(doc.state,doc.trials,undefined,doc)){
+    return {summaryVersion:1643,proofDue:p.proofDue,due:p.due,lotDue:p.lotDue,stale:p.stale,actions:p.actions,open:p.pending,left:p.points-p.done+p.remaining,
       done:p.done,total:p.points,versions:doc.state.versions?.length||0};
   }
   function write(doc){
@@ -102,10 +102,13 @@ window.createProjects=function(ui){
         const m=JSON.parse(localStorage.getItem(k)).meta;
         M.validateMeta(m);
         if(k!==(old||M.prefix)+m.id)throw Error();
-        if(!old&&!M.locked(m)&&m.counts?.lotDue==null){
+        if(!old&&current&&m.id===scope()&&m.rev===live().rev){
+          // 用户可能在 450 ms 自动保存完成前切换到项目列表。
+          m.counts=projectCounts({...current,state:space()});
+        }else if(!old&&!M.locked(m)&&m.counts?.summaryVersion!==1643){
           // 首次打开旧工程前也可筛出新增的待重算状态，不回写原存档。
           try{
-            const doc=M.decode(localStorage.getItem(k)),p=M.progress(doc.state,doc.trials);
+            const doc=M.decode(localStorage.getItem(k)),p=M.progress(doc.state,doc.trials,undefined,doc);
             m.counts=projectCounts(doc,p);
           }catch{}
         }
@@ -129,9 +132,9 @@ window.createProjects=function(ui){
   function migrate(m){
     const doc=M.decode(localStorage.getItem(m.old+m.id));
     if(doc.meta.id!==m.id)throw Error('旧项目编号不匹配。');
-    if(!confirm('将旧工程复制到 V16.4.2？原件将保留，已归档工程需从列表查看。'))return;
+    if(!confirm('将旧工程复制到 V16.4.3？原件将保留，已归档工程需从列表查看。'))return;
     if(!save())throw Error(failure);
-    doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,40)+' · V16.4.2',rev:0,originId:m.id};
+    doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,40)+' · V16.4.3',rev:0,originId:m.id};
     write(doc);
     if(M.locked(doc.meta)){notice='旧归档已复制，使用「查看归档」查阅。';render('projects');return;}
     activate(doc);go('dashboard');
@@ -196,7 +199,7 @@ window.createProjects=function(ui){
   function finish(stage){
     if(!save(true))throw Error(failure);
     const s=summary(),stale=s.stale,left=s.points-s.done+s.remaining;
-    const detail='批次跟进 '+s.lotDue+' · 未完成试验 '+left+' · 待核偏差 '+s.review+' · 点位草稿 '+s.drafts+' · 方法冲突 '+s.blocked+' · 待处理异常 '+s.pending+' · 待重算 '+stale;
+    const detail='批次跟进 '+s.lotDue+' · 待补证据 '+s.proofDue+' · 未完成试验 '+left+' · 待核偏差 '+s.review+' · 点位草稿 '+s.drafts+' · 方法冲突 '+s.blocked+' · 待处理异常 '+s.pending+' · 待重算 '+stale;
     if(stage==='已归档'&&s.actions){
       checklist(false);
       throw Error(detail+'。请在归档检查中逐项处理，或选择中止并说明原因。');
@@ -252,7 +255,7 @@ window.createProjects=function(ui){
     }else button(row,'建档并保存',()=>go('projects'));
   }
   function projects(host){
-    const msg=add(host,'p',notice||(current?'':'V16.4.2 · 本机项目。V15.1 至 V16.4.1 可直接打开，旧版复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
+    const msg=add(host,'p',notice||(current?'':'V16.4.3 · 本机项目。V15.1 至 V16.4.2 可直接打开，旧版复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
     const attempt=fn=>{try{fn();}catch(e){msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});}};
     const storage=bar(host);
     button(storage,'数据管理',()=>w.StoragePanel.open(scope()));
@@ -300,8 +303,8 @@ window.createProjects=function(ui){
     button(actions,'新建空白项目',()=>attempt(()=>begin(f.name.value,f.line.value,f.stage.value,false)),!!current);
     if(!current)txt(box,'建档复制当前产品条件的工况和分析。已有独立试验、路线、换算记录和仿真输入不自动复制。');
     const library=panel(host,'本机项目');
-    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.4.2 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
-    const query=controls(library,[['q','查找项目','text'],['stage','阶段筛选','select',[['','全部阶段'],...M.stages.map(x=>[x,x])]],['todo','待办筛选','select',[['','全部项目'],['open','有待处理异常'],['lotDue','有批次待办'],['left','有未完成试验'],['stale','有待重算'],['late','已逾期']]]],{});
+    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.4.3 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
+    const query=controls(library,[['q','查找项目','text'],['stage','阶段筛选','select',[['','全部阶段'],...M.stages.map(x=>[x,x])]],['todo','待办筛选','select',[['','全部项目'],['open','有待处理异常'],['lotDue','有批次待办'],['proofDue','有证据缺口'],['left','有未完成试验'],['stale','有待重算'],['late','已逾期']]]],{});
     query.q.placeholder='名称、编号、产线或基材';
     const file=add(library,'input');file.type='file';file.accept='.json,.coat,application/json,application/octet-stream';file.hidden=true;
     const management=bar(library);
@@ -314,7 +317,7 @@ window.createProjects=function(ui){
         if(raw==null)return;
         const doc=M.decode(raw);
         if(!file.isConnected)return;
-        const p=M.progress(doc.state,doc.trials);
+        const p=M.progress(doc.state,doc.trials,undefined,doc);
         if(!w.confirm('导入「'+doc.meta.name+'」为独立副本？'+doc.meta.stage+' · 配方 '+doc.state.versions.length+' 版 · 常规试验 '+doc.trials.length+' 条 · DOE '+p.done+'/'+p.points+' · 待处理异常 '+p.pending+' 个 · '+Math.ceil(source.size/1024)+' KB。不会覆盖已有工程。'))return;
         doc.meta={...doc.meta,id:M.id(),originId:doc.meta.id,name:doc.meta.name.slice(0,45)+' · 副本',created:M.now(),rev:0};
         write(doc);notice='已导入独立副本，请从列表打开。';render('projects');
@@ -339,7 +342,7 @@ window.createProjects=function(ui){
           const b=bar(c);
           if(m.id!==scope())button(b,'加密导出',()=>attempt(()=>exportDoc(m.id,m.old,true)));
           if(m.old){
-            button(b,m.old===M.legacy?'复制为 V16 并打开':'复制升级到 V16.4.2',()=>attempt(()=>migrate(m)),true);
+            button(b,m.old===M.legacy?'复制为 V16 并打开':'复制升级到 V16.4.3',()=>attempt(()=>migrate(m)),true);
             button(b,'导出原件',()=>attempt(()=>exportDoc(m.id,m.old)));continue;
           }
           button(b,'备份历史',()=>w.StoragePanel.open(m.id));
@@ -416,7 +419,7 @@ window.createProjects=function(ui){
     return [...space().runs.values()].flatMap(s=>[s.doe,...s.pastDesigns||[]].filter(Boolean).map(x=>({x,s})));
   }
   function summary(){
-    return M.progress(space(),current?.trials);
+    return M.progress(space(),current?.trials,undefined,current);
   }
   function designList(h){
     const all=designs();if(!all.length)return;
@@ -788,13 +791,13 @@ window.createProjects=function(ui){
     const all=space().batches||[];
     if(!all.some(b=>b.issues.length))return;
     button(actions,'下载异常明细 CSV',()=>{
-      const rows=[['分析编号','样本编号','规格版本','事件编号','示例','来源状态','指标','序号','试验点','版本','读数','异常信号','最近复测','状态','复测试验编号','整改照片数']];
+      const rows=[['分析编号','样本编号','规格版本','事件编号','示例','来源状态','指标','序号','试验点','版本','读数','异常信号','最近复测','状态','复测试验编号','整改照片数','证据状态']];
       for(const b of all){
         const issue=sourceIssue(b,b.g)||b.reference;
         for(const t of b.issues){
           const r=b.pointRefs?.[t.i-1],last=t.log.at(-1);
           rows.push(['ID-'+b.id,'S-'+(b.sampleId||b.id),'R'+(b.edition||1),t.eventId?'E-'+t.eventId:'',b.demo?'是':'否',b.replacedBy?'已被重判':issue?'历史参考':'归档快照',Object.hasOwn(metrics,b.input.metric)?metrics[b.input.metric]:'自定义',t.i,
-            r?.id||'',r?.rev??'',t.value,t.flags.join('、'),last?.value??'',last?.status||'待处理',last?.evidence?.uid?'T-'+last.evidence.uid:'',last?.photos?.length||0]);
+            r?.id||'',r?.rev??'',t.value,t.flags.join('、'),last?.value??'',last?.status||'待处理',last?.evidence?.uid?'T-'+last.evidence.uid:'',last?.photos?.length||0,[...new Set(t.log.map(e=>M.proof(current,e)).filter(Boolean))].join(' / ')]);
         }
       }
       const file=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
@@ -819,7 +822,7 @@ window.createProjects=function(ui){
       if(!b.issues.length)continue;
       txt(h,(b.demo?'示例 · ':'')+'记录 '+b.id.slice(0,8)+' · '+(b.input.metric==='other'?b.input.title:metrics[b.input.metric])+' · 异常 '+b.issues.length+' 点');
       if(b.issues.length>12)txt(h,'摘要列出前 12 点，其余详见异常追溯。');
-      table(h,['序号','试验点','读数','异常','最新复测','状态'],b.issues.slice(0,12).map(t=>[t.i,b.pointRefs?.[t.i-1]?.id||'—',t.value,t.flags.join('、'),t.log.at(-1)?.value??'—',t.log.at(-1)?.status||'待处理']));
+      table(h,['序号','试验点','读数','异常','最新复测','状态','证据'],b.issues.slice(0,12).map(t=>[t.i,b.pointRefs?.[t.i-1]?.id||'—',t.value,t.flags.join('、'),t.log.at(-1)?.value??'—',t.log.at(-1)?.status||'待处理',[...new Set(t.log.map(e=>M.proof(current,e)).filter(Boolean))].join(' / ')||'—']));
     }
     txt(h,'摘要省略批次、处理备注和实测条件。原始记录在异常追溯中查看。');
   }

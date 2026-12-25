@@ -1,4 +1,4 @@
-"""V16.4.2 offline field workflows with synthetic data only."""
+"""V16.4.3 offline field workflows with synthetic data only."""
 from browser_field import Local, sample
 import os, threading, http.server
 from playwright.sync_api import sync_playwright, expect
@@ -19,7 +19,7 @@ def exercise(b,url):
   nav('projects');p.get_by_label('新项目名称').fill(name);hit('新建空白项目')
  p.goto(url,timeout=70000)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.4.2')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.4.3')
  c.set_offline(True);p.reload()
  new('STUDIO-01')
  top='dialog[open]:last-of-type'

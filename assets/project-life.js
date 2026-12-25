@@ -93,11 +93,16 @@ window.createLifecycle=function(ui,repo){
   function activeIssues(){
     return M.activeBatches(space()).filter(b=>b.issues.some(M.unresolved));
   }
-  const kinds={lot:'批次跟进',task:'常规试验',doe:'DOE',issue:'质量异常',quality:'待重算'};
-  const agenda=()=>M.agenda(space(),trials());
+  const kinds={proof:'整改证据',lot:'批次跟进',task:'常规试验',doe:'DOE',issue:'质量异常',quality:'待重算'};
+  const agenda=()=>M.agenda(space(),trials(),window.Projects.data());
   function follow(item){
     const s=space();
     if(item.kind==='lot'){window.BatchBook.open(null,'',item.id);return;}
+    if(item.kind==='proof'){
+      const b=M.activeBatches(s).find(b=>b.id===item.id);
+      if(!b?.issues.some(t=>t.i===item.i&&M.missing(window.Projects.data(),t)))throw Error('证据已更新，请重新核对。');
+      jumpIssue(b,item.i,true);return;
+    }
     if(item.kind==='issue'){
       const b=M.activeBatches(s).find(b=>b.id===item.id);
       if(!b?.issues.some(t=>t.i===item.i&&M.unresolved(t)))throw Error('异常状态已更新，请刷新待办。');
@@ -123,8 +128,9 @@ window.createLifecycle=function(ui,repo){
   function checklist(d,docs,skipped,open,all){
     const now=today(),rows=[],owners=new Set();
     const projects=[['','全部工程']];
-    for(const {meta:m,state:s,trials:records} of docs){
-      const tasks=M.agenda(s,records);
+    for(const doc of docs){
+      const {meta:m,state:s,trials:records}=doc;
+      const tasks=M.agenda(s,records,doc);
       projects.push([m.id,m.name+' · '+m.id.slice(0,8)]);
       for(const t of tasks){
         const owner=String(t.owner||'').trim();
@@ -177,7 +183,7 @@ window.createLifecycle=function(ui,repo){
         if(all)add(left,'div',m.name+' · '+m.id.slice(0,8),'pm-project');
         add(left,'div',[label(t.g),ui.metrics[t.metric],t.note].filter(Boolean).join(' · '));
         add(left,'span',(owner||'未分派')+' · '+(t.due||'未定日期')+(when==='late'?' · 已逾期':when==='today'?' · 今天到期':''),when==='late'?'pm-alert':'');
-        const verb={lot:'查看批次',task:'去录入',issue:'去复核',doe:'查看点位',quality:t.source?'去原设计':'去分析'}[t.kind];
+        const verb={proof:'核对证据',lot:'查看批次',task:'去录入',issue:'去复核',doe:'查看点位',quality:t.source?'去原设计':'去分析'}[t.kind];
         button(bar(box),verb,()=>open(m,t));
       }
       more.hidden=limit>=found.length;
@@ -211,7 +217,8 @@ window.createLifecycle=function(ui,repo){
     if(m.goal&&!compact)txt(card,m.goal);
     const a=bar(line);
     button(a,'归档检查 · '+rows.length,()=>repo.checklist(false),!!rows.length).dataset.checklist='';
-    if(p.lotDue)button(a,'批次跟进 · '+p.lotDue,()=>follow(first('lot')));
+    if(p.lotDue)button(a,'批次跟进 · '+p.lotDue,()=>window.BatchBook.open(null,'',rows.affected[0]));
+    if(first('proof'))button(a,'核对证据',()=>follow(first('proof')));
     if(issue)button(a,'处理异常 · '+p.pending,()=>follow(issue));
     if(work)button(a,'继续 DOE · '+work.id.slice(0,8),()=>follow(work));
     if(task)button(a,'继续常规试验',()=>follow(task));
@@ -335,7 +342,7 @@ window.createLifecycle=function(ui,repo){
   }
   function archive(doc){
     const {meta:m,state:s,trials:records}=doc;
-    const h=modal('只读归档 · '+m.name),rows=M.agenda(s,records),p=M.progress(s,records,rows);
+    const h=modal('只读归档 · '+m.name),rows=M.agenda(s,records,doc),p=M.progress(s,records,rows);
     txt(h,[m.stage,m.line,m.owner,m.goal,m.endReason,date(m.updated)].filter(Boolean).join(' · '));
     txt(h,[label(s.g),P.summary(s.g),P.orderSummary(s.g)].filter(Boolean).join(' · '));
     stats(h,[['常规试验',records.length],['已核试验点',p.done+' / '+p.points],['待处理异常',p.pending]]);
@@ -344,7 +351,8 @@ window.createLifecycle=function(ui,repo){
       table(list,['类型','记录','进度','跟进人','到期日'],rows.map(t=>[(t.demo?'示例 · ':'')+kinds[t.kind],t.title,t.note,t.owner||'未分派',t.due||'未定']));
     }
     button(bar(h),'归档批次',()=>window.BatchBook.open(doc));
-    if(doc.photos?.length)button(bar(h),'查看归档照片 · '+doc.photos.length,()=>window.FieldTools.photos('',doc));
+    const count=(doc.photos?.length||0)+(doc.retainedPhotos?.length||0);
+    if(count)button(bar(h),'查看归档照片 · '+count,()=>window.FieldTools.photos('',doc));
     timeline(h,m);
     for(const v of M.retain(s)){
       const d=fold(h,'F'+v.id+' · '+v.name);
@@ -359,7 +367,17 @@ window.createLifecycle=function(ui,repo){
     for(const b of s.batches||[]){
       const d=fold(h,'分析 '+b.id.slice(0,8)+' · R'+(b.edition||1)+(b.replacedBy?' · 历史':''));
       txt(d,'原始读数 '+b.input.text);
-      for(const t of b.issues)txt(d,'#'+t.i+' · '+t.value+' · '+t.flags.join('、')+' · '+(t.log.map(e=>[e.status,e.value,e.cause,e.action].join(' ')).join(' → ')||'待处理'));
+      for(const t of b.issues){
+        txt(d,'#'+t.i+' · '+t.value+' · '+t.flags.join('、')+' · '+(t.log.map(e=>[e.status,e.value,e.cause,e.action].join(' ')).join(' → ')||'待处理'));
+        for(const e of t.log)if(e.photos?.length){
+          txt(d,[e.status,M.proof(doc,e),e.photoDisposition?.note].filter(Boolean).join(' · '));
+          const links=bar(d);
+          e.photos.forEach((k,j)=>{
+            const v=e.photoVersions?.[j],pic=M.picture(doc,k,v);
+            if(pic)button(links,'照片 '+(j+1)+(v?' · V'+v:' · 现存版'),()=>window.FieldStudio.view(pic));
+          });
+        }
+      }
     }
   }
   function batchInfo(h,b,open){
@@ -388,6 +406,7 @@ window.createLifecycle=function(ui,repo){
     if(!live())return;
     const s=space(),todo=agenda(),p=M.progress(s,trials(),todo),h=panel(article,'工程进度与版本');
     txt(h,'当前配方 '+label(P.shared())+' · 版本数 '+M.retain(s).length+' · 常规试验 '+trials().length+' · 计划剩余 '+p.remaining+' 批 · DOE 偏差待核 '+p.review+' 点 · 示例设计 '+p.examples+' 份');
+    txt(h,'有待办的批次 '+p.lotDue+' 批 · 待补证据 '+p.proofDue+' 项');
     txt(h,'当前原始超规格 '+p.out+' 点 · 未关闭异常 '+p.pending+' 点 · 待重算 '+p.stale+' 项。复核状态不代表产品放行。');
     const rows=(s.tasks||[]).map((t,i)=>['常规 '+(i+1),label(t.g),count(t),t.target]);
     for(const {x} of designRows(s))rows.push([(x.plan.example?'示例 ':'')+'DOE '+x.id.slice(0,8),label(x.baseline),M.pointValues(x).filter(y=>y!=null).length,x.points.length]);

@@ -604,7 +604,7 @@ with sync_playwright() as pw:
    old='coating.project.v15.'+obj['meta']['id'];raw=json.dumps(obj)
    hit('返回临时工作区')
    p.evaluate('([k,v])=>localStorage.setItem(k,v)',[old,raw])
-   p.reload();hit('复制升级到 V16.4.2');assert '1020.6' in txt()
+   p.reload();hit('复制升级到 V16.4.3');assert '1020.6' in txt()
    edit(湿料单价=15);nav('projects');hit('保存项目')
    assert p.evaluate('(k)=>localStorage.getItem(k)',old)==raw
    print('V15.0 原件保护通过')

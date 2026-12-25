@@ -41,16 +41,18 @@ window.BatchBook=(()=>{
       const uid=source(b,issue,xs);
       byTrial.get(uid)?.issues.push({b,issue,uid});
     }
-    const checks=M.lotChecks(doc.state,doc.trials);
+    const checks=M.lotChecks(doc.state,doc.trials,doc);
     const pending=g=>g.issues.filter(a=>M.unresolved(a.issue)).length;
     for(const g of groups.values()){
       g.check=checks.get(g.root.uid);
-      g.pending=pending(g)||Number(!!g.check?.reason);
+      g.gaps=g.issues.filter(a=>M.missing(doc,a.issue));
+      g.pending=(pending(g)||Number(!!g.check?.reason))+g.gaps.filter(a=>!M.unresolved(a.issue)).length;
       g.pending+=g.check?.points.length||0;g.note=doc.lotNotes?.find(n=>n.id===g.root.uid);
       g.status=g.note?.stage||'跟进中';
+      g.reopen=!!g.pending&&g.status==='结束';
       g.task=doc.state.tasks?.find(v=>v.id===g.root.taskId)?.title;
       g.materials=g.rows.flatMap(t=>t.field?.materials||[]);
-      g.search=[g.root.batch,g.task,g.root.formulaId&&'F'+g.root.formulaId,g.note?.owner,g.note?.note,
+      g.search=[g.root.batch,g.task,g.root.formulaId&&'F'+g.root.formulaId,g.check?.owner,g.note?.note,
         ...g.rows.map(t=>t.uid),...g.materials.flatMap(m=>[m.name,m.cas,m.lot,m.code,m.alias])].join(' ').toLowerCase();
     }
     return [...groups.values()].reverse().sort((a,b)=>Date.parse(b.rows.at(-1).time)-Date.parse(a.rows.at(-1).time));
@@ -151,18 +153,48 @@ window.BatchBook=(()=>{
     if(!P.live()||!t.uid)return;
     const b=button(cell,'第 '+rank(P.data().trials,t)+' 次',()=>open(null,'',t.uid));b.className='field-link';
   }
+  let resume=null;
+  const returnBar=add(document.body,'div',null,'field-actions lot-return');
+  const goHome=()=>{
+    const dest=resume;
+    if(!dest||dest.doc!==P.data()||P.changing())return false;
+    if(!P.save()){alert('请先保存当前工程并检查空间或版本。');return true;}
+    resume=null;returnBar.hidden=true;
+    open(null,dest.query,dest.uid,dest);return true;
+  };
+  returnBar.hidden=true;
+  const back=button(returnBar,'返回原批次',goHome,true);
+  button(returnBar,'收起',()=>{resume=null;reflect();});
+  function reflect(){
+    if(resume&&(resume.doc!==P.data()||!['quality','trace','history','trend','doe','evaluate','analysis'].includes(document.body.dataset.view)))resume=null;
+    returnBar.hidden=!resume;document.body.classList.toggle('lot-journey',!!resume);
+  }
+  new MutationObserver(reflect).observe(document.body,{attributes:true,attributeFilter:['data-view']});
+  document.addEventListener('desk-context',()=>{resume=null;reflect();});
   function handleBack(){
     const dlg=[...document.querySelectorAll('dialog[open]')].at(-1);
-    return !!dlg?.batchBack?.();
+    return dlg?!!dlg.batchBack?.():goHome();
   }
-  function open(archive=null,query='',uid=''){
+  function open(archive=null,query='',uid='',dest=null){
     const doc=archive||P.data();
     if(!doc){alert('请先打开或新建工程。批次追溯只在所属工程内进行。');w.AnalysisDesk.open('projects');return;}
-    let exact=typeof query==='object'?query:null,scroll=0,limit=20;
+    resume=null;reflect();
+    let exact=typeof query==='object'?query:null,scroll=dest?.scroll||0,limit=dest?.limit||20;
     const groups=index(doc),d=dialog(archive?'归档批次':'批次管理');
     d.classList.add('batch-book');
-    info(d,doc.meta.name+' · '+groups.length+' 批 / '+doc.trials.length+' 次 · 复测不增加计划完成批数');
+    const overview=info(d,doc.meta.name+' · '+groups.length+' 批 / '+doc.trials.length+' 次 · 复测不增加计划完成批数');
     const list=add(d,'div'),detail=add(d,'div');
+    const strip=add(list,'div',null,'lot-strip');
+    function counters(){
+      strip.replaceChildren();
+      const bucket=[['有待办',g=>g.pending],['待复测',g=>g.check?.reason==='待复测'],['待整改',g=>g.issues.some(a=>M.unresolved(a.issue))],['缺证据',g=>g.gaps.length]];
+      for(const [title,fn] of bucket){
+        const b=button(strip,title+' '+groups.filter(fn).length,()=>{
+          filter.value=filter.value===title?'全部':title;filter.onchange();
+        });
+        b.setAttribute('aria-pressed',String(title===filter.value));
+      }
+    }
     d.addEventListener('close',()=>{
       if(!archive&&doc===P.data()&&document.body.dataset.view==='projects')w.AnalysisDesk.render('projects');
     });
@@ -178,7 +210,14 @@ window.BatchBook=(()=>{
     const fields=add(rail,'div',null,'lot-filters');
     const search=input(fields,'查批次与用料');search.type='search';search.placeholder='批号、物料码或跟进人';search.value=exact?'':query;
     const filter=input(fields,'批次状态','select');
-    for(const v of ['全部','跟进中','暂停','结束','有待办','待复测','待整改'])option(filter,v,v);
+    for(const v of ['全部','跟进中','暂停','结束','需重新跟进','有待办','待复测','待整改','缺证据'])option(filter,v,v);
+    if(dest){filter.value=dest.status;search.value=dest.search;}
+    function depart(t){
+      if(!t?.uid||archive)return;
+      resume={doc,uid:t.uid,status:filter.value,search:search.value,query:exact||search.value,scroll,limit,y:d.scrollTop};
+      back.textContent='返回原批次 · 第 '+rank(doc.trials,t)+' 次';
+      requestAnimationFrame(reflect);
+    }
     const trace=add(list,'div',null,'lot-query');
     const count=info(list,''),cards=add(list,'div');
     const hit=m=>m.name===exact.name&&m.kind===exact.kind&&(!exact.code||m.code===exact.code)&&(!exact.lot||m.lot===exact.lot);
@@ -187,14 +226,15 @@ window.BatchBook=(()=>{
       exact=m;search.value='';filter.value='全部';limit=20;render();d.scrollTop=0;
     }
     function render(){
-      cards.replaceChildren();detail.hidden=true;list.hidden=false;
+      counters();overview.hidden=false;cards.replaceChildren();detail.hidden=true;list.hidden=false;
       trace.replaceChildren();
       if(exact){
         info(trace,[exact.lot?'精确追溯':'未指定原料批号 · 仅列候选',exact.name,exact.code,exact.lot].filter(Boolean).join(' · '));
         button(trace,'取消追溯限定',()=>{exact=null;render();});
       }
       const q=search.value.trim().toLowerCase(),matches=groups.filter(g=>(!exact||g.materials.some(hit))&&g.search.includes(q)&&
-        (filter.value==='全部'||(filter.value==='有待办'?g.pending:filter.value==='待复测'?g.check?.reason:
+        (filter.value==='全部'||(filter.value==='有待办'?g.pending:filter.value==='待复测'?g.check?.reason==='待复测':
+          filter.value==='缺证据'?g.gaps.length:filter.value==='需重新跟进'?g.reopen:
           filter.value==='待整改'?g.issues.some(a=>M.unresolved(a.issue)):g.status===filter.value)));
       count.textContent=matches.length?'匹配 '+matches.length+' 批':'没有匹配批次';
       let n=0;
@@ -202,13 +242,18 @@ window.BatchBook=(()=>{
         for(const g of matches.slice(n,limit)){
           const card=add(cards,'article',null,'lot-card'),t=g.root;
           add(card,'strong',t.batch+(t.example?' · 示例':'')+'　'+g.status);
-          info(card,[g.task,t.formulaId&&'F'+t.formulaId,g.note?.owner,stamp(g.rows.at(-1).time),t.uid?.slice(0,6)].filter(Boolean).join(' · '));
+          info(card,[g.task,t.formulaId&&'F'+t.formulaId,g.check?.owner||g.note?.owner,g.check?.due&&'到期 '+g.check.due,stamp(g.rows.at(-1).time),t.uid?.slice(0,6)].filter(Boolean).join(' · '));
           const lots=[...new Set(g.materials.map(x=>x.lot||x.code||x.name))];
           if(exact)info(card,'匹配试次 · '+g.rows.flatMap((t,i)=>matchRow(t)?['第 '+(i+1)+' 次']:[]).join('、'));
           else if(lots.length)info(card,'用料 · '+lots.slice(0,3).join('、')+(lots.length>3?' 等 '+lots.length+' 项':''));
           const latest=g.rows.at(-1);
           info(card,'最近 · '+latest.dry+' g/m² · 缺陷率 '+latest.defect+'%'+(g.check?.reason?' · '+g.check.reason:''));
-          if(g.pending&&g.status==='结束')info(card,'结束后需重新跟进');
+          if(g.note?.history?.length){
+        const history=add(detail,'details',null,'lot-log');
+        add(history,'summary','跟进历史 · '+g.note.history.length);
+        for(const v of [...g.note.history].reverse())info(history,[stamp(v.time),v.stage,v.owner,v.due,v.note].filter(Boolean).join(' · '));
+      }
+      if(g.pending&&g.status==='结束')info(card,'结束后需重新跟进');
           info(card,g.rows.length+' 次 · DOE '+new Set(g.points.map(a=>a.p)).size+' 点 · 待办 '+g.pending);
           button(bar(card),'批次详情',()=>{scroll=d.scrollTop;show(g);},true);
         }
@@ -228,12 +273,31 @@ window.BatchBook=(()=>{
       if(!descendants.has(key))descendants.set(key,[]);
       descendants.get(key).push(group);
     }
-    function show(g){
+    function show(g,focusId){
+      overview.hidden=true;
       list.hidden=true;detail.hidden=false;detail.replaceChildren();d.scrollTop=0;
       const root=g.root;
-      button(bar(detail),'返回批次列表',d.batchBack);
+      const top=bar(detail);
+      button(top,'返回批次列表',d.batchBack);
+      add(top,'small',doc.meta.name,'lot-project');
+      if(!archive){add(top,'small','','lot-store').dataset.lotBackup='';w.ProjectStore.notify();}
       add(detail,'h3',root.batch+' · '+g.rows.length+' 次');
       info(detail,[g.task||'独立试验',root.formulaId&&'F'+root.formulaId,g.status,'待办 '+g.pending,root.uid?.slice(0,8)].filter(Boolean).join(' · '));
+      const latest=g.rows.at(-1),hero=add(detail,'div',null,'lot-hero');
+      for(const [label,value] of [['干涂量 g/m²',latest.dry],['缺陷率 %',latest.defect],['线速 m/min',latest.speed]]){
+        const cell=add(hero,'div');add(cell,'small',label);add(cell,'strong',value);
+      }
+      const quick=bar(detail);quick.classList.add('lot-next');
+      if(!archive&&usable(latest)&&!latest.example){
+        const next=g.issues.find(a=>M.missing(doc,a.issue)||M.unresolved(a.issue));
+        if(next)button(quick,M.missing(doc,next.issue)?'核对整改证据':'继续处理异常',()=>{
+          depart(find(doc,next.uid));d.close();P.life.jumpIssue(next.b,next.issue.i,true);
+        },true);
+        else if(g.check?.reason&&g.status==='跟进中')button(quick,'复测最新试次',()=>{if(repeat(latest))d.close();},true);
+        if(latest.uid)button(quick,'最新试次拍照',()=>F.photos(latest.uid,null,updatePhotos));
+      }
+      const who=g.check?.owner||g.note?.owner,when=g.check?.due||g.note?.due;
+      if(who||when)info(detail,[who&&'跟进 '+who,when&&'到期 '+when,!g.note?.owner&&who&&'跟进人来自计划',!g.note?.due&&when&&'日期来自计划'].filter(Boolean).join(' · '));
       if(g.note?.note)info(detail,g.note.note);
       const check=g.check;
       if(check){
@@ -242,8 +306,8 @@ window.BatchBook=(()=>{
         for(const e of doc.state.lotDecisions||[])if(g.rows.some(t=>t.uid===e.uid))info(detail,stamp(e.time)+' · '+(e.result==='stop'?'终止验证':'人工核实')+' · '+e.note);
         if(!archive){
           const actions=bar(detail);
-          button(actions,'本批历史与趋势',()=>{doc.state.filter={scope:'matched',root:root.uid};P.mark();d.close();w.AnalysisDesk.open('history');});
-          if(check.reason&&!check.issues.length&&!check.points.length)button(actions,'记录处置',()=>{
+          button(actions,'本批历史与趋势',()=>{depart(latest);doc.state.filter={scope:'matched',root:root.uid};P.mark();d.close();w.AnalysisDesk.open('history');});
+          if(check.reason&&!check.issues.length&&!check.points.length&&!check.gaps.length)button(actions,'记录处置',()=>{
             const pop=dialog('批次处置'),kind=input(pop,'处理方式','select');
             option(kind,'stop','终止验证 · 不作合格判定');
             if(check.last.repeatOf&&check.reason==='待复测'&&g.rows.some(t=>t!==check.last&&M.sameMaterials(t,check.last)))option(kind,'verified','已有复测 · 人工核实');
@@ -262,45 +326,68 @@ window.BatchBook=(()=>{
       if(!archive&&usable(root)&&!root.example&&!root.plan?.example){
         const box=add(detail,'details',null,'lot-card');
         add(box,'summary','批次信息 · '+(g.note?.owner||'设置跟进人及状态'));
-        const owner=input(box,'批次跟进人','input',32),status=input(box,'跟进状态','select'),note=input(box,'批次备注','textarea',240);
+        const owner=input(box,'批次跟进人','input',32),due=input(box,'批次到期日'),status=input(box,'跟进状态','select'),note=input(box,'批次备注','textarea',240);
         for(const v of ['跟进中','暂停','结束'])option(status,v,v);
+        due.type='date';due.value=g.note?.due||'';
         owner.value=g.note?.owner||'';note.value=g.note?.note||'';status.value=g.status;
         const draftKey='coating.lot.edit.1642.'+doc.meta.id+'.'+root.uid,basis=g.note?.time||'';
         const hint=info(box,'');
         try{
           const draft=JSON.parse(sessionStorage.getItem(draftKey));
           if(draft&&draft.basis===basis){
-            owner.value=draft.owner;note.value=draft.note;status.value=draft.stage;
+            due.value=draft.due||'';owner.value=draft.owner;note.value=draft.note;status.value=draft.stage;
             hint.textContent='已恢复本标签页草稿，请核对后保存。';box.open=true;
           }
         }catch{}
         box.oninput=()=>{
           try{
-            sessionStorage.setItem(draftKey,JSON.stringify({basis,owner:owner.value,note:note.value,stage:status.value}));
+            sessionStorage.setItem(draftKey,JSON.stringify({basis,due:due.value,owner:owner.value,note:note.value,stage:status.value}));
             hint.textContent='本标签页已暂存，保存后写入工程。';
           }catch{hint.textContent='无法暂存，请及时保存。';}
         };
-        button(bar(box),'保存批次信息',()=>{
+        const store=()=>{
+          if(!due.validity.valid||due.value&&!/^\d{4}-\d\d-\d\d$/.test(due.value))return alert('请核对日期。');
           if(status.value==='结束'&&g.pending)return alert('本批仍有待办，请先核对试次、测点和整改记录。');
-          const entry={id:root.uid,owner:owner.value.trim(),note:note.value.trim(),stage:status.value,time:M.now()};
+          const history=[...g.note?.history||[]];
+          if(g.note){const {time,stage,owner,note,due}=g.note;history.push({time,stage,owner,note,due});}
+          const entry={id:root.uid,due:due.value,history,owner:owner.value.trim(),note:note.value.trim(),stage:status.value,time:M.now()};
           try{F.save(doc,'lotNotes',[...(doc.lotNotes||[]).filter(n=>n.id!==root.uid),entry]);}
           catch(e){return alert(e.message);}
           try{sessionStorage.removeItem(draftKey);}catch{}
-          g.note=entry;g.status=entry.stage;g.search=index(doc).find(a=>a.root===root).search;show(g);
+          Object.assign(g,index(doc).find(a=>a.root===root));show(g);
+        };
+        button(bar(box),'保存批次信息',store,true);
+        if(g.reopen)button(bar(detail),'恢复跟进',()=>{
+          if(confirm('该批次结束后出现待办，确认恢复跟进并保存当前批次信息？')){status.value='跟进中';store();}
         },true);
       }else info(detail,[g.note?.owner,!usable(root)&&'历史记录缺少唯一编号，仅供查阅'].filter(Boolean).join(' · '));
+      if(g.note?.history?.length){
+        const history=add(detail,'details',null,'lot-log');
+        add(history,'summary','跟进历史 · '+g.note.history.length);
+        for(const v of [...g.note.history].reverse())info(history,[stamp(v.time),v.stage,v.owner,v.due,v.note].filter(Boolean).join(' · '));
+      }
       if(g.pending&&g.status==='结束')info(detail,'结束后出现待办，请恢复跟进，复核后再结束。');
       for(const b of M.activeBatches(doc.state).filter(b=>b.input.single&&!b.issues.length&&g.rows.some(t=>t.uid===b.trialRef.uid))){
         const s='第 '+rank(doc.trials,find(doc,b.trialRef.uid))+' 次 · '+({dry:'干涂量',film:'湿膜',defect:'缺陷率'})[b.input.metric]+' · 规格内';
-        if(archive)info(detail,s);else button(bar(detail),s,()=>{d.close();P.life.jumpIssue(b,1,true);});
+        if(archive)info(detail,s);else button(bar(detail),s,()=>{depart(find(doc,b.trialRef.uid));d.close();P.life.jumpIssue(b,1,true);});
       }
       for(const {issue,b,uid} of g.issues){
-        const s='第 '+rank(doc.trials,find(doc,uid))+' 次 · 异常 #'+issue.i+' · '+(issue.log.at(-1)?.status||'待处理');
-        if(archive)info(detail,s);else button(bar(detail),s,()=>{d.close();P.life.jumpIssue(b,issue.i,true);});
+        const s='第 '+rank(doc.trials,find(doc,uid))+' 次 · 异常 #'+issue.i+' · '+(issue.log.at(-1)?.status||'待处理')+(M.missing(doc,issue)?' · 证据缺失':'');
+        if(archive)info(detail,s);else button(bar(detail),s,()=>{depart(find(doc,uid));d.close();P.life.jumpIssue(b,issue.i,true);});
+      }
+      function updatePhotos(){
+        if(!d.open)return;
+        const counts=new Map();
+        for(const p of doc.photos||[])counts.set(p.trial,(counts.get(p.trial)||0)+1);
+        for(const btn of detail.querySelectorAll('[data-photo-trial]'))btn.textContent='照片 '+(counts.get(btn.dataset.photoTrial)||0);
       }
       g.rows.slice().reverse().forEach((t,j)=>{
-        const a=add(detail,'article',null,'lot-card'),n=g.rows.length-j,prev=g.rows[n-2];
-        add(a,'strong','第 '+n+' 次 · '+(M.modes[t.mode]||(t.repeatOf?'历史复测':'首试'))+' · '+stamp(t.time));
+        const fold=j>0&&g.rows.length>3&&matchMedia('(max-width:850px)').matches;
+        const a=add(detail,fold?'details':'article',null,'lot-card'+(fold?' lot-compact':'')),n=g.rows.length-j,prev=g.rows[n-2];
+        if(t.uid)a.dataset.trial=t.uid;
+        if(fold)a.open=!!focusId&&focusId===t.uid;
+        add(a,fold?'summary':'strong','第 '+n+' 次 · '+(M.modes[t.mode]||(t.repeatOf?'历史复测':'首试'))+' · '+(fold?t.dry+' g/m² · '+t.defect+'%':stamp(t.time)));
+        if(fold)info(a,stamp(t.time));
         const src=find(doc,t.originTrial);
         if(src)info(a,['来自 '+src.batch+' 第 '+rank(doc.trials,src)+' 次',...changes(src,t),t.why].filter(Boolean).join(' · '));
         if(src&&t.mode==='change')button(bar(a),'查看来源批',()=>show(groups.find(g=>g.root.uid===id(src))));
@@ -312,31 +399,40 @@ window.BatchBook=(()=>{
           info(a,'较上次 · 干涂量 '+delta('dry')+' g/m² · 缺陷率 '+delta('defect')+' 个百分点');
         }
         info(a,[t.speed+' m/min',t.width+' mm',t.flow+' mL/min','湿厚 '+t.wet+' μm','间隙 '+t.gap+' μm',t.note].filter(Boolean).join(' · '));
+        w.FieldSession.calculation(a,t);
+        if(!archive)w.FieldSession.materialReview(a,t.field?.materials||[],t.formulaId);
         for(const m of t.field?.materials||[]){
           const s=[m.name,m.alias,m.code,m.lot||'未记原料批号'].filter(Boolean).join(' · ');
           button(bar(a),s,()=>showTrace(m)).title='查找本工程使用记录';
         }
         for(const {x,p,m,rev} of g.points.filter(a=>a.m.trialId===t.uid)){
           const title='DOE '+x.id.slice(0,6)+' · '+p.id+' / 版本 '+rev+(rev===p.log.length?'':' · 历史');
-          if(archive)info(a,title);else button(bar(a),title,()=>{d.close();P.openSource(x.id,p.id);});
+          if(archive)info(a,title);else button(bar(a),title,()=>{depart(t);d.close();P.openSource(x.id,p.id);});
         }
         const actions=bar(a);
         if(!archive&&usable(t)&&!t.example&&!t.plan?.example){
           if(g.status==='跟进中')button(actions,'同批复测',()=>{if(repeat(t))d.close();},true);
           if(g.status==='跟进中')button(actions,'调参验证',()=>{if(repeat(t,'adjust'))d.close();});
           button(actions,'换料新批',()=>{if(repeat(t,'change'))d.close();});
-          button(actions,'单次规格核对',()=>single(t,d));
-          button(actions,'关联质量分析',()=>{d.close();quality(t);});
+          button(actions,'单次规格核对',()=>single(t,d,()=>depart(t)));
+          button(actions,'与本次同工况',()=>{depart(t);doc.state.filter={scope:'matched',root:root.uid,process:M.processKey(t)};P.mark();d.close();w.AnalysisDesk.open('history');});
+          button(actions,'关联质量分析',()=>{depart(t);d.close();quality(t);});
         }
-        if(t.uid)button(actions,'照片 '+(doc.photos||[]).filter(x=>x.trial===t.uid).length,()=>F.photos(t.uid,archive));
+        if(t.uid){
+          const label=()=>'照片 '+(doc.photos||[]).filter(x=>x.trial===t.uid).length;
+          const pic=button(actions,label(),()=>F.photos(t.uid,archive,updatePhotos));
+          pic.dataset.photoTrial=t.uid;
+        }
       });
     }
     search.oninput=filter.onchange=()=>{limit=20;render();d.scrollTop=0;};
     const target=uid&&groups.find(g=>g.rows.some(t=>t.uid===uid));
-    if(target)show(target);else render();
+    if(target)show(target,uid);else render();
     d.showModal();
+    if(target&&dest)d.scrollTop=dest.y;
+    else if(target&&target.rows.at(-1).uid!==uid)[...detail.querySelectorAll('[data-trial]')].find(a=>a.dataset.trial===uid)?.scrollIntoView({block:'center'});
   }
-  function single(t,parent){
+  function single(t,parent,depart){
     const doc=P.data(),d=dialog('单次规格核对');
     info(d,label(doc,t));
     const metric=input(d,'核对指标','select');
@@ -366,7 +462,7 @@ window.BatchBook=(()=>{
         if(P.data()!==doc||P.changing()||!find(doc,t.uid))throw Error('工程已切换，请重新核对。');
         const q=preview(),v=values(),prior=current(),s=doc.state;
         if(prior&&+prior.input.text===q.x[0]&&prior.input.low===v.low&&prior.input.high===v.high){
-          d.close();parent.close();P.life.jumpIssue(prior,1,true);return;
+          depart();d.close();parent.close();P.life.jumpIssue(prior,1,true);return;
         }
         if(prior&&!confirm('确认按新规格重新核对？将保留原判定及处理记录。'))return;
         const ref=w.DecisionModel.trials(doc.trials,doc.meta.context,w.CoatingRoute).matched.find(r=>r.uid===t.uid);
@@ -378,7 +474,7 @@ window.BatchBook=(()=>{
           s.batches=old;if(prior)delete prior.replacedBy;
           throw Error('保存失败，原判定已保留。请检查空间和工程版本。');
         }
-        d.close();parent.close();P.life.jumpIssue(b,1,true);
+        depart();d.close();parent.close();P.life.jumpIssue(b,1,true);
       }catch(e){result.textContent=e.message;}
     },true);
     d.showModal();
@@ -440,10 +536,24 @@ window.BatchBook=(()=>{
       if(e.photos?.length){
         if(e.comparison)info(card,'记录 '+(i+1)+' · '+e.comparison.title+' · '+(e.comparison.note||'未填结论')+'（提交时快照）');
         const row=bar(card);
-        for(const k of e.photos){
-          const p=doc.photos?.find(p=>p.id===k);
-          if(p)button(row,'记录 '+(i+1)+' · '+p.type,()=>w.FieldStudio.view(p));else info(row,'历史照片已移除');
+        info(card,M.proof(doc,e));
+        for(const [j,k] of e.photos.entries()){
+          const v=e.photoVersions?.[j],p=M.picture(doc,k,v);
+          if(p)button(row,'记录 '+(i+1)+' · '+p.type+(v?' · V'+v:''),()=>w.FieldStudio.view(p));
+          else info(row,'历史照片已移除');
         }
+        if(e.photoDisposition)info(card,'缺图处置 · '+stamp(e.photoDisposition.time)+' · '+e.photoDisposition.note);
+        else if(!b.replacedBy&&M.proof(doc,e)==='证据缺失')button(bar(card),'记录缺图处置',()=>{
+          const dlg=dialog('缺图处置'),note=input(dlg,'处置说明','textarea',200);
+          info(dlg,'请记录缺失原因及替代依据。保留原复核结果与缺失标记，不补造原图。');
+          button(bar(dlg),'保存处置',()=>{
+            if(!note.value.trim())return alert('请填写处置说明。');
+            if(doc!==P.data()||!issue.log.includes(e)||b.replacedBy)return alert('记录已更新，请重新核对。');
+            e.photoDisposition={time:M.now(),note:note.value.trim()};
+            if(!P.save(true)){delete e.photoDisposition;return alert('保存失败，请检查工程。');}
+            dlg.close();P.life.jumpIssue(b,issue.i,true);
+          },true);dlg.showModal();
+        });
       }
     }
   }
@@ -515,6 +625,7 @@ window.BatchBook=(()=>{
       if(group){
         if(!M.pairs(doc).includes(group)||w.FieldSession.stale(doc,group))throw Error('对比组已变化，请刷新追溯页后重新选择。');
         extra.photos=[group.a,group.b];
+        extra.photoVersions=extra.photos.map(k=>M.picture(doc,k).version||1);
         extra.comparison={title:pairName(doc,group).slice(0,220),note:group.note};
       }
       return extra;
@@ -546,6 +657,12 @@ window.BatchBook=(()=>{
     if(!groups.length)return;
     const sum=fn=>groups.reduce((n,g)=>n+fn(g),0);
     add(article,'h3','批次追溯');
+    const evidence=M.activeBatches(doc.state).flatMap(b=>b.issues.flatMap(i=>i.log.filter(e=>e.photos?.length)));
+    if(evidence.length){
+      const proof=new Map();
+      for(const e of evidence){const k=M.proof(doc,e);proof.set(k,(proof.get(k)||0)+1);}
+      add(article,'p','整改照片 · '+[...proof].map(([k,v])=>k+' '+v+' 项').join(' · '));
+    }
     const rows=groups.flatMap(g=>g.rows);
     add(article,'p','缺陷率 · 按批次 '+Number(M.average(rows,'defect').toPrecision(6))+'% · 按试次 '+Number((rows.reduce((n,r)=>n+r.defect,0)/rows.length).toPrecision(6))+'% · 未按产量加权');
     add(article,'p','原样复测 '+rows.filter(r=>r.mode==='sample').length+' 次 · 调参验证 '+rows.filter(r=>r.mode==='adjust').length+' 次 · 换料新批 '+rows.filter(r=>r.mode==='change').length+' 批 · 历史未分类复测 '+rows.filter(r=>r.repeatOf&&!r.mode).length+' 次');

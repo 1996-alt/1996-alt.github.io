@@ -1,7 +1,7 @@
 // 同步工作副本继续供各模块使用。IndexedDB 按工程编号和修订号保存可校验的独立版本。
 window.ProjectStore=(()=>{
   'use strict';
-  const M=window.ProjectModel,prefix=M.prefix,limit=5,dbName='coating-projects',table='revisions';
+  const M=window.ProjectModel,prefix=M.prefix,limit=5,dbName='coating-projects',table='revisions',media='attachments';
   const bytes=x=>new Blob([x]).size;
   const key=id=>prefix+id;
   const range=id=>IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER]);
@@ -16,23 +16,29 @@ window.ProjectStore=(()=>{
   function database(){
     if(opening)return opening;
     opening=new Promise((resolve,reject)=>{
-      const request=indexedDB.open(dbName,1);
-      request.onupgradeneeded=()=>request.result.createObjectStore(table,{keyPath:['id','rev']});
+      const request=indexedDB.open(dbName,2);
+      let blocked=false;
+      request.onupgradeneeded=()=>{
+        const db=request.result;
+        if(!db.objectStoreNames.contains(table))db.createObjectStore(table,{keyPath:['id','rev']});
+        if(!db.objectStoreNames.contains(media))db.createObjectStore(media,{keyPath:['id','hash']});
+      };
       request.onsuccess=()=>{
         const db=request.result;
+        if(blocked){db.close();return;}
         db.onversionchange=()=>{db.close();opening=null;};
         db.onclose=()=>{opening=null;};
         resolve(db);
       };
       request.onerror=()=>reject(request.error);
-      request.onblocked=()=>reject(Error('数据库升级受阻，请关闭其他应用窗口后重试。'));
+      request.onblocked=()=>{blocked=true;reject(Error('数据库升级受阻，请关闭其他应用窗口后重试。'));};
     }).catch(e=>{opening=null;throw e;});
     return opening;
   }
   async function transaction(mode,work){
     const db=await database();
     return new Promise((resolve,reject)=>{
-      const tx=db.transaction(table,mode),store=tx.objectStore(table);
+      const tx=db.transaction([table,media],mode),store=tx.objectStore(table);
       let result,reason;
       tx.oncomplete=()=>resolve(result);
       tx.onabort=()=>reject(reason||tx.error);
@@ -45,17 +51,76 @@ window.ProjectStore=(()=>{
       guard(()=>work(store,get,x=>{result=x;}))();
     });
   }
-  // 逐条扫描，列表不保留历史配方、记录或完整 JSON。
+  // 工作副本及迁移包仍可独立打开。数据库仅在同一工程内共享不可变的照片正文。
+  const photos=d=>[...d.photos||[],...d.retainedPhotos||[]];
+  const mediaRange=id=>IDBKeyRange.bound([id,''],[id,'\uffff']);
+  const digest=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),n=>n.toString(16).padStart(2,'0')).join('');
+  async function split(row){
+    const d=JSON.parse(row.raw),items=photos(d),files=new Map();
+    if(!items.length)return {row,files};
+    if(!crypto.subtle)throw Error('当前环境不支持附件校验，工程仍在工作区，请导出备份。');
+    for(const p of items){
+      const jpeg=p.jpeg,hash=await digest(jpeg);
+      files.set(hash,{id:row.id,hash,jpeg});
+      p.jpeg=hash;
+    }
+    const raw=JSON.stringify(d);
+    return {row:{...row,raw,refs:[...files.keys()],bodyBytes:bytes(raw)},files};
+  }
+  function join(row,files){
+    if(!row?.refs)return row;
+    if(!Array.isArray(row.refs)||!row.refs.length||row.refs.some(hash=>typeof hash!=='string'||!/^[0-9a-f]{64}$/.test(hash)))throw invalid();
+    const d=JSON.parse(row.raw),map=new Map(files.map(f=>[f.hash,f.jpeg]));
+    for(const p of photos(d)){
+      if(!row.refs.includes(p.jpeg)||!map.has(p.jpeg))throw Error('备份附件缺失，请保留工作副本并重新核对。');
+      p.jpeg=map.get(p.jpeg);
+    }
+    return {...row,raw:JSON.stringify(d)};
+  }
+  function collect(s,get,id,keep,files){
+    const a=s.transaction.objectStore(media),used=new Set(keep.flatMap(r=>r.refs||[]));
+    for(const file of files.values())get(a.get([id,file.hash]),old=>{
+      if(!old||old.jpeg!==file.jpeg)a.put(file);
+    });
+    get(a.getAllKeys(mediaRange(id)),keys=>{
+      for(const k of keys)if(!used.has(k[1]))a.delete(k);
+    });
+  }
   const all=(working=new Map())=>transaction('readonly',(s,get,end)=>{
-    const items=[];
+    const items=[],known=new Set(),a=s.transaction.objectStore(media);
+    let saved='',cache=[];
     get(s.openCursor(),cursor=>{
       if(!cursor)return end(items);
-      const {raw,...item}=cursor.value;
-      items.push({...item,matched:working.get(item.id)?.raw===raw});
-      cursor.continue();
+      const row=cursor.value,{raw,refs,...item}=row;
+      const finish=files=>{
+        let matched=false,missing=false;
+        try{matched=working.get(item.id)?.raw===join(row,files).raw;}catch{missing=true;}
+        const hashes=new Set(refs||[]);
+        let unique=0;
+        for(const f of files)if(hashes.has(f.hash)&&!known.has(f.hash)){
+          known.add(f.hash);unique+=f.jpeg.length;
+        }
+        items.push({...item,matched,missing,legacyPhotos:!refs&&typeof raw==='string'&&raw.includes('data:image/jpeg;base64,'),attachments:hashes.size,unique,stored:(item.bodyBytes??item.bytes)+unique});
+        cursor.continue();
+      };
+      if(!refs)return finish([]);
+      if(saved!==item.id){known.clear();saved=item.id;get(a.getAll(mediaRange(item.id)),files=>{cache=files;finish(files);});}
+      else finish(cache);
     });
   });
-  const fetchRow=(id,rev)=>transaction('readonly',(s,get,end)=>get(s.get([id,rev]),end));
+  async function fetchRow(id,rev){
+    const data=await transaction('readonly',(s,get,end)=>get(s.get([id,rev]),row=>{
+      if(!row?.refs)return end({row,files:[]});
+      const files=[],a=s.transaction.objectStore(media);
+      for(const hash of row.refs)get(a.get([id,hash]),f=>{
+        if(!f)throw Error('附件缺失，请保留原件并重新核对。');
+        files.push(f);
+      });
+      end({row,files});
+    }));
+    for(const file of data.files)if(await digest(file.jpeg)!==file.hash)throw Error('附件校验失败，未覆盖原工程。');
+    return join(data.row,data.files);
+  }
   function verify(raw,id,rev){
     const doc=M.decode(raw);
     if(doc.meta.id!==id||doc.meta.rev!==rev)throw invalid();
@@ -65,29 +130,40 @@ window.ProjectStore=(()=>{
     const {id,rev,name,stage,updated}=meta;
     return {id,rev,name,stage,updated,pin,raw,bytes:bytes(raw),at:M.now()};
   }
-  function put(raw,id,manual){
+  async function put(raw,id,manual){
     const rev=JSON.parse(raw).meta.rev;
     const doc=verify(raw,id,rev);
-    const row=entry(raw,doc.meta,manual);
+    const {row,files}=await split(entry(raw,doc.meta,manual));
+    if(join(row,[...files.values()]).raw!==raw)throw invalid();
     return transaction('readwrite',(s,get,end)=>get(s.getAll(range(id)),rows=>{
       // 排队期间工作副本可能被其他窗口更新、移走或删除。
       const current=localStorage.getItem(key(id));
       if(current!==raw){if(manual)throw conflict();return end(false);}
       const prior=rows.at(-1);
-      if(prior&&(prior.rev>rev||prior.rev===rev&&prior.raw!==raw))throw conflict();
+      if(prior&&(prior.rev>rev||prior.rev===rev&&prior.raw!==(prior.refs?row.raw:raw)))throw conflict();
       if(prior?.rev===rev){
-        if(manual&&!prior.pin)s.put({...prior,pin:true});
+        if(files.size||manual&&!prior.pin){
+          s.put({...row,pin:manual||prior.pin,at:prior.at});
+          collect(s,get,id,[...rows.slice(0,-1),row],files);
+        }
         return end(true);
       }
       s.add(row);
       const auto=rows.filter(x=>!x.pin);
       if(!manual)auto.push(row);
-      for(const item of auto.slice(0,-limit))s.delete([id,item.rev]);
+      const expired=new Set(auto.slice(0,-limit));
+      for(const item of expired)s.delete([id,item.rev]);
+      if(files.size||rows.some(r=>r.refs))collect(s,get,id,[...rows.filter(r=>!expired.has(r)),row],files);
       end(true);
     }));
   }
   function notify(){
     const msg=failure||issues.values().next().value;
+    for(const item of document.querySelectorAll('[data-lot-backup]')){
+      item.textContent=msg?'备份待核':pending?'备份中…':'已存本机';
+      item.title=msg||'本机工程';
+      item.classList.toggle('lot-alert',!!msg);
+    }
     for(const item of document.querySelectorAll('[data-db-status]')){
       item.textContent=msg|| (pending?'正在备份…':'管理备份与迁移');
       item.classList.toggle('ax-error',!!msg);
@@ -142,20 +218,37 @@ window.ProjectStore=(()=>{
   }
   async function park(id,rev){
     if(window.Projects.scope()===id)throw Error('请在工程项目中先返回临时工作区。');
-    return transaction('readwrite',(s,get)=>get(s.openCursor(range(id),'prev'),cursor=>{
-      const row=cursor?.value;
-      if(!row||row.rev!==rev||localStorage.getItem(key(id))!==row.raw||window.Projects.scope()===id)throw conflict();
-      verify(row.raw,id,rev);
+    const entry=await read(id,rev);
+    return transaction('readonly',(s,get)=>get(s.openCursor(range(id),'prev'),cursor=>{
+      if(cursor?.value.rev!==rev||localStorage.getItem(key(id))!==entry.raw||window.Projects.scope()===id)throw conflict();
       localStorage.removeItem(key(id));
     }));
   }
-  function resume(id,rev){
-    return transaction('readonly',(s,get)=>get(s.getAll(range(id)),rows=>{
-      const row=rows.at(-1);
-      if(!row||row.rev!==rev||localStorage.getItem(key(id))!=null||window.Projects.scope()===id)throw conflict();
-      verify(row.raw,id,rev);
-      try{localStorage.setItem(key(id),row.raw);}
+  async function resume(id,rev){
+    const entry=await read(id,rev);
+    return transaction('readonly',(s,get)=>get(s.openCursor(range(id),'prev'),cursor=>{
+      if(cursor?.value.rev!==rev||localStorage.getItem(key(id))!=null||window.Projects.scope()===id)throw conflict();
+      try{localStorage.setItem(key(id),entry.raw);}
       catch{throw Error('工作区空间不足或不可写，数据库中的工程仍保留。');}
+    }));
+  }
+  // 旧版按工程转换。所有正文、修订清单和清理在同一事务中提交。
+  async function compact(id){
+    await chain;
+    const rows=await transaction('readonly',(s,get,end)=>get(s.getAll(range(id)),end));
+    const next=[],files=new Map();
+    for(const original of rows){
+      if(original.refs){await read(id,original.rev);next.push(original);continue;}
+      verify(original.raw,id,original.rev);
+      const part=await split(original);
+      if(join(part.row,[...part.files.values()]).raw!==original.raw)throw invalid();
+      for(const [k,v] of part.files)files.set(k,v);
+      next.push(part.row);
+    }
+    return transaction('readwrite',(s,get)=>get(s.getAll(range(id)),live=>{
+      if(live.length!==rows.length||live.some((r,i)=>r.rev!==rows[i].rev||r.pin!==rows[i].pin||r.raw!==rows[i].raw))throw conflict();
+      for(const row of next)s.put(row);
+      collect(s,get,id,next,files);
     }));
   }
   async function remove(id,rev){
@@ -163,13 +256,13 @@ window.ProjectStore=(()=>{
     return transaction('readwrite',(s,get)=>get(s.getAll(range(id)),rows=>{
       if(localStorage.getItem(key(id))!=null||rows.at(-1)?.rev!==rev||window.Projects.scope()===id)throw conflict();
       if(M.locked(rows.at(-1)))throw Error('已归档或中止的项目保留只读版本。');
-      s.delete(range(id));
+      s.delete(range(id));s.transaction.objectStore(media).delete(mediaRange(id));
     }));
   }
   function prune(id,rev,head){
     return transaction('readwrite',(s,get)=>get(s.getAll(range(id)),rows=>{
       if(rows.at(-1)?.rev!==head||rev===head||!rows.some(r=>r.rev===rev))throw conflict();
-      s.delete([id,rev]);
+      s.delete([id,rev]);collect(s,get,id,rows.filter(r=>r.rev!==rev),new Map());
     }));
   }
   function duplicate(raw,label){
@@ -180,11 +273,14 @@ window.ProjectStore=(()=>{
     verify(encoded,doc.meta.id,1);
     return entry(encoded,doc.meta);
   }
-  function insert(rows){
+  async function insert(rows){
+    const parts=[];
+    for(const row of rows){verify(row.raw,row.id,row.rev);parts.push(await split(row));}
     return transaction('readwrite',s=>{
-      for(const row of rows){
+      for(const {row,files} of parts){
         if(localStorage.getItem(key(row.id))!=null)throw conflict();
         s.add(row);
+        for(const v of files.values())s.transaction.objectStore(media).add(v);
       }
     });
   }
@@ -218,6 +314,6 @@ window.ProjectStore=(()=>{
     });
     return copies;
   }
-  return {scan,sync,all,read,inventory,park,resume,prune,remove,restore,preview,bundle,insert,notify,
+  return {compact,scan,sync,all,read,inventory,park,resume,prune,remove,restore,preview,bundle,insert,notify,
     message,limit,flush:()=>chain,status:()=>failure||issues.values().next().value||''};
 })();
