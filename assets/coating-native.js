@@ -13,6 +13,18 @@
 //   shareFile({name,mime,data}) -> Promise<void>
 //   requestPermission(name) -> Promise<boolean>
 //   onLifecycle(handler) 可选，handler({state:'pause'|'resume'})
+//   checkAppUpdate() -> Promise<{currentVersionCode,androidVersionCode,androidVersionName,updateAvailable}>
+//   applyWebUpdate() -> Promise<boolean>    true 表示宿主已接管网页资源切换与重载
+//   openApkUpdate() -> Promise<boolean>     仅由用户操作触发，true 表示已打开原生升级界面
+//
+// 宿主可通过 JS 包装层把回调/JSON 转成上述 Promise 和对象，仅对受信任的应用页面注入。
+// 存储须校验路径归属，禁止绝对路径、跨工程和目录穿越。写入应在原子落盘后才成功返回。
+// 选图只传用户确认的照片，取消返回 null。导出仅接收净文件名，由系统选择保存位置。
+// 更新接口不接收工程、口令、文件或下载地址。宿主从预设可信发布源读取 version.json，
+// 比较已安装和清单版本码。APK 地址或摘要为空时不发行。下载前检查 HTTPS 来源，
+// 安装前校验 apkSha256、包名和签名及版本码，必须由用户确认系统安装界面。
+// 网页更新只切换已验证的静态包，保留 WebView 站点数据与附件，失败时沿用原包。
+// 尚未接入更新通道时检查返回 null，操作返回 false。
 //
 // 路径隔离：
 //   projects/{projectId}/attachments/{attachmentId}
@@ -205,9 +217,37 @@ window.CoatingNativeBridge=(()=>{
   function onLifecycle(fn){
     listeners.add(fn);return ()=>listeners.delete(fn);
   }
+  async function updateCall(name,fallback){
+    const api=bridge();
+    if(typeof api?.[name]!=='function')return fallback;
+    let timer;
+    try{
+      const value=await Promise.race([api[name](),new Promise(resolve=>{timer=setTimeout(()=>resolve(fallback),10000);})]);
+      if(name==='checkAppUpdate'){
+        const result=typeof value==='string'?JSON.parse(value):value;
+        return result&&typeof result==='object'?result:null;
+      }
+      return value===true;
+    }catch(e){emit({type:'fallback',name,message:e?.message});return fallback;}
+    finally{clearTimeout(timer);}
+  }
+  const checkAppUpdate=()=>updateCall('checkAppUpdate',null);
+  const applyWebUpdate=()=>updateCall('applyWebUpdate',false);
+  const openApkUpdate=()=>updateCall('openApkUpdate',false);
   function diagnostics(){
     detect();
-    return {engine,detail,native:!!native,bridge:!!bridge(),capacitor:!!capacitor(),
+    const api=bridge(),plugins=capacitor(),fs=plugins?.Filesystem;
+    const cap={
+      readAttachment:fs?.readFile,writeAttachment:fs?.writeFile,deleteAttachment:fs?.deleteFile,
+      listAttachments:fs?.readdir,pickImage:plugins?.Camera?.getPhoto,
+      exportFile:fs?.writeFile,shareFile:plugins?.Share?.share
+    };
+    const capabilities={};
+    for(const name of ['readAttachment','writeAttachment','deleteAttachment','listAttachments','quota',
+      'pickImage','exportFile','shareFile','requestPermission','onLifecycle','checkAppUpdate','applyWebUpdate','openApkUpdate']){
+      capabilities[name]=typeof api?.[name]==='function'||(native?.kind==='capacitor'&&typeof cap[name]==='function');
+    }
+    return {engine,detail,native:!!native,bridge:!!api,capacitor:!!plugins,capabilities,
       indexedDB:!!w.indexedDB,opfs:!!navigator.storage?.getDirectory,estimate:!!navigator.storage?.estimate};
   }
   async function ready(){
@@ -225,7 +265,7 @@ window.CoatingNativeBridge=(()=>{
   detect();
   w.CoatingStorageAdapter={
     ready,detect,diagnostics,readAttachment,writeAttachment,deleteAttachment,listAttachments,
-    quota,pickImage,exportFile,shareFile,requestPermission,onLifecycle,
+    quota,pickImage,exportFile,shareFile,requestPermission,onLifecycle,checkAppUpdate,applyWebUpdate,openApkUpdate,
     path:(scope,owner,id)=>scope==='working-copy'?'working-copies/'+owner+'/attachments/'+id:'projects/'+owner+'/attachments/'+id
   };
   return w.CoatingStorageAdapter;

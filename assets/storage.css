@@ -33,3 +33,25 @@
  .db-item{padding:10px}
  .db-item label{min-height:44px}
 }
+
+.attachment-state{border-inline-start:3px solid var(--ui-primary);background:var(--ui-primary-soft);color:var(--ui-text-2);font-size:13px;line-height:1.5;border-radius:6px;padding:6px 10px;margin:8px 0;overflow-wrap:anywhere}
+.attachment-state.db-warning,#storageCenter .db-status.db-warning{border-color:var(--ui-warning);background:var(--ui-warning-soft)!important;color:var(--ui-text)!important}
+#storageCenter .db-health{border-inline-start:3px solid var(--ui-success);padding-inline-start:10px;font-weight:600}
+#storageCenter .db-health.db-warning{border-color:var(--ui-warning);color:var(--ui-text)!important}
+.db-capabilities dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:6px;margin:8px 0}
+.db-capabilities dl div{display:flex;justify-content:space-between;background:var(--ui-surface-2);color:var(--ui-text);padding:8px 10px;border-radius:8px;font-size:13px}
+.db-capabilities dd{margin:0;color:var(--ui-muted)}
+.db-capabilities .db-supported{font-weight:600;color:var(--ui-text)}
+.db-capabilities .db-supported:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ui-success);margin:0 6px 2px 0}
+.db-resources summary,.db-capabilities summary{overflow-wrap:anywhere}
+#storageCenter .db-actions button[hidden]{display:none!important}
+html[data-theme=dark] :is(#storageCenter p,.storage-dialog p,.db-stats small,.field-dialog .field-note,.field-dialog [role=status],.field-dialog label,.trial-banner span,#view-trace .field-note){color:var(--ui-text-2)}
+html[data-theme=dark] :is(.lot-card,.lot-rail,.lot-mode,.lot-hero,.lot-return,.lot-query:not(:empty),.field-dialog img){background:var(--ui-surface-2);color:var(--ui-text);border-color:var(--ui-border)}
+html[data-theme=dark] :is(.lot-hero strong,.lot-project,.lot-mode .field-note,.lot-hero small,.lot-store,.lot-hit,#fieldFast .field-note){color:var(--ui-text-2)}
+html[data-theme=dark] .lot-alert{color:var(--ui-warning)}
+html[data-theme=dark] #storageCenter :is(.db-item label strong,summary,.db-version strong){color:var(--ui-text)}
+html[data-theme=dark] #storageCenter .db-item label span,html[data-theme=dark] #storageCenter .db-item:has(input:checked){background:var(--ui-primary-soft);color:var(--ui-text)}
+html[data-theme=dark] :is(.db-item,.db-version,.photo-grid article){border-color:var(--ui-border)}
+html[data-theme=dark] .trial-banner{background:var(--ui-surface-2);color:var(--ui-text)}
+html[data-theme=dark] .trial-banner span.trial-error{color:var(--ui-warning)}
+@media print{.attachment-state{display:none}}

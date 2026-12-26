@@ -60,12 +60,13 @@ window.ProjectStore=(()=>{
     if(!items.length)return {row,files};
     if(!crypto.subtle)throw Error('当前环境不支持附件校验，工程仍在工作区，请导出备份。');
     for(const p of items){
+      if(!p.jpeg.startsWith('data:image/jpeg;base64,'))throw invalid();
       const jpeg=p.jpeg,hash=await digest(jpeg);
       files.set(hash,{id:row.id,hash,jpeg});
       p.jpeg=hash;
     }
     const raw=JSON.stringify(d);
-    return {row:{...row,raw,refs:[...files.keys()],bodyBytes:bytes(raw)},files};
+    return {row:{...row,raw,refs:[...files.keys()],sizes:[...files.values()].map(f=>f.jpeg.length),bodyBytes:bytes(raw)},files};
   }
   function join(row,files){
     if(!row?.refs)return row;
@@ -86,35 +87,43 @@ window.ProjectStore=(()=>{
       for(const k of keys)if(!used.has(k[1]))a.delete(k);
     });
   }
-  const all=async(working=new Map())=>{
-    if(window.AttachmentStore){
-      for(const item of working.values()){
-        try{item.raw=await AttachmentStore.hydrate(item.id);}catch{}
-      }
+  function comparable(raw){
+    const d=JSON.parse(raw);
+    for(const p of photos(d)){
+      if(p.jpeg.startsWith('att:'))p.jpeg=p.sha256;
+      delete p.thumb;delete p.mime;delete p.attachmentId;delete p.sha256;delete p.bytes;
     }
-    return transaction('readonly',(s,get,end)=>{
+    return JSON.stringify(d);
+  }
+  const equivalent=(a,b)=>a===b||!!(a&&b&&comparable(a)===comparable(b));
+  // 列表核对引用与摘要，避免一次还原所有历史版本。仅在导出、恢复时取原图核验。
+  const all=(working=new Map())=>transaction('readonly',(s,get,end)=>{
     const items=[],known=new Set(),a=s.transaction.objectStore(media);
-    let saved='',cache=[];
+    let saved='',available=new Set();
     get(s.openCursor(),cursor=>{
       if(!cursor)return end(items);
-      const row=cursor.value,{raw,refs,...item}=row;
-      const finish=files=>{
-        let matched=false,missing=false;
-        try{matched=working.get(item.id)?.raw===join(row,files).raw;}catch{missing=true;}
-        const hashes=new Set(refs||[]);
-        let unique=0;
-        for(const f of files)if(hashes.has(f.hash)&&!known.has(f.hash)){
-          known.add(f.hash);unique+=f.jpeg.length;
+      const {raw,refs,sizes,...item}=cursor.value;
+      const finish=()=>{
+        let matched=false;
+        const live=working.get(item.id),hashes=new Set(refs||[]);
+        const missing=[...hashes].some(h=>!available.has(h));
+        if(!missing&&live?.rev===item.rev)try{matched=equivalent(live.raw,raw);}catch{}
+        const result={...item,matched,missing,legacyPhotos:!refs&&typeof raw==='string'&&raw.includes('data:image/jpeg;base64,'),
+          attachments:hashes.size,unique:0,stored:item.bodyBytes??item.bytes};
+        items.push(result);
+        const add=n=>{result.unique+=n;result.stored+=n;};
+        for(const [i,h] of (refs||[]).entries())if(available.has(h)&&!known.has(h)){
+          known.add(h);
+          if(Number.isSafeInteger(sizes?.[i]))add(sizes[i]);
+          else get(a.get([item.id,h]),old=>add(old?.jpeg.length||0));
         }
-        items.push({...item,matched,missing,legacyPhotos:!refs&&typeof raw==='string'&&raw.includes('data:image/jpeg;base64,'),attachments:hashes.size,unique,stored:(item.bodyBytes??item.bytes)+unique});
         cursor.continue();
       };
-      if(!refs)return finish([]);
-      if(saved!==item.id){known.clear();saved=item.id;get(a.getAll(mediaRange(item.id)),files=>{cache=files;finish(files);});}
-      else finish(cache);
+      if(!refs||saved===item.id)return finish();
+      known.clear();saved=item.id;
+      get(a.getAllKeys(mediaRange(item.id)),keys=>{available=new Set(keys.map(k=>k[1]));finish();});
     });
-    });
-  };
+  });
   async function fetchRow(id,rev){
     const data=await transaction('readonly',(s,get,end)=>get(s.get([id,rev]),row=>{
       if(!row?.refs)return end({row,files:[]});
@@ -152,7 +161,7 @@ window.ProjectStore=(()=>{
       // 排队期间工作副本可能被其他窗口更新、移走或删除。
       if(current!==raw){if(manual)throw conflict();return end(false);}
       const prior=rows.at(-1);
-      if(prior&&(prior.rev>rev||prior.rev===rev&&prior.raw!==(prior.refs?row.raw:raw)))throw conflict();
+      if(prior&&(prior.rev>rev||prior.rev===rev&&!equivalent(prior.raw,prior.refs?row.raw:raw)))throw conflict();
       if(prior?.rev===rev){
         if(files.size||manual&&!prior.pin){
           s.put({...row,pin:manual||prior.pin,at:prior.at});
@@ -181,9 +190,9 @@ window.ProjectStore=(()=>{
       item.classList.toggle('ax-error',!!msg);
     }
   }
-  function sync(raw,id,manual=false){
+  function sync(raw,id,manual=false,writing=null){
     pending++;notify();
-    const task=chain.then(()=>put(raw,id,manual)).then(ok=>{
+    const task=chain.then(async()=>{if(writing)await writing;return put(raw,id,manual);}).then(ok=>{
       if(ok)issues.delete(id);
       return ok;
     }).catch(e=>{issues.set(id,message(e));return false;}).finally(()=>{pending--;notify();});
@@ -201,7 +210,8 @@ window.ProjectStore=(()=>{
         const m=JSON.parse(raw).meta;
         M.validateMeta(m);
         if(source+m.id!==k)throw invalid();
-        const item={...m,bytes:bytes(raw),raw,source};
+        const item={...m,bytes:bytes(raw),source};
+        Object.defineProperty(item,'raw',{value:raw,enumerable:false});
         if(source===prefix)working.set(m.id,item);
         else old.push(item);
       }catch{broken.push(bytes(raw));}
@@ -232,19 +242,24 @@ window.ProjectStore=(()=>{
   async function park(id,rev){
     if(window.Projects.scope()===id)throw Error('请在工程项目中先返回临时工作区。');
     const entry=await read(id,rev);
-    const current=window.AttachmentStore?await AttachmentStore.hydrate(id):localStorage.getItem(key(id));
+    const base=localStorage.getItem(key(id));
+    const current=window.AttachmentStore?await AttachmentStore.hydrate(id):base;
     return transaction('readonly',(s,get)=>get(s.openCursor(range(id),'prev'),cursor=>{
-      if(cursor?.value.rev!==rev||current!==entry.raw||window.Projects.scope()===id)throw conflict();
+      if(cursor?.value.rev!==rev||!equivalent(current,entry.raw)||localStorage.getItem(key(id))!==base||window.Projects.scope()===id)throw conflict();
       localStorage.removeItem(key(id));
     })).then(()=>window.AttachmentStore?.dropWorking(id));
   }
   async function resume(id,rev){
     const entry=await read(id,rev);
-    return transaction('readonly',(s,get)=>get(s.openCursor(range(id),'prev'),cursor=>{
+    await transaction('readonly',(s,get)=>get(s.openCursor(range(id),'prev'),cursor=>{
       if(cursor?.value.rev!==rev||localStorage.getItem(key(id))!=null||window.Projects.scope()===id)throw conflict();
-      try{localStorage.setItem(key(id),entry.raw);}
-      catch{throw Error('工作区空间不足或不可写，数据库中的工程仍保留。');}
-    })).then(()=>window.AttachmentStore?.fork(id));
+    }));
+    if(window.AttachmentStore&&photos(JSON.parse(entry.raw)).length)
+      return AttachmentStore.persist(id,entry.raw,{base:null});
+    if(localStorage.getItem(key(id))!=null)throw conflict();
+    try{localStorage.setItem(key(id),entry.raw);}
+    catch{throw Error('工作区空间不足或不可写，数据库中的工程仍保留。');}
+
   }
   // 旧版按工程转换。所有正文、修订清单和清理在同一事务中提交。
   async function compact(id){
@@ -283,7 +298,7 @@ window.ProjectStore=(()=>{
     const doc=M.decode(raw),m=doc.meta,time=M.now();
     doc.meta={...m,id:M.id(),originId:m.id,rev:1,created:time,updated:time,name:m.name.slice(0,44)+' · '+label,
       events:[...(m.events||[]),{time,action:label+'副本',stage:m.stage}]};
-    const encoded=M.encode(doc);
+    const encoded=window.AttachmentStore?AttachmentStore.portable(M.encode(doc)):M.encode(doc);
     verify(encoded,doc.meta.id,1);
     return entry(encoded,doc.meta);
   }
@@ -328,6 +343,6 @@ window.ProjectStore=(()=>{
     });
     return copies;
   }
-  return {compact,scan,sync,all,read,inventory,park,resume,prune,remove,restore,preview,bundle,insert,notify,
+  return {equivalent,compact,scan,sync,all,read,inventory,park,resume,prune,remove,restore,preview,bundle,insert,notify,
     message,limit,flush:()=>chain,status:()=>failure||issues.values().next().value||''};
 })();

@@ -1,0 +1,16 @@
+{
+  "webVersion": "2026.12.26-public-16.7",
+  "versionName": "16.7",
+  "buildDate": "2026-12-26",
+  "androidVersionCode": 0,
+  "androidVersionName": "",
+  "minSupportedVersion": "0.0.0",
+  "forceUpdate": false,
+  "apkUrl": "",
+  "apkSha256": "",
+  "changelog": [
+    "可选择仅本次解锁或记住本机，支持随时锁定。",
+    "网页和桌面应用可联网检查更新，离线时继续使用本机版本。",
+    "完善工程附件隔离、容量管理和安卓桥接诊断。"
+  ]
+}

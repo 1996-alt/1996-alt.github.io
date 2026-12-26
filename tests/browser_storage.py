@@ -1,6 +1,7 @@
 """Synthetic IndexedDB, transfer and failure tests. No real profiles or data."""
 from pathlib import Path
 import os, secrets, http.server, threading
+from access_helper import unlock
 from playwright.sync_api import sync_playwright, expect
 os.chdir(Path(__file__).resolve().parents[1])
 
@@ -17,8 +18,9 @@ def exercise(browser,url,local=True):
   p.on('dialog',lambda d:d.accept())
   if block:p.add_init_script("Object.defineProperty(window,'indexedDB',{value:undefined})")
   p.goto(url,timeout=60000)
+  unlock(p)
   p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=90000)
-  assert p.evaluate('APP_VERSION.v').endswith('public-16.6')
+  assert p.evaluate('APP_VERSION.v').endswith('public-16.7')
   return p
  p=new()
  def hit(name,scope=None):

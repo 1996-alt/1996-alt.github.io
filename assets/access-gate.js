@@ -1,0 +1,248 @@
+// 本机入口限制。公开静态文件可直接下载。工程保密请使用加密导出。
+(() => {
+  'use strict';
+  const DEFAULT = 'de7e0512bb7aa9d60640f8d076c2128ced2da621a23cf53e8e69cd3630d64596';
+  const root = document.documentElement, prefix = 'coating.access.v1.';
+  const byId = id => document.getElementById(id);
+  const embedded = window.parent !== window;
+  let host;
+  try {
+    if (embedded && parent.location.origin === location.origin && window.frameElement?.id === 't3dCockpit')
+      host = parent.AccessGate;
+  } catch {}
+  function get(key, session=false) {
+    try { return window[session?'sessionStorage':'localStorage'].getItem(prefix+key); }
+    catch { return null; }
+  }
+  function put(key, value, session=false) {
+    try {
+      const db=window[session?'sessionStorage':'localStorage'];
+      if (value == null) db.removeItem(prefix+key);
+      else db.setItem(prefix+key, value);
+      return true;
+    } catch { return false; }
+  }
+  const custom = () => get('custom');
+  const expected = () => custom() || DEFAULT;
+  const revision = () => expected().slice(0,16)+'/'+(get('epoch')||'0');
+  const grant = () => get('remember')===revision() || get('session',true)===revision();
+  let unlocked = host ? host.unlocked : grant();
+  window.AccessGate = Object.freeze({get unlocked(){return unlocked;}});
+  if (unlocked) root.removeAttribute('data-access-locked');
+
+  // 非安全上下文无 SubtleCrypto 时，对 UTF-8 字节执行标准 SHA-256。
+  function fallback(bytes) {
+    const h = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+    const k = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    const padded = new Uint8Array(Math.ceil((bytes.length+9)/64)*64);
+    padded.set(bytes); padded[bytes.length]=128;
+    const data=new DataView(padded.buffer), w=new Uint32Array(64);
+    data.setUint32(padded.length-4,bytes.length*8);
+    const r=(x,n)=>(x>>>n)|(x<<(32-n));
+    for(let i=0;i<padded.length;i+=64){
+      let [a,b,c,d,e,f,g,z]=h;
+      for(let j=0;j<64;j++){
+        if(j<16) w[j]=data.getUint32(i+j*4);
+        else {
+          const x=w[j-15],y=w[j-2];
+          w[j]=w[j-16]+(r(x,7)^r(x,18)^(x>>>3))+w[j-7]+(r(y,17)^r(y,19)^(y>>>10));
+        }
+        const t=z+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+k[j]+w[j];
+        const u=(r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c));
+        z=g;g=f;f=e;e=(d+t)|0;d=c;c=b;b=a;a=(t+u)|0;
+      }
+      [a,b,c,d,e,f,g,z].forEach((x,j)=>h[j]+=x);
+    }
+    return Array.from(h,x=>x.toString(16).padStart(8,'0')).join('');
+  }
+  async function hash(text) {
+    const bytes = new TextEncoder().encode(text);
+    if (window.crypto?.subtle) {
+      try {
+        const buf=await crypto.subtle.digest('SHA-256',bytes);
+        return Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('');
+      } catch {}
+    }
+    return fallback(bytes);
+  }
+  let temporary=null, busy=false, timer, ready=false;
+  function attempts() {
+    try { return JSON.parse(get('attempts')) || temporary || {}; } catch { return temporary||{}; }
+  }
+  function note(record) {
+    temporary=record;
+    put('attempts',record?JSON.stringify(record):null);
+    tick();
+  }
+  function tick(){
+    clearTimeout(timer);
+    const seconds=Math.max(0,Math.ceil(((attempts().until||0)-Date.now())/1000));
+    const hint=byId('accessHint');
+    if(hint && (seconds||hint.dataset.cooling)){
+      hint.textContent=seconds?'连续输错 5 次，请在 '+seconds+' 秒后重试。':'可以重新输入口令。';
+      hint.dataset.cooling=seconds?'yes':'';
+    }
+    if(byId('accessSubmit')) byId('accessSubmit').disabled=busy||!!seconds;
+    if(seconds && hint) timer=setTimeout(tick,1000);
+    return seconds;
+  }
+  async function verify(value, hint, success) {
+    if (busy) return;
+    if(tick()){hint.textContent='连续输错 5 次，请稍后重试。';return;}
+    busy=true; tick();
+    const basis=revision();
+    try {
+      const result=await hash(value);
+      if (basis!==revision() || !hint.isConnected) return;
+      if(result!==expected()){
+        const state=attempts(), count=(state.until?0:state.count||0)+1;
+        hint.textContent='口令不正确，还可尝试 '+(5-count)+' 次。';
+        note(count>=5?{until:Date.now()+30000}:{count});
+        if(count>=5 && unlocked) lock();
+        return;
+      }
+      note(null);
+      await success();
+    } finally {busy=false; tick();}
+  }
+  function lock(){
+    put('remember',null);put('session',null,true);
+    put('epoch',Date.now()+'-'+Math.random());
+    setOpen(false);
+  }
+  function setOpen(next){
+    if(unlocked===next) return;
+    unlocked=next;
+    root.toggleAttribute('data-access-locked',!next);
+    if(ready) paint();
+    document.dispatchEvent(new Event(next?'coating:unlocked':'coating:locked'));
+  }
+  function paint(){
+    const current=byId('accessGate');
+    if(unlocked){
+      current?.close(); current?.remove();
+      clearTimeout(timer);
+      const mode=byId('accessMode');
+      if(mode)mode.textContent=(custom()?'本机自定义口令':'默认访问口令')+' · '+(get('remember')===revision()?'已记住本机':'仅本次会话');
+      return;
+    }
+    byId('accessSettings')?.reset();
+    if(host || current)return;
+    const d=document.createElement('dialog');
+    d.id='accessGate'; d.setAttribute('aria-labelledby','accessTitle');
+    d.className='lockbox';
+    d.innerHTML=`<form id="accessForm">
+      <div class="access-brand"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#2563eb"/><g fill="none" stroke="white" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="m9 16 13-7 13 7-13 7zM9 22l13 7 13-7M9 28l13 7 13-7"/></g></svg>涂布工艺助手</div>
+      <h1 id="accessTitle">解锁工作台</h1>
+      <label for="accessPassword">访问口令</label>
+      <input type="password" id="accessPassword" autocomplete="current-password" required maxlength="256" placeholder="请输入访问口令" aria-describedby="accessHint">
+      <div class="access-options"><label><input id="accessRemember" type="checkbox">记住本机</label><span>未勾选时仅本次会话有效</span></div>
+      <button type="submit" id="accessSubmit">解锁</button>
+      <div id="accessHint" role="status" aria-live="polite"></div>
+      <small>口令在本机验证，离线也可使用。</small>
+    </form>`;
+    d.addEventListener('cancel',e=>e.preventDefault());
+    d.addEventListener('close',()=>{if(!unlocked&&d.isConnected&&!d.open)d.showModal();});
+    d.querySelector('form').onsubmit=e=>{
+      e.preventDefault();
+      const input=byId('accessPassword'),remember=byId('accessRemember').checked;
+      const value=input.value;input.value='';
+      verify(value,byId('accessHint'),()=>{
+        if(remember && put('remember',revision()))put('session',null,true);
+        else put('session',revision(),true);
+        setOpen(true);
+      });
+    };
+    document.body.append(d);
+    d.showModal();tick();
+  }
+  function settings(card){
+    const panel=document.createElement('section');
+    panel.id='accessPanel';panel.className='card';
+    panel.innerHTML=`<h2>访问口令与安全</h2><p id="accessMode"></p>
+      <p>口令只限制本机页面访问，公开资源仍可下载。工程另行加密导出。</p>
+      <button id="accessExit" type="button">锁定并退出</button>
+      <details><summary>修改本机口令或恢复默认口令</summary>
+        <form id="accessSettings">
+          <label>当前口令<input id="accessCurrent" type="password" required maxlength="256" autocomplete="current-password"></label>
+          <label>新口令<input id="accessNew" type="password" maxlength="256" autocomplete="new-password" placeholder="至少 6 个字符"></label>
+          <label>确认新口令<input id="accessConfirm" type="password" maxlength="256" autocomplete="new-password"></label>
+          <div><button id="accessChange" type="submit">修改本机口令</button> <button id="accessReset" type="submit">恢复默认口令</button></div>
+          <p>变更后将锁定本浏览器的所有本站页面。恢复默认只需输入当前口令。</p>
+          <p role="status" id="accessFeedback"></p>
+        </form>
+      </details>`;
+    card.after(panel);
+    byId('accessExit').onclick=lock;
+    panel.querySelector('details').ontoggle=e=>{if(!e.target.open)byId('accessSettings').reset();};
+    byId('accessSettings').onsubmit=e=>{
+      e.preventDefault();
+      const restore=e.submitter?.id==='accessReset',next=byId('accessNew').value;
+      const feedback=byId('accessFeedback');
+      if(!restore && (next.trim().length<6 || next!==byId('accessConfirm').value)){
+        feedback.textContent='新口令至少 6 个字符，两次输入须一致。';return;
+      }
+      const value=byId('accessCurrent').value;
+      byId('accessCurrent').value='';
+      verify(value,feedback,async()=>{
+        const basis=revision(),digest=restore?null:await hash(next);
+        if(!unlocked||revision()!==basis)return;
+        if(!put('custom',digest)){feedback.textContent='本机存储不可用，口令未更改。';return;}
+        feedback.textContent=restore?'已恢复默认口令。':'本机口令已更新。';
+        lock();
+      });
+    };
+  }
+  function mount(){
+    ready=true;
+    const admin=document.querySelector('#view-admin .install-card');
+    if(admin)settings(admin);
+    paint();
+    if(host){
+      const theme=byId('wsCockpitTheme');
+      if(theme)byId('ct_views')?.parentNode.append(theme);
+      return;
+    }
+    const anchor=byId('wsTheme')||byId('wsCockpitTheme');
+    if(!anchor)return;
+    const b=document.createElement('button');
+    b.className='ws-icon-btn'; b.id='accessLock';b.type='button';
+    b.title='锁定并退出';b.setAttribute('aria-label',b.title);
+    b.innerHTML='<svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><span>锁定</span>';
+    b.onclick=lock;
+    if(root.classList.contains('cockpit-page')){
+      const bar=byId('ct_views')?.parentNode;
+      if(bar){bar.append(anchor,b);return;}
+    }
+    anchor.after(b);
+  }
+  if(host){
+    // 只读父页面状态。单向通知，不发送凭证、不回发、不导航。
+    const sync=()=>setOpen(host.unlocked);
+    const source=parent.document;
+    for(const name of ['coating:locked','coating:unlocked']){
+      source.addEventListener(name,sync);
+      window.addEventListener('pagehide',()=>source.removeEventListener(name,sync));
+      window.addEventListener('pageshow',()=>{source.addEventListener(name,sync);sync();});
+    }
+  }else{
+    window.addEventListener('storage',e=>{
+      if(e.key===prefix+'attempts'){temporary=null;tick();}
+      else if(e.key===null||['custom','epoch','remember'].includes(e.key?.slice(prefix.length)) && e.key.startsWith(prefix))
+        setOpen(grant());
+    });
+    window.addEventListener('pageshow',e=>{if(e.persisted)setOpen(grant());});
+  }
+  // 装配在方案 A 顶栏生成之后。
+  if(document.readyState==='complete') mount();
+  else document.addEventListener('DOMContentLoaded',mount,{once:true});
+})();

@@ -1,5 +1,6 @@
 """Phase-1 mobile + PWA checks. Local HTTP only, synthetic data."""
 from pathlib import Path
+from access_helper import unlock
 from playwright.sync_api import sync_playwright
 import http.server, threading, os, json, urllib.request
 
@@ -42,6 +43,7 @@ def exercise(browser, base):
     page = context.new_page()
     page.set_default_timeout(25000)
     page.goto(base + 'index.html', wait_until='domcontentloaded')
+    unlock(page)
     page.wait_for_function('navigator.serviceWorker.controller', timeout=90000)
     page.wait_for_function("document.querySelector('#packInfo') && document.querySelector('#packInfo').classList.contains('ready')", timeout=90000)
     sw = page.evaluate('''async () => {
@@ -80,6 +82,7 @@ def exercise(browser, base):
     desktop = browser.new_context(viewport={'width': 1280, 'height': 800})
     dp = desktop.new_page()
     dp.goto(base + 'index.html', wait_until='domcontentloaded')
+    unlock(dp)
     dp.wait_for_selector('#sideNav')
     assert dp.evaluate("getComputedStyle(document.getElementById('pwaDock')).display") == 'none'
     assert dp.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
@@ -134,7 +137,7 @@ if __name__ == '__main__':
         threading.Thread(target=server.serve_forever, daemon=True).start()
         base = 'http://127.0.0.1:%s/' % server.server_port
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True)
+            browser = pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL','chromium'),headless=True)
             try:
                 print(json.dumps(exercise(browser, base), ensure_ascii=False, indent=2))
             finally:

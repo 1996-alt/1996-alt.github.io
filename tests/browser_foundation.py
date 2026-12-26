@@ -2,6 +2,7 @@
 from pathlib import Path
 import io, os, threading, http.server, json, time
 from PIL import Image, ImageDraw
+from access_helper import unlock
 from playwright.sync_api import sync_playwright, expect
 
 os.chdir(Path(__file__).resolve().parents[1])
@@ -51,8 +52,9 @@ def exercise(browser, url):
               };
             """)
         p.goto(url, timeout=70000)
+        unlock(p)
         p.wait_for_function("document.querySelector('#packInfo.ready')", timeout=95000)
-        assert p.evaluate('APP_VERSION.v').endswith('public-16.6')
+        assert p.evaluate('APP_VERSION.v').endswith('public-16.7')
         p.wait_for_function("window.AttachmentStore && window.CoatingStorageAdapter")
         p.evaluate('AttachmentStore.ready()')
         return p
@@ -92,6 +94,7 @@ def exercise(browser, url):
     p.locator('.photo-editor select').first.select_option(index=1)
     hit(p, '保存照片', p.locator('dialog[open]'))
     expect(p.locator('dialog .photo-grid article').first).to_be_visible()
+    expect(p.locator('dialog .attachment-state').first).to_contain_text('工作副本附件')
     hit(p, '关闭', p.locator('dialog[open]'))
     p.evaluate('Projects.flush()')
     state = p.evaluate("""async () => {
@@ -191,6 +194,8 @@ def exercise(browser, url):
     hit(p, '数据管理')
     expect(p.locator('#storageCenter')).to_contain_text('附件容量')
     expect(p.locator('#storageCenter')).to_contain_text('存储引擎')
+    expect(p.locator('#storageCenter .db-health')).to_be_visible()
+    expect(p.locator('#storageCenter .db-capabilities dd')).to_have_count(13)
     hit(p, '扫描孤立附件')
     expect(p.locator('#storageCenter .db-status')).to_contain_text('未引用附件')
 

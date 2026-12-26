@@ -1,15 +1,19 @@
 """V16 mobile checks. Fresh isolated profiles and synthetic project data only."""
 from pathlib import Path
+from access_helper import unlock
 from playwright.sync_api import sync_playwright, expect
 import os, http.server, threading, secrets
 os.chdir(Path(__file__).resolve().parents[1])
 class Local(http.server.SimpleHTTPRequestHandler):
  phase=0
  def log_message(self,*args):pass
+ def copyfile(self,source,outputfile):
+  try:super().copyfile(source,outputfile)
+  except (ConnectionAbortedError,ConnectionResetError,BrokenPipeError):pass  # interrupted SW install
  def do_GET(self):
   path=self.path.split('?')[0]
   if self.phase and path=='/sw.js':
-   body=Path('sw.js').read_bytes().replace(b'coating-public-v16-',b'coating-public-v16-test-')
+   body=Path('sw.js').read_bytes().replace(b"const CACHE=PREFIX+'",b"const CACHE=PREFIX+'test-")
    self.send_response(200);self.send_header('Content-Type','text/javascript');self.end_headers();self.wfile.write(body)
   elif self.phase==1 and path=='/assets/mobile.css':
    self.send_response(200);self.end_headers();self.wfile.write(b'incomplete')
@@ -24,8 +28,9 @@ def exercise(b,url,local):
  L=p.locator
  p.on('dialog',lambda d:d.accept())
  p.goto(url,wait_until='domcontentloaded',timeout=70000)
+ unlock(p)
  p.wait_for_function('navigator.serviceWorker.controller && document.querySelector("#packInfo.ready")',timeout=100000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.6')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.7')
  cache=p.evaluate('caches.keys()')
  assert len(cache)==1,cache
  dock=lambda k:p.evaluate('key=>document.querySelector("#sideNav [data-key=\\""+key+"\\"]").click()',k)
@@ -96,7 +101,9 @@ def exercise(b,url,local):
  assert count()==2
  assert all('TEST-OFFLINE' not in path and method=='GET' for method,path in outgoing)
  keys=p.evaluate('async()=> (await (await caches.open((await caches.keys())[0])).keys()).map(k=>k.url)')
- assert len(keys)==109 and all('?' not in k and k.startswith(url) for k in keys)
+ import re,json
+ manifest=json.loads(re.search(r'const FILES=(\{[\s\S]+?\n\});',Path('sw.js').read_text(encoding='utf-8'))[1])
+ assert set(keys)=={url+name for name in manifest} and url+'version.json' not in keys and all('?' not in k and k.startswith(url) for k in keys)
  for width in [320,375,430,768]:
   p.set_viewport_size(dict(width=width,height=800))
   for m in ['dashboard','chem','calc','projects','admin']:
@@ -114,7 +121,7 @@ def exercise(b,url,local):
   })}""")
   assert not p.evaluate('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
   c.set_offline(True);p.goto(url);p.wait_for_selector('#mobileStatus.ready');assert count()==2
-  c.set_offline(False);Local.phase=2
+  Local.phase=2;c.set_offline(False)
   # The package is unchanged since the failed install. Retry without losing the open project.
   dock('admin');L('#updateApp').click()
   expect(L('#packInfo')).to_contain_text('新版已备好',timeout=50000)

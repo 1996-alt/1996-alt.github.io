@@ -248,12 +248,7 @@ window.BatchBook=(()=>{
           else if(lots.length)info(card,'用料 · '+lots.slice(0,3).join('、')+(lots.length>3?' 等 '+lots.length+' 项':''));
           const latest=g.rows.at(-1);
           info(card,'最近 · '+latest.dry+' g/m² · 缺陷率 '+latest.defect+'%'+(g.check?.reason?' · '+g.check.reason:''));
-          if(g.note?.history?.length){
-        const history=add(detail,'details',null,'lot-log');
-        add(history,'summary','跟进历史 · '+g.note.history.length);
-        for(const v of [...g.note.history].reverse())info(history,[stamp(v.time),v.stage,v.owner,v.due,v.note].filter(Boolean).join(' · '));
-      }
-      if(g.pending&&g.status==='结束')info(card,'结束后需重新跟进');
+          if(g.reopen)info(card,'结束后需重新跟进');
           info(card,g.rows.length+' 次 · DOE '+new Set(g.points.map(a=>a.p)).size+' 点 · 待办 '+g.pending);
           button(bar(card),'批次详情',()=>{scroll=d.scrollTop;show(g);},true);
         }
@@ -381,14 +376,26 @@ window.BatchBook=(()=>{
         for(const p of doc.photos||[])counts.set(p.trial,(counts.get(p.trial)||0)+1);
         for(const btn of detail.querySelectorAll('[data-photo-trial]'))btn.textContent='照片 '+(counts.get(btn.dataset.photoTrial)||0);
       }
+      const byUid=new Map(doc.trials.map(t=>[t.uid,t])),byPoint=new Map();
+      for(const point of g.points){
+        const uid=point.m.trialId;
+        if(!byPoint.has(uid))byPoint.set(uid,[]);
+        byPoint.get(uid).push(point);
+      }
+      const compact=matchMedia('(max-width:850px)').matches;
       g.rows.slice().reverse().forEach((t,j)=>{
-        const fold=j>0&&g.rows.length>3&&matchMedia('(max-width:850px)').matches;
+        const fold=j>0&&(g.rows.length>20||g.rows.length>3&&compact);
         const a=add(detail,fold?'details':'article',null,'lot-card'+(fold?' lot-compact':'')),n=g.rows.length-j,prev=g.rows[n-2];
         if(t.uid)a.dataset.trial=t.uid;
         if(fold)a.open=!!focusId&&focusId===t.uid;
         add(a,fold?'summary':'strong','第 '+n+' 次 · '+(M.modes[t.mode]||(t.repeatOf?'历史复测':'首试'))+' · '+(fold?t.dry+' g/m² · '+t.defect+'%':stamp(t.time)));
+        if(fold&&!a.open&&g.rows.length>20){
+          a.ontoggle=()=>{if(a.open){a.ontoggle=null;populate(a,t,prev,fold);}};
+        }else populate(a,t,prev,fold);
+      });
+      function populate(a,t,prev,fold){
         if(fold)info(a,stamp(t.time));
-        const src=find(doc,t.originTrial);
+        const src=t.originTrial&&byUid.get(t.originTrial);
         if(src)info(a,['来自 '+src.batch+' 第 '+rank(doc.trials,src)+' 次',...changes(src,t),t.why].filter(Boolean).join(' · '));
         if(src&&t.mode==='change')button(bar(a),'查看来源批',()=>show(groups.find(g=>g.root.uid===id(src))));
         for(const next of descendants.get(t.uid)||[])button(bar(a),'查看换料批 · '+next.root.batch,()=>show(next));
@@ -405,7 +412,7 @@ window.BatchBook=(()=>{
           const s=[m.name,m.alias,m.code,m.lot||'未记原料批号'].filter(Boolean).join(' · ');
           button(bar(a),s,()=>showTrace(m)).title='查找本工程使用记录';
         }
-        for(const {x,p,m,rev} of g.points.filter(a=>a.m.trialId===t.uid)){
+        for(const {x,p,m,rev} of byPoint.get(t.uid)||[]){
           const title='DOE '+x.id.slice(0,6)+' · '+p.id+' / 版本 '+rev+(rev===p.log.length?'':' · 历史');
           if(archive)info(a,title);else button(bar(a),title,()=>{depart(t);d.close();P.openSource(x.id,p.id);});
         }
@@ -423,7 +430,7 @@ window.BatchBook=(()=>{
           const pic=button(actions,label(),()=>F.photos(t.uid,archive,updatePhotos));
           pic.dataset.photoTrial=t.uid;
         }
-      });
+      }
     }
     let wait=0;search.oninput=()=>{clearTimeout(wait);wait=setTimeout(()=>{if(!detail.hidden)return;limit=20;render();d.scrollTop=0;},160);};
     filter.onchange=()=>{limit=20;render();d.scrollTop=0;};
@@ -632,8 +639,7 @@ window.BatchBook=(()=>{
       return extra;
     };
   }
-  function photoLabel(doc,p){
-    const t=find(doc,p.trial);
+  function photoLabel(doc,p,t=find(doc,p.trial)){
     return t?t.batch+' · 第 '+rank(doc.trials,t)+' 次 · '+t.uid.slice(0,6):p.batch||'';
   }
   function pairName(doc,p){

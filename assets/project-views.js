@@ -24,6 +24,7 @@ window.createProjects=function(ui){
   function status(){
     w.FieldSession?.status();
     if(!current)return;
+    const saving=w.AttachmentStore?.status(scope()).pending;
     for(const el of document.querySelectorAll('[data-project-heading]'))el.textContent=heading(live());
     for(const el of document.querySelectorAll('[data-project-title]'))el.textContent='当前项目 · '+heading(live());
     for(const el of document.querySelectorAll('[data-project-card]')){
@@ -33,11 +34,11 @@ window.createProjects=function(ui){
       const badge=el.querySelector('[data-project-counts]');
       if(badge&&live().counts)badge.textContent=counts(live().counts);
     }
-    w.Desk.status(failure?'保存失败':dirty?'项目待存':'项目已存',!!failure||dirty);
+    w.Desk.status(failure?'保存失败':saving?'正在保存':dirty?'项目待存':'项目已存',!!failure||dirty);
     at('dataStatus').title=heading(live())+' · '+(failure||date(live().updated));
     for(const el of document.querySelectorAll('[data-project-discard]'))el.hidden=!failure;
     for(const el of document.querySelectorAll('[data-project-status]')){
-      el.textContent=failure||(dirty?'正在暂存…':'已存本机 · '+date(live().updated));
+      el.textContent=failure||(saving?'正在保存附件…':dirty?'正在暂存…':'已存本机 · '+date(live().updated));
       el.classList.toggle('ax-error',!!failure);
     }
   }
@@ -59,7 +60,8 @@ window.createProjects=function(ui){
   }
   function write(doc){
     const {meta}=doc;
-    const before=JSON.parse(localStorage.getItem(key(meta.id)))?.meta;
+    const store=w.AttachmentStore,base=localStorage.getItem(key(meta.id));
+    const before=store?.pendingMeta(meta.id)||JSON.parse(base)?.meta;
     if(!before?meta.rev!==0:before.rev!==meta.rev)
       throw Error('其他窗口已修改或移除此项目。请先导出当前副本，避免覆盖。');
     if(M.locked(before))throw Error('归档或中止的项目仅供查看。');
@@ -70,12 +72,25 @@ window.createProjects=function(ui){
     }
     next.counts=projectCounts(doc);
     M.validateMeta(next);
-    const raw=M.encode({...doc,meta:next});
-    try{localStorage.setItem(key(meta.id),raw);}
-    catch{throw Error('本机空间不足或禁止存储，请立即导出当前项目。');}
+    let raw=M.encode({...doc,meta:next});
+    if(store&&(store.photos(doc).length||store.pendingMeta(meta.id)||base&&store.photos(JSON.parse(base)).length)){
+      raw=store.portable(raw);
+      // 同步检查工作区是否可写，附件落盘后才切换工程索引，主工程不接收内嵌图。
+      if(base)try{localStorage.setItem(key(meta.id),base);}
+      catch{throw Error('本机空间不足或禁止存储，请立即导出当前项目。');}
+      const writing=store.persist(next.id,raw,{base});
+      writing.catch(e=>{
+        if(scope()===next.id&&live().rev===next.rev){
+          failure=store.status(next.id).error||e.message;dirty=true;status();
+        }
+      });
+      w.ProjectStore.sync(raw,next.id,false,writing);
+    }else{
+      try{localStorage.setItem(key(meta.id),raw);}
+      catch{throw Error('本机空间不足或禁止存储，请立即导出当前项目。');}
+      w.ProjectStore.sync(raw,next.id);
+    }
     doc.meta=next;
-    w.AttachmentStore?.persist(next.id,raw)?.catch?.(()=>{});
-    w.ProjectStore.sync(raw,next.id);
   }
   async function loadDoc(id,old){
     if(old){
@@ -90,9 +105,13 @@ window.createProjects=function(ui){
   }
   function save(force=false){
     clearTimeout(timer);
-    if(!current||busy||(!force&&!dirty))return true;
+    if(busy)return false;
+    if(!current||(!force&&!dirty))return true;
     try{
-      const doc={...current,meta:pendingMeta(),state:state()};
+      const meta={...pendingMeta()},store=w.AttachmentStore;
+      if(store?.status(meta.id).error&&!store.status(meta.id).pending&&store.canRetry(meta.id))
+        meta.rev=JSON.parse(localStorage.getItem(key(meta.id)))?.meta.rev||0;
+      const doc={...current,meta,state:state()};
       write(doc);Object.assign(current,doc);metadata=null;dirty=false;failure='';status();w.FieldSession?.remember();return true;
     }catch(e){dirty=true;failure=e.message;status();return false;}
   }
@@ -106,12 +125,15 @@ window.createProjects=function(ui){
   }
   function list(){
     const items=[];
+    if(current&&!localStorage.getItem(key(scope()))&&w.AttachmentStore?.pendingMeta(scope())){
+      items.push({...live(),counts:projectCounts({...current,state:space()}),old:null});
+    }
     for(let i=0;i<localStorage.length;i++){
       const k=localStorage.key(i);
       const old=k?.startsWith(M.legacy)?M.legacy:k?.startsWith(M.previous)&&!k.startsWith(M.prefix)?M.previous:null;
       if(!old&&!k?.startsWith(M.prefix))continue;
       try{
-        const m=JSON.parse(localStorage.getItem(k)).meta;
+        const m=!old&&w.AttachmentStore?.pendingMeta(k.slice(M.prefix.length))||JSON.parse(localStorage.getItem(k)).meta;
         M.validateMeta(m);
         if(k!==(old||M.prefix)+m.id)throw Error();
         if(!old&&current&&m.id===scope()&&m.rev===live().rev){
@@ -130,7 +152,7 @@ window.createProjects=function(ui){
     return items.sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));
   }
   function activate(doc,c){
-    if(!save())throw Error(failure);
+    if(!save())throw Error(failure||'项目正在保存。');
     busy=true;
     try{
       if(M.locked(doc?.meta))throw Error('请从项目列表查看归档。');
@@ -143,7 +165,7 @@ window.createProjects=function(ui){
   }
   async function migrate(m){
     const doc=await loadDoc(m.id,m.old);
-    if(!confirm('将旧工程复制到 V16.4.4？原件将保留，已归档工程需从列表查看。'))return;
+    if(!confirm('将旧工程复制到当前工作区（V16.4.4 数据格式）？原件将保留，已归档工程需从列表查看。'))return;
     if(!save())throw Error(failure);
     doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,40)+' · V16.4.4',rev:0,originId:m.id};
     write(doc);
@@ -152,21 +174,11 @@ window.createProjects=function(ui){
   }
   async function open(id){
     if(id===scope()){go('dashboard');return;}
-    let doc;
-    try{
-      const raw=localStorage.getItem(key(id));
-      doc=M.decode(raw);if(doc.meta.id!==id)throw Error('项目编号不匹配。');
-    }catch{
-      doc=await loadDoc(id);
-    }
+    const raw=localStorage.getItem(key(id)),store=w.AttachmentStore;
+    const needs=store&&(store.pendingMeta(id)||store.photos(JSON.parse(raw)).length);
+    const doc=M.decode(needs?await store.fork(id):raw);
+    if(doc.meta.id!==id)throw Error('项目编号不匹配。');
     activate(doc);go('dashboard');
-    if(w.AttachmentStore){
-      w.AttachmentStore.fork(id).then(()=>w.AttachmentStore.hydrate(id)).then(raw=>{
-        if(scope()!==id||!current)return;
-        const full=M.decode(raw);
-        current.photos=full.photos;current.retainedPhotos=full.retainedPhotos;
-      }).catch(()=>{});
-    }
   }
   function begin(name,line,stage,copy,initial){
     if(M.locked({stage}))throw Error("不能以归档状态建项。");
@@ -192,7 +204,7 @@ window.createProjects=function(ui){
         if(m.error){skipped++;continue;}
         if(m.old||M.locked(m))continue;
         try{
-          const raw=w.AttachmentStore?await w.AttachmentStore.hydrate(m.id):(w.AttachmentStore?.readCached(m.id)||localStorage.getItem(key(m.id)));
+          const raw=w.AttachmentStore?.pendingRaw(m.id)||localStorage.getItem(key(m.id));
           const doc=M.decode(raw);
           if(doc.meta.id!==m.id||doc.meta.rev!==m.rev)throw Error('项目已变更，请重新检查。');
           docs.push(doc);
@@ -205,7 +217,7 @@ window.createProjects=function(ui){
       const message=add(d,'p','','ax-error');message.setAttribute('role','alert');
       Q.checklist(d,docs,skipped,async(m,t)=>{
         try{
-          const raw=w.AttachmentStore?await w.AttachmentStore.hydrate(m.id):(localStorage.getItem(key(m.id)));
+          const raw=w.AttachmentStore?await w.AttachmentStore.fork(m.id):localStorage.getItem(key(m.id));
           const doc=M.decode(raw);
           if(doc.meta.rev!==m.rev||doc.meta.id!==m.id||M.locked(doc.meta))
             throw Error('项目已在其他窗口变更，请关闭待办后重新检查。');
@@ -222,7 +234,7 @@ window.createProjects=function(ui){
       d.showModal();
     }catch(e){alert('无法加载清单。'+e.message);}
   }
-  function finish(stage){
+  async function finish(stage){
     if(!save(true))throw Error(failure);
     const s=summary(),stale=s.stale,left=s.points-s.done+s.remaining;
     const detail='批次跟进 '+s.lotDue+' · 待补证据 '+s.proofDue+' · 未完成试验 '+left+' · 待核偏差 '+s.review+' · 点位草稿 '+s.drafts+' · 方法冲突 '+s.blocked+' · 待处理异常 '+s.pending+' · 待重算 '+stale;
@@ -236,7 +248,17 @@ window.createProjects=function(ui){
     const doc={...current,meta:{...live(),stage,endReason:reason.trim()}};
     M.decode(M.encode(doc));
     write(doc);
-    const id=scope();activate(null);ui.install(id,null);
+    const id=scope();
+    if(w.AttachmentStore?.pendingMeta(id)){
+      busy=true;
+      try{
+        await w.AttachmentStore.flush();
+        const msg=w.AttachmentStore.status(id).error;
+        if(msg)throw Error(msg);
+        if(JSON.parse(localStorage.getItem(key(id)))?.meta.rev!==doc.meta.rev)throw Error('项目状态已变更，请刷新列表核对。');
+      }finally{busy=false;}
+    }
+    activate(null);ui.install(id,null);
     notice='项目'+stage+'，可查看归档或重新开启。';render('projects');
   }
   async function duplicate(m,template){
@@ -277,13 +299,18 @@ window.createProjects=function(ui){
     if(document.body.dataset.view==='dashboard')button(row,'跨项目待办',()=>checklist(true));
     if(live()){
       const msg=add(row,'span');msg.dataset.projectStatus='';status();
-      button(row,'保存项目',()=>{
-        if(save(true)&&document.body.dataset.view==='projects'){notice='项目与草稿已保存。';render('projects');}
+      button(row,'保存项目',async()=>{
+        if(!save(true))return;
+        const id=scope();
+        await w.AttachmentStore?.flush();
+        if(!failure&&id===scope()&&!dirty&&document.body.dataset.view==='projects'){
+          notice='项目与草稿已保存。';render('projects');
+        }
       },true);
     }else button(row,'建档并保存',()=>go('projects'));
   }
   function projects(host){
-    const msg=add(host,'p',notice||(current?'':'V16.4.4 · 本机项目。V15.1 至 V16.4.3 可直接打开，旧版复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
+    const msg=add(host,'p',notice||(current?'':'V16.7 · 本机项目。V15.1 至 V16.6 可直接打开，更早版本复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
     const attempt=fn=>{try{const r=fn();if(r&&typeof r.then==='function')r.catch(e=>{msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});});}catch(e){msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});}};
     const storage=bar(host);
     button(storage,'数据管理',()=>w.StoragePanel.open(scope()));
@@ -292,6 +319,7 @@ window.createProjects=function(ui){
     const currentMeta=live();
     if(currentMeta){
       const box=panel(host,'当前项目 · '+heading(currentMeta));box.classList.add('eng-hero');box.querySelector('h3').dataset.projectTitle='';
+      w.StoragePanel?.showAttachmentState?.(box,current);
       const field=bar(box);
       button(field,'批次管理',()=>w.BatchBook.open(),true);
       button(field,'现场快录',()=>w.FieldTools.quick());
@@ -317,7 +345,10 @@ window.createProjects=function(ui){
       txt(box,'切换产品条件将返回临时工作区。归档和中止会锁定此版本，续作需另建副本。');
       const discard=button(actions,'放弃本页修改并退出',()=>{
         if(!confirm('放弃此页未保存的项目修改？建议先导出副本。'))return;
-        dirty=false;activate(null);w.AttachmentStore?.discard(scope()).catch(()=>{});render('projects');
+        const id=scope();
+        dirty=false;activate(null);
+        w.AttachmentStore?.discard(id).catch(e=>{notice=e.message;render('projects');});
+        render('projects');
       });
       discard.dataset.projectDiscard='';discard.hidden=!failure;
     }
@@ -331,7 +362,7 @@ window.createProjects=function(ui){
     button(actions,'新建空白项目',()=>attempt(()=>begin(f.name.value,f.line.value,f.stage.value,false)),!!current);
     if(!current)txt(box,'建档复制当前产品条件的工况和分析。已有独立试验、路线、换算记录和仿真输入不自动复制。');
     const library=panel(host,'本机项目');
-    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.4.4 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
+    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.7 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
     const query=controls(library,[['q','查找项目','text'],['stage','阶段筛选','select',[['','全部阶段'],...M.stages.map(x=>[x,x])]],['todo','待办筛选','select',[['','全部项目'],['open','有待处理异常'],['lotDue','有批次待办'],['proofDue','有证据缺口'],['left','有未完成试验'],['stale','有待重算'],['late','已逾期']]]],{});
     query.q.placeholder='名称、编号、产线或基材';
     const file=add(library,'input');file.type='file';file.accept='.json,.coat,application/json,application/octet-stream';file.hidden=true;
@@ -343,12 +374,12 @@ window.createProjects=function(ui){
       try{
         const raw=await w.ProjectBackup.read(source);
         if(raw==null)return;
-        const doc=M.decode(raw);
+        const doc=M.decode(w.AttachmentStore?w.AttachmentStore.portable(raw):raw);
         if(!file.isConnected)return;
         const p=M.progress(doc.state,doc.trials,undefined,doc);
         if(!w.confirm('导入「'+doc.meta.name+'」为独立副本？'+doc.meta.stage+' · 配方 '+doc.state.versions.length+' 版 · 常规试验 '+doc.trials.length+' 条 · DOE '+p.done+'/'+p.points+' · 待处理异常 '+p.pending+' 个 · '+Math.ceil(source.size/1024)+' KB。不会覆盖已有工程。'))return;
         doc.meta={...doc.meta,id:M.id(),originId:doc.meta.id,name:doc.meta.name.slice(0,45)+' · 副本',created:M.now(),rev:0};
-        write(doc);notice='已导入独立副本，请从列表打开。';render('projects');
+        write(doc);await w.AttachmentStore?.flush();if(w.AttachmentStore?.status(doc.meta.id).error)throw Error(w.AttachmentStore.status(doc.meta.id).error);notice='已导入独立副本，请从列表打开。';render('projects');
       }catch(e){err(library,'未导入。'+e.message);}
     };
     const cards=add(library,'div',null,'ax-plans');
@@ -398,7 +429,9 @@ window.createProjects=function(ui){
       });
     }
     const rerun=()=>{page=20;draw();};
-    query.q.oninput=query.stage.onchange=query.todo.onchange=rerun;draw();
+    let searchTimer;
+    query.q.oninput=()=>{clearTimeout(searchTimer);if(localStorage.length<80)rerun();else searchTimer=setTimeout(rerun,100);};
+    query.stage.onchange=query.todo.onchange=rerun;draw();
     if(cards.querySelector('.ax-card')){
       host.insertBefore(library,box);
       button(library.querySelector('.pl-bar'),current?'新建项目':'新建或建档',()=>{box.scrollIntoView({block:'start'});f.name.focus();},true);
@@ -446,6 +479,9 @@ window.createProjects=function(ui){
     document.addEventListener('global-updated',mark);
     w.addEventListener('pagehide',()=>save());
     document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+    w.addEventListener('attachment-changed',e=>{
+      if(e.detail?.id===scope())status();
+    });
     w.addEventListener('storage',e=>{
       if(current&&(e.key===key(scope())||e.key===null)){failure='此项目已在另一窗口变更，请导出当前副本后重新打开。';status();}
     });

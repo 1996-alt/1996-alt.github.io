@@ -40,17 +40,30 @@ window.FieldStudio=(()=>{
       }
     });
   }
+  async function jpeg(p){
+    const src=p.jpeg?.startsWith('data:image/')?p.jpeg:await w.AttachmentStore?.blob(p);
+    if(!src?.startsWith('data:image/'))throw Error('照片不可用。');
+    return src;
+  }
   async function render(p){
-    const img=new Image();img.src=p.jpeg;await img.decode();
+    const img=new Image();img.src=await jpeg(p);await img.decode();
     if(!p.marks?.length)return img;
     const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;
     paint(cv,img,p.marks);return cv;
   }
-  function show(img,p){
-    img.alt=p.type;img.src=p.jpeg;
-    if(w.AttachmentStore&&(!p.jpeg||p.jpeg.startsWith('att:')))w.AttachmentStore.blob(p).then(src=>{if(src&&img.isConnected){p.jpeg=src;img.src=src;}});
-    if(p.marks?.length)render(p).then(cv=>{if(img.isConnected&&!img.dataset.raw)img.src=cv.toDataURL('image/jpeg',.94);})
-      .catch(()=>{img.alt='标注读取失败';});
+  const activeImage=new WeakMap();
+  async function show(img,p){
+    const token={};
+    activeImage.set(img,token);
+    img.alt=p.type;
+    try{
+      const src=await jpeg(p);
+      if(!img.isConnected||activeImage.get(img)!==token)return;
+      img.src=src;
+      if(!p.marks?.length||img.dataset.raw)return;
+      const cv=await render({...p,jpeg:src});
+      if(img.isConnected&&activeImage.get(img)===token&&!img.dataset.raw)img.src=cv.toDataURL('image/jpeg',.94);
+    }catch{if(activeImage.get(img)===token)img.alt='照片或标注读取失败，请核对附件。';}
   }
   function view(p){
     const d=dialog(p.type),img=add(d,'img');show(img,p);
@@ -58,7 +71,8 @@ window.FieldStudio=(()=>{
     if(p.marks?.length){
       const original=button(tools,'查看原图',()=>{
         const raw=original.textContent==='查看原图';
-        if(raw){img.dataset.raw='1';img.src=p.jpeg;}else{delete img.dataset.raw;show(img,p);}
+        if(raw)img.dataset.raw='1';else delete img.dataset.raw;
+        show(img,p);
         original.textContent=raw?'显示标注':'查看原图';
       });
     }
@@ -99,8 +113,8 @@ window.FieldStudio=(()=>{
     };
     d.addEventListener('cancel',protect);
     d.querySelector('header button').onclick=e=>{protect(e);if(!e.defaultPrevented)d.close();};
-    const img=new Image();img.src=p.jpeg;d.showModal();
-    try{await img.decode();}catch{hint.textContent='无法读取照片。';return;}
+    const img=new Image();d.showModal();
+    try{img.src=await jpeg(p);await img.decode();}catch{hint.textContent='无法读取照片。';return;}
     if(!d.open)return;
     cv.width=img.naturalWidth;cv.height=img.naturalHeight;
     cv.style.maxWidth='min(100%,'+(48*cv.width/cv.height)+'dvh)';

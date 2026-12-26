@@ -1,4 +1,4 @@
-/* 手机快捷导航、安装引导与 SW 更新提示。不改 app.min.js。 */
+/* 手机快捷导航与安装引导。更新统一由 app-updater.js 管理。不改 app.min.js。 */
 (function () {
   'use strict';
   if (typeof window === 'undefined' || typeof document === 'undefined' || typeof window.addEventListener !== 'function') return;
@@ -6,26 +6,13 @@
   window.__mobilePwaReady = true;
 
   var INSTALL_KEY = 'coating.pwa.install.dismissed';
-  var UPDATE_KEY = 'coating.pwa.update.reloaded';
   var promptEvent = null;
-  var refreshing = false;
 
   function $(id) { return document.getElementById(id); }
   function isStandalone() {
     return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   }
   function isPhone() { return matchMedia('(max-width: 768px)').matches; }
-  function canRegisterSW() {
-    var host = location.hostname;
-    return (location.protocol === 'https:' || host === 'localhost' || host === '127.0.0.1') &&
-      'serviceWorker' in navigator;
-  }
-  function swPath() {
-    return /\/twin\//.test(location.pathname) ? '../sw.js' : './sw.js';
-  }
-  function swScope() {
-    return /\/twin\//.test(location.pathname) ? '../' : './';
-  }
   function icon(d) {
     return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
   }
@@ -172,52 +159,6 @@
     drawInstall();
   }
 
-  function showUpdate(reg) {
-    var bar = $('pwaUpdate');
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'pwaUpdate';
-      bar.setAttribute('role', 'status');
-      bar.innerHTML = '<p>发现新版本，点击刷新</p><button type="button">刷新</button>';
-      bar.querySelector('button').onclick = function () {
-        if (reg && reg.waiting) reg.waiting.postMessage('skip-waiting');
-        location.reload();
-      };
-      document.body.appendChild(bar);
-    }
-    bar.classList.add('show');
-  }
-
-  function watchRegistration(reg) {
-    if (!reg) return;
-    if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg);
-    reg.addEventListener('updatefound', function () {
-      var worker = reg.installing;
-      if (!worker) return;
-      worker.addEventListener('statechange', function () {
-        if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdate(reg);
-      });
-    });
-  }
-
-  function registerSW() {
-    if (!canRegisterSW()) return;
-    var hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register(swPath(), { scope: swScope() }).then(function (reg) {
-      watchRegistration(reg);
-      if (navigator.onLine) reg.update().catch(function () {});
-    }).catch(function () {});
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (!hadController || refreshing) { hadController = true; return; }
-      try {
-        if (sessionStorage.getItem(UPDATE_KEY) === '1') return;
-        sessionStorage.setItem(UPDATE_KEY, '1');
-      } catch (e) {}
-      refreshing = true;
-      location.reload();
-    });
-  }
-
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     promptEvent = e;
@@ -236,7 +177,6 @@
       buildDock();
       buildInstall();
     }
-    registerSW();
     matchMedia('(max-width: 768px)').addEventListener('change', drawInstall);
     matchMedia('(display-mode: standalone)').addEventListener('change', drawInstall);
   }

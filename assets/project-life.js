@@ -381,6 +381,7 @@ window.createLifecycle=function(ui,repo){
     }
   }
   function batchInfo(h,b,open){
+    if(live())window.StoragePanel.showAttachmentState(h,window.Projects.data());
     if(b.targets?.length){
       const d=fold(h,'参考目标变更 · '+b.targets.length+' 次');
       table(d,['时间','原目标','新目标'],b.targets.map(t=>[date(t.time),t.from||'未填',t.to||'未填']));

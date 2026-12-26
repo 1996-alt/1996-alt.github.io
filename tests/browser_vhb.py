@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import threading
+from access_helper import unlock
 from playwright.sync_api import sync_playwright, expect
 
 
@@ -34,6 +35,8 @@ def exercise(page, url):
         L('.view.active').get_by_role('button', name='新建空白项目').click()
 
     p.goto(url + '?view=calc&calc=vhb')
+
+    unlock(p)
     expect(L('#calcTitle')).to_contain_text('VHB')
     expect(L('#calcNavMeta')).to_contain_text('50')
     cloud = L('#vhb-cloud')

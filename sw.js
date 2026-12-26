@@ -1,6 +1,10 @@
 // Explicit public file list. Regenerate the integrity table with node tests/pack.cjs --write.
 'use strict';
 const FILES={
+  "assets/access-gate.js": "38ee2b3963073459fd2c1103f4d3d1fc470cf4561ae2fa01969809ccba7a1783",
+  "assets/access-gate.css": "3c375238303bebef44c3b72d89cd69cd9ebb62125ceb146d8a9e00e6f1bed8a7",
+  "assets/app-updater.js": "8af3c0c0ef707d050a9e18888dcd1d670e5edfaf1eb2a5caa5c90d6383e328a1",
+  "assets/app-updater.css": "5fade98100207c06a561cda601554baff018d44bb45808288c476b312b5c7f72",
   "app.webmanifest": "2e65ed71be8c1930b0e5c2350ee929588229d80a95f434166a857f711ee30107",
   "manifest.webmanifest": "cb1d29dae7c3106221d1790a7ab7854eeb83d12e541eab6be0018efc0943db92",
   "assets/icons/icon.svg": "e075460cffe270cb2e7cf5ce9058162dda01a9c0f7e136cab0e4437285271eda",
@@ -9,7 +13,7 @@ const FILES={
   "assets/icons/icon-maskable-512.png": "fc916ef0f109c34fad4240d93db521042870977e09e4a097519fb21ef9cef234",
   "assets/icons/apple-touch-icon-180.png": "89e6ece1eff67d60b59f035dd8f283d28193a9dcba3ec193e98e62bae618f1cb",
   "assets/mobile-pwa.css": "8c2d4e0b0c73192608fb4173cb8dcb76a34da2f58612e54dfdb977446330ac56",
-  "assets/mobile-pwa.js": "1150248e27b680e4038714d12a3a5bb5116f08b82811270d23283de1dd7b2f1c",
+  "assets/mobile-pwa.js": "e94486cc306956cd3b5f061a02dbc6d728ca5e8f89ff320c24eaf23112bf361b",
   "assets/amine-refs.js": "a7fa484c83c77849b83c1d14b4614a88a5760bf5e2b1071f970bf5250cb586e4",
   "assets/analysis-desk.js": "4cf9bf4bcfbc95525879d5625c59fb7a0b7ccdd78af1215f5a69429f8cbcadba",
   "assets/analysis-model.js": "27aec48a94048f8222a2c47bdfaddf97d88d257ff7d8906483c7a141afe9e5d1",
@@ -27,8 +31,8 @@ const FILES={
   "assets/chemicals.min.js": "9afc39721699af1638f5c42b91bf2fa8f33fc05cb4ab948f6d192bacc142146e",
   "assets/coating-chemicals.js": "f3fb816ec020e34766ae2f179499a409a328d2c84ef23402a57d45133d1df252",
   "assets/coating-flow.js": "b050206927df083e0c498d073cc07448ceab06c15d28dccd1f14b6f1f4d185aa",
-  "assets/coating-native.js": "7026e074868b7fbefd311ea34bb4de473c2d98143650d325c846a8c874260fa8",
-  "assets/attachment-store.js": "7f563fd97e601337db2926b7379688bcbb6d65c9c8a671d886dc9d6e480121bb",
+  "assets/coating-native.js": "1f118c7a9fc3b3bc2a788972d067334b0fbcd5d30660a0674dfc503ef09571de",
+  "assets/attachment-store.js": "b74315566fcf79b59d5b0af898fa855ba3a9a8fb2010f4ddcb3d1779b28e325f",
   "assets/coating-grades.js": "2a13db57a8d68edff3d5dd9c5753dc1c4027c73fbf96c2aa1df411f8ab35e61c",
   "assets/coating-path.svg": "310560cd167ee821e2f569035df756f5fe338224d205fa6c702995d2adaa0af9",
   "assets/coating-solvents.js": "c0dca0a38f2a057d6195a87ec28a0d91a263d253461d4e9361cb711f56849ce6",
@@ -40,10 +44,10 @@ const FILES={
   "assets/drying-capacity.js": "30102a62cbfa27facbffd5cbc2c6a707ea4d027ffb147da35b3f3538926d56aa",
   "assets/engineering-views.js": "d98f2acdeca108c4707bdf86cf3a63f8c5fcfa564df711ec91ebd146330d224d",
   "assets/engineering.js": "c7cab13c12802a676b78ae20ed918ef5509234bd43edeb8f9027f3bc4a8636f9",
-  "assets/batch-book.js": "bfd72aa88bd6e6ceb6732bf41524db35a2c1b044f7c3b6303fd1c7f747d90a00",
-  "assets/field-session.js": "5f7cbeb5127737712cee6ee2b26fb7e1b978ec0899d251297971abb53a8d94df",
-  "assets/field-studio.js": "8cef8a3c76f5940abd65f290e7fd73b396f18e30ea1e75d1f000347961b35313",
-  "assets/field-tools.js": "e1ec80488aaf540f0d52d62df81536461a4ef2bb83d6080a80f0f9b6b4c5cf7e",
+  "assets/batch-book.js": "5a38751529ce189f47372e7517c17304c0bf12acf44684e2d63e74c70cb32190",
+  "assets/field-session.js": "7aa140e75641eba1c0192f791cee3c35957cd44fb4c367e87610d0fb33078cea",
+  "assets/field-studio.js": "4b7131659e71a9983be40c587dc092ae1aa2db5eed3f12872739074233a027d4",
+  "assets/field-tools.js": "5313cd07610d93d5cedf012ca83aa7618d27110470d7f6913931560646309655",
   "assets/field-pdf.js": "8361ae88476a7cbd9aa7de308a44c93eb94be3c8223326ecb9a64d2c4924bdd3",
   "assets/field.css": "149f10d3d678146ee600d765440e6484fdee9804880d974f7eb48f54ec0839c6",
   "assets/zxing-0.21.3.min.js": "fda4d2f5ff6dccce8924b6ee29cb712fb2cf07ea1774e3e5739e8563354ad49d",
@@ -58,7 +62,7 @@ const FILES={
   "assets/material-library.js": "dcf5f873f3ccd154234b441bd493f7d4d762cf2dac67de218317dadfd2dbcf21",
   "assets/material-tools.js": "e758d7902754ec0376e8616d304d457008a5fbc815f347ec58a21b933953d5b3",
   "assets/materials.css": "d7c7b6bc4fc55d812d4fc9b48a0072528ce3f6052e7ebc292fa8af7235cdf9a9",
-  "assets/mobile-app.js": "014e02cbc1feb7fd61d00d1e170dd291a99a25c04bb48ac68374b04efb250474",
+  "assets/mobile-app.js": "1432aba9d7c03abb3d7706fb099c767651986bec4756ce211b1d664c03afc830",
   "assets/mobile.css": "0ee29e612704c28ac67fbe0dd8f800defc19988f5094febb1fa9880f248d873d",
   "assets/offline-enhance.css": "86747eb3871c8859c5f3860eb382f1e79bb06417cfefd4ab5600b1bea524b2c5",
   "assets/offline-enhance.js": "aabdab6d7be54549df670aa3b0718c2763c53f80eb5d856c42ba523dc0128174",
@@ -70,12 +74,12 @@ const FILES={
   "assets/process-link.js": "f3ee4c6e60968a360a3d61f2f5dc6a078559768b81e95f45412e9972f75495ec",
   "assets/products.min.js": "04d26748f71c2be59aefd81a3da00fb7690a645424274dd94ce35293b6c4f0ec",
   "assets/project-backup.js": "19e6513d1a9e5079252c92c4ca0c6bfb21c046e88656c637aeacef02717c47df",
-  "assets/project-life.js": "70c26a46d8fa573799301672e561c95844413e8653ade669ccd2e0e5820a4a42",
+  "assets/project-life.js": "aeba87524303b27f72b5116392cab81394d8d0ec40b689b9eae6883b3025be19",
   "assets/project-model.js": "1eb8331e6081f15971cc312327e588a392d4601391efe90be8f8e647fa732dc6",
-  "assets/project-store.js": "841f53d38fed8a7d1a1dda10002abb825b8dd89cf9f2afea95e6d4496d0d9076",
-  "assets/storage-panel.js": "ee8116a6cb03b993ed1a56029665cb3e93bdabecee25725f30f14e62ad32a6ec",
-  "assets/storage.css": "2da1fd5ee87520c957d775934c587877db3aa61c8f6da2d2fb5aabb2eac502a8",
-  "assets/project-views.js": "7eb1b5fa5688559f7d4ecd18e8d8e8b87fe295220988424d32240c394dee9c61",
+  "assets/project-store.js": "d400105998d81b1b52964535c894e601f7dfceddf88ff19df3a602f22681a678",
+  "assets/storage-panel.js": "3669a3bab1a4e2c932f41e487b16529e6647314b7c389a22bed58ba9759022b9",
+  "assets/storage.css": "66af7837b233fa1a7e1eb61256dd5d68e4207fb02d9d57b138434aefbc94c326",
+  "assets/project-views.js": "7055a7af923a20be171512f1a5c19e27406c8f2e24d1b07d45c9237a8c75fefe",
   "assets/public-materials.js": "b28907978078a6e81a493c3885568b2b547071e675aa0a92103978ba22751eef",
   "assets/r1/r1-core.js": "408290d36a470cb263127c87653b76283cd5a327ad33895c32fa06cb37e870a0",
   "assets/r1/r1-ui.js": "89ab1588cb1672951c8bddf798bd03c7c21f9d5f7c7e3f0a17ae927a86d110e3",
@@ -99,7 +103,7 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "58a1f2e202c67730e0b9d8db26cb514cdd81caacac00f15550faccadcfb5dff4",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "831c1f8c900ec18c9f75d921613f43bd429209acab73affe975bf02e6bf86e4e",
+  "assets/version.min.js": "d04e2a581dc74493e5bd91e21fcc9b6b2c51fccb2777676b17b06262146ef967",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
   "assets/workspace.css": "5175c332dece0fe2508672ee526423ec51db6236f1cdbe66862eecdb682e421e",
   "assets/workspace-ui.js": "3c8375627a5329d4c052be4429544efbe4f794d86463afa949866fade662d1a6",
@@ -107,12 +111,12 @@ const FILES={
   "assets/waterborne.js": "a661a561ac60efb8f16921f6b6f9d01b43bb73d3437c95bcdc344e3470c7d272",
   "assets/xlsx-lite.min.js": "77f0acc7c4b52d6b6e4d70c329e8e97046d2c176945ac05ad9d8e12ffd3ebc74",
   "charts/solvent-lel.html": "c2fe3e529509ef4967fbf3b4d2e54a96996e463bbeb1a388a52b986a01268c62",
-  "index.html": "f4b518baa60ab3b3ade2e953d86836e7e00c9eefb921cb181416b92f2fc18289",
-  "integrated.html": "8cfa92c0cc8b480515d829302c45f895f87ee47ce71eecba4f7e567ad03abdfc",
-  "twin/coating-line-cockpit.html": "208f41e1b5005c3d9ca9304ecffe2bc5602783eac2212143bfd8559e563d5e1d"
+  "index.html": "bd73ce7463d762ae09772918112f4bb2fa7c9efd1660990e4220b317d9e148bb",
+  "integrated.html": "0d4c96ba05d08ebbab3b1ecc2a068a6c4a6da8e361d311f845a8683781ef68ce",
+  "twin/coating-line-cockpit.html": "0b01487f9018d7b711983bd1394ee1d95f8df085ae2801a7c8291c5e8efa3e42"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'e6895f2335550a26c168';
+const CACHE=PREFIX+'810b20c10167739b6270';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');
@@ -125,66 +129,54 @@ async function fetchVerified(path){
   if(hex(await crypto.subtle.digest('SHA-256',bytes))!==FILES[path])throw Error('Inconsistent package');
   return r;
 }
-async function fill(){
+async function fill(force=false){
   const cache=await caches.open(CACHE);
   const pending=Object.keys(FILES);
   await Promise.all(Array.from({length:6},async()=>{
     while(pending.length){
       const path=pending.shift();
-      if(!await cache.match(url(path)))await cache.put(url(path),await fetchVerified(path));
+      // 刷新前不删整包。每个替换项都须和这版的摘要相同。
+      if(force||!await cache.match(url(path)))await cache.put(url(path),await fetchVerified(path));
     }
   }));
 }
-self.addEventListener('install',e=>e.waitUntil(fill()));
+// 修复与强制刷新排队，多个页面的相同请求只执行一次。
+let job;
+function refresh(force){
+  if(job)return force&&!job.force?job.promise.then(()=>refresh(true)):job.promise;
+  job={force,promise:fill(force).finally(()=>{job=null;})};
+  return job.promise;
+}
+self.addEventListener('install',e=>e.waitUntil(refresh(false)));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const name of await caches.keys())if(name.startsWith(PREFIX)&&name!==CACHE)await caches.delete(name);
   await self.clients.claim();
 })()));
 self.addEventListener('message',e=>{
-  if(e.data==='skip-waiting'){self.skipWaiting();return;}
-  if(!e.ports[0]||!['check-pack','repair-pack'].includes(e.data))return;
+  if(e.data==='skip-waiting'){e.waitUntil(self.skipWaiting());return;}
+  if(!e.ports[0]||!['check-pack','repair-pack','refresh-pack'].includes(e.data))return;
   e.waitUntil((async()=>{
     try{
-      if(e.data==='repair-pack')await fill();
+      if(e.data!=='check-pack')await refresh(e.data==='refresh-pack');
       const cache=await caches.open(CACHE);
       const keys=new Set((await cache.keys()).map(k=>k.url));
       e.ports[0].postMessage(Object.keys(FILES).every(path=>keys.has(url(path))));
     }catch{e.ports[0].postMessage(false);}
   })());
 });
-function isHTML(path,request){
-  return path.endsWith('.html')||request.mode==='navigate'||request.destination==='document';
-}
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||e.request.headers.has('Range'))return;
   const target=new URL(e.request.url);
   target.search='';target.hash='';
+  // version.json 由客户端 no-store 直连网络，不进入离线包，离线展示已安装版本。
+  if(target.href===url('version.json'))return;
   const path=allowed.get(target.href);
   if(!path)return;
   e.respondWith((async()=>{
+    // 页面和依赖固定在同一份已校验的缓存，避免切换前混用新版 HTML 与旧版脚本。
     const cache=await caches.open(CACHE);
-    if(isHTML(path,e.request)){
-      try{
-        const fresh=await fetch(e.request,{credentials:'omit'});
-        if(fresh&&fresh.ok){
-          try{await cache.put(url(path),fresh.clone());}catch{}
-          return fresh;
-        }
-      }catch{}
-      const cached=await cache.match(url(path));
-      if(cached)return cached;
-      return new Response('离线文件缺失，请联网后重新打开，或在「我的」中检查更新。',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}});
-    }
     const response=await cache.match(url(path));
-    if(response){
-      e.waitUntil((async()=>{
-        try{
-          const fresh=await fetchVerified(path);
-          await cache.put(url(path),fresh.clone());
-        }catch{}
-      })());
-      return response;
-    }
+    if(response)return response;
     try{
       const r=await fetchVerified(path);
       try{await cache.put(url(path),r.clone());}catch{}

@@ -1,7 +1,7 @@
 (()=>{
   'use strict';
   const $=id=>document.getElementById(id);
-  let promptEvent,registration,standalone,installing=false,ready=false,problem='',update='',changing=false;
+  let promptEvent,standalone,installing=false;
   const display=matchMedia('(display-mode: standalone)');
   window.addEventListener('beforeinstallprompt',e=>{
     e.preventDefault();promptEvent=e;draw();
@@ -9,13 +9,14 @@
   window.addEventListener('appinstalled',()=>{promptEvent=null;installing=true;draw();});
   function draw(){
     standalone=display.matches||navigator.standalone===true;
-    const offline=!navigator.onLine,waiting=registration?.waiting;
-    $('appMode').textContent='V16.6 · '+(standalone?'桌面应用':installing?'已请求安装':'浏览器版');
-    $('installApp').hidden=standalone||installing;
+    const offline=!navigator.onLine;
+    const {waiting,ready,problem,update,changing,mode}=window.AppUpdater?.state()||{};
+    $('appMode').textContent=(window.APP_VERSION?'V'+window.APP_VERSION.v.split('public-').pop():'涂布助手')+' · '+(mode==='Android Native'?mode:standalone?'桌面应用':installing?'已请求安装':'浏览器版');
+    $('installApp').hidden=standalone||installing||mode==='Android Native';
     $('installApp').textContent=promptEvent?'安装到桌面':'查看安装步骤';
     $('updateApp').disabled=offline||changing;
     const pack=ready?'离线包就绪':problem||'正在准备离线包…';
-    const next=waiting&&registration.active?'新版已备好，请保存后关闭所有窗口再打开。':update;
+    const next=waiting?'新版已备好，请保存后点顶部提示更新。':update;
     $('packInfo').textContent=[pack,offline?'设备报告无网络':'',next].filter(Boolean).join(' · ');
     $('packInfo').classList.toggle('ready',ready);
     const panel=$('mobileStatus');
@@ -76,61 +77,6 @@
       $('storeInfo').textContent=kept?'此浏览器已允许持久存储。':!storage?.persist?'此环境不支持申请持久存储，请定期导出。':ask?'浏览器暂未授权，请定期备份。':'当前使用普通浏览器存储。';
     }catch{$('storeInfo').textContent='无法确认存储权限，请定期导出。';}
   }
-  function observe(worker){
-    if(!worker)return;
-    worker.addEventListener('statechange',()=>{
-      if(worker.state==='activated'||worker.state==='installed')update='';
-      if(worker.state==='redundant'){problem='离线包准备失败，请联网重试';update=ready?'新版下载中断，已保留原版。':'';}
-      if(worker.state==='activated')check();
-      draw();
-    });
-  }
-  async function check(){
-    if(!registration?.active||registration.active.state!=='activated')return;
-    const channel=new MessageChannel();
-    const ok=await new Promise(resolve=>{
-      const timer=setTimeout(()=>resolve(false),6000);
-      channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data===true);};
-      registration.active.postMessage('check-pack',[channel.port2]);
-    });
-    channel.port1.close();
-    ready=ok;problem=ok?'':'离线文件不完整，请联网后点检查更新';draw();
-  }
-  async function start(manual=false){
-    if(changing)return;
-    if(!window.isSecureContext||!navigator.serviceWorker){
-      problem='当前环境不支持离线安装，请在系统浏览器通过 HTTPS 打开';draw();return;
-    }
-    changing=true;update=manual?'检查中…':'';draw();
-    try{
-      if(!registration||!registration.active&&!registration.installing&&!registration.waiting){
-        const sw=navigator.serviceWorker;
-        const previous=await sw.getRegistration('./');
-        const own=previous?.active?.scriptURL===new URL('./sw.js',location.href).href;
-        registration=own?previous:await sw.register('./sw.js',{scope:'./',updateViaCache:'none'});
-        registration.onupdatefound=()=>{update=registration.active?'正在获取新版':'';observe(registration.installing);draw();};
-        observe(registration.installing);
-        navigator.serviceWorker.addEventListener('controllerchange',check);
-        sw.ready.then(check);
-        if(own&&navigator.onLine&&!manual)registration.update().catch(()=>{});
-      }
-      if(manual){
-        await registration.update();await check();
-        if(registration.active&&!ready&&!registration.installing&&!registration.waiting){
-          update='正在修复离线包…';draw();
-          const ch=new MessageChannel();
-          await new Promise(resolve=>{
-            const timer=setTimeout(resolve,45000);
-            ch.port1.onmessage=()=>{clearTimeout(timer);resolve();};
-            registration.active.postMessage('repair-pack',[ch.port2]);
-          });
-          ch.port1.close();await check();
-        }
-        update=registration.installing?'正在准备离线包':ready?'检查完成':'';
-      }
-    }catch{problem='离线包准备失败，请联网后重试';update='暂时无法检查更新';}
-    finally{changing=false;draw();}
-  }
   document.addEventListener('DOMContentLoaded',()=>{
     $('installApp').onclick=async()=>{
       if(promptEvent){
@@ -139,12 +85,9 @@
         draw();
       }else{$('installGuide').open=true;$('installGuide').scrollIntoView({block:'center'});}
     };
-    $('keepStorage').onclick=()=>storage(true);$('updateApp').onclick=()=>start(true);
+    $('keepStorage').onclick=()=>storage(true);
     display.addEventListener?.('change',draw);
-    window.addEventListener('online',()=>{draw();if(!ready)start(true);});
-    window.addEventListener('offline',draw);
-    window.addEventListener('pageshow',()=>{if(registration)check();});
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&registration)check();});
-    controls();storage();draw();start();
+    window.addEventListener('coating:update-state',draw);
+    controls();storage();draw();
   });
 })();

@@ -20,6 +20,7 @@ window.FieldSession=(()=>{
   const summary=()=>[P.live()?.name||'独立工作区',exp('Batch').value.trim()||'新批次'].join(' · ');
   const badge=add(form,'div',null,'trial-banner'),title=add(badge,'strong'),state=add(badge,'span');
   badge.id='trialBanner';fast.before(badge);
+  const attachmentHint=add(form,'div');badge.after(attachmentHint);
   const tools=bar(form);tools.classList.add('trial-strip');fast.after(tools);
   const mats=add(form,'div',null,'trial-mats'),notice=add(form,'div',null,'trial-notice');
   tools.after(mats,notice);
@@ -45,6 +46,8 @@ window.FieldSession=(()=>{
     state.textContent=(demo?'示例 · ':'')+(error?'未保存，请检查':P.live()?
       (P.dirty()?'暂存中…':'已存本机'):tabSaved?'本标签页暂存':'独立草稿');
     state.classList.toggle('trial-error',error);
+    attachmentHint.hidden=!P.live();
+    if(!attachmentHint.hidden)w.StoragePanel.showAttachmentState(attachmentHint,P.data());
   }
   function fold(on){
     const good=keys.every(k=>valid(exp(k).valueAsNumber));
@@ -201,7 +204,7 @@ window.FieldSession=(()=>{
       else sessionStorage.setItem(checkpointKey,JSON.stringify({id:P.scope(),rev:P.live().rev}));
     }catch{}
   }
-  function recover(){
+  async function recover(){
     try{
       const nav=performance.getEntriesByType('navigation')[0];
       if(nav?.type!=='reload'||!['experiment','chem','calc'].includes(screen())||P.live()||T.capture().plan)return false;
@@ -209,7 +212,7 @@ window.FieldSession=(()=>{
       if(!saved||!/^[0-9a-f-]{36}$/.test(saved.id))return false;
       const d=JSON.parse(localStorage.getItem(M.prefix+saved.id));
       if(d?.meta?.rev!==saved.rev||d.meta.id!==saved.id||M.locked(d.meta)||!meaningful(d.state?.trialDraft))return false;
-      P.open(saved.id);F.quick();exp('Message').textContent='已恢复原工程试验草稿。';return true;
+      await P.open(saved.id);F.quick();exp('Message').textContent='已恢复原工程试验草稿。';return true;
     }catch{return false;}
   }
   function backdrop(){
@@ -233,14 +236,14 @@ window.FieldSession=(()=>{
     if(token===recent&&!!$('resumeField')===!!token)return;
     recent=token;$('resumeField')?.remove();if(!token)return;
     const card=bar(host);card.id='resumeField';hero.before(card);
-    button(card,'继续试验草稿',()=>{
+    button(card,'继续试验草稿',async()=>{
       try{
         if(target&&target!==P.scope()){
           if(P.live())throw Error('工作区已变化，请从工程列表打开。');
           if(meaningful(T.capture()))storeTab();
           const doc=JSON.parse(localStorage.getItem(M.prefix+target));
           if(doc?.meta?.id!==target||doc.meta.rev!==data.meta.rev)throw Error('项目已更新，请从工程列表重新核对。');
-          P.open(target);
+          await P.open(target);
         }
         F.quick();
       }catch(e){alert(e.message);}
@@ -477,6 +480,6 @@ window.FieldSession=(()=>{
     tabSaved=true;T.restore(init);exp('Message').textContent='已恢复本标签页的独立草稿，请核对工况。';
   }
   draw();
-  queueMicrotask(()=>{recover();viewChanged();});
+  queueMicrotask(async()=>{await recover();viewChanged();});
   return {materialReview,calculation,available,focus,status,remember,standalone,changed,restored,committed,approve,next,replace,attach,inspect,result,stale,handleBack};
 })();

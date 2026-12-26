@@ -1,0 +1,61 @@
+html[data-access-locked] { overflow:hidden!important; background:var(--ui-bg)!important }
+html[data-access-locked] body > :not(#accessGate) { visibility:hidden!important; pointer-events:none!important }
+html[data-access-locked] body > :not(#accessGate) * { visibility:hidden!important }
+#accessGate::backdrop { background:var(--ui-bg) }
+#accessGate {
+  position:fixed; inset:0; box-sizing:border-box; margin:auto; border:1px solid var(--ui-border);
+  width:min(414px,calc(100vw - 32px)); max-width:none; padding:clamp(22px,6vw,36px);
+  max-height:calc(100dvh - 32px); overflow:auto; border-radius:20px;
+  color:var(--ui-text); background:var(--ui-surface);
+  box-shadow:0 12px 42px rgba(20,50,110,.08);
+  font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif; text-align:left
+}
+#accessGate .access-brand { display:flex; align-items:center; gap:12px; font-size:17px; font-weight:650 }
+#accessGate h1 { margin:28px 0 22px; font-size:25px; font-weight:650; line-height:1.35; color:var(--ui-text) }
+#accessGate label, #accessPanel label { display:block; font:inherit; color:var(--ui-text-2) }
+#accessGate input[type=password], #accessPanel input[type=password] {
+  display:block; width:100%; box-sizing:border-box; margin-top:7px; height:46px; padding:0 12px;
+  border-radius:9px; font-size:16px; color:var(--ui-text); background:var(--ui-surface);
+  border:1px solid var(--ui-border-2)
+}
+#accessGate input:focus, #accessPanel input:focus { outline:3px solid var(--ui-focus); border-color:var(--ui-primary) }
+#accessGate .access-options { display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:wrap; margin:10px 0 18px }
+#accessGate .access-options label { display:flex; align-items:center; min-height:36px; gap:7px; cursor:pointer }
+#accessGate #accessRemember { margin:0; width:17px; height:17px; min-height:0; accent-color:#2563eb }
+#accessGate .access-options span,#accessGate small { font-size:12px; color:var(--ui-muted) }
+#accessGate #accessSubmit, #accessPanel #accessChange {
+  background:#2563eb; color:white; cursor:pointer; font-size:16px; font-weight:600; border:0; border-radius:9px; min-height:44px
+}
+#accessGate #accessSubmit { width:100%; height:46px }
+#accessGate #accessSubmit:hover { background:#1d4ed8 }
+#accessGate #accessSubmit:disabled { opacity:.56;cursor:wait }
+#accessGate #accessHint, #accessFeedback { color:var(--ui-danger); font-size:13px; margin:8px 0; min-height:20px }
+#accessGate small { display:block; text-align:center }
+#accessPanel p { margin:8px 0 12px; font-size:14px; color:var(--ui-text-2) }
+#accessPanel details { margin-top:16px; border-top:1px solid var(--ui-border); padding-top:14px }
+#accessPanel summary { cursor:pointer; font-weight:600 }
+#accessPanel form { max-width:420px; display:grid; gap:12px; margin-top:14px }
+#accessPanel button { padding:9px 13px; border-radius:9px; margin:2px 0; color:var(--ui-text); background:var(--ui-surface-2); border:1px solid var(--ui-border) }
+#accessPanel #accessChange { font-size:14px }
+#accessPanel #accessFeedback { margin:0; color:var(--ui-primary) }
+html.cockpit-page header #wsCockpitTheme,html.cockpit-page header #accessLock { position:static; min-height:38px }
+html.cockpit-page[data-theme="light"] header { background:var(--ui-surface)!important }
+html.cockpit-page[data-theme="light"] header .ct-chip, html.cockpit-page[data-theme="light"] header .ct-seg .active { color:#1554ba!important }
+html[data-theme="dark"] #accessGate input[type=password],html[data-theme="dark"] #accessPanel input[type=password] { background:var(--ui-surface-2)!important; color:var(--ui-text)!important; border-color:var(--ui-border-2)!important }
+#accessGate label { margin:0 }
+#accessGate input[type=checkbox] {padding:0}
+@media(max-width:850px){
+  .ws-actions { gap:5px }
+  .ws-actions #wsTheme span,#accessLock span,.ws-bar .ws-title span { display:none }
+  .ws-actions .ws-icon-btn { min-width:36px; min-height:38px; padding:0 7px }
+  .ws-actions #wsNewTaskMobile { padding:0 9px; gap:3px }
+  .ws-title b { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+}
+@media(max-width:360px){.ws-actions #wsNewTaskMobile svg {display:none}}
+@media print { #accessPanel,#accessLock,#accessGate,html[data-access-locked] body {display:none!important} }
+html.cockpit-page[data-theme="light"] .ct-metric .v.cyan {color:#0e7490}
+html.cockpit-page[data-theme="light"] .ct-metric .v.green,html.cockpit-page[data-theme="light"] #ct_btn_save {color:#047857}
+html.cockpit-page[data-theme="light"] .ct-metric .v.amber {color:#a16207}
+html.cockpit-page[data-theme="light"] .ct-metric .v.purple {color:#6d28d9}
+html.cockpit-page[data-theme="light"] .ct-metric .v.red {color:#b91c1c}
+html.cockpit-page[data-theme="light"] .ct-metric .v.plain {color:var(--ui-text)}

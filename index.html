@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="light" data-access-locked>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>涂布工艺助手 · 公开版</title>
 <meta name="referrer" content="no-referrer">
+<style>html[data-access-locked] body > :not(#accessGate){visibility:hidden!important}</style>
 <script id="themeBoot">
 (function(){try{var m=localStorage.getItem('coating_theme_mode');if(m!=='dark'&&m!=='light')m='light';document.documentElement.setAttribute('data-theme',m);document.documentElement.style.colorScheme=m;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();
 </script>
@@ -29,12 +30,15 @@
 <link rel="stylesheet" href="assets/analysis.css?v=1224b">
 <link rel="stylesheet" href="assets/vhb.css?v=1223c">
 <link rel="stylesheet" href="assets/mobile.css?v=160">
-<link rel="stylesheet" href="assets/mobile-pwa.css?v=165">
-<script defer src="assets/mobile-app.js?v=165"></script>
-<script defer src="assets/mobile-pwa.js?v=165"></script>
-<link rel="stylesheet" href="assets/storage.css?v=1644">
-<link rel="stylesheet" href="assets/field.css?v=1643">
-<link rel="stylesheet" href="assets/workspace.css?v=166">
+<link rel="stylesheet" href="assets/mobile-pwa.css?v=167">
+<script defer src="assets/mobile-app.js?v=167"></script>
+<script defer src="assets/mobile-pwa.js?v=167"></script>
+<link rel="stylesheet" href="assets/storage.css?v=167">
+<link rel="stylesheet" href="assets/field.css?v=167">
+<link rel="stylesheet" href="assets/workspace.css?v=167">
+<link rel="stylesheet" href="assets/access-gate.css?v=167">
+<script defer src="assets/access-gate.js?v=167"></script>
+<link rel="stylesheet" href="assets/app-updater.css?v=167">
 </head>
 <body>
 <div id="legacyControls" hidden>
@@ -62,7 +66,7 @@
       <button data-view="doe">智能试验设计 DOE</button>
       <button data-view="analysis">工艺分析报告</button>
       <button data-view="chart">参数图表</button>
-      <button data-view="admin">本机数据与备份</button>
+      <button data-view="admin">我的 · 本机数据与备份</button>
       <button data-view="r1desk" id="r1Entry" type="button" title="工艺工作台：湿干转换 / 化学品结构卡 / 本地工艺记录">工艺工作台</button>
     </nav>
 </div>
@@ -274,7 +278,7 @@
   <section class="view" id="view-admin">
     <section class="card install-card" aria-labelledby="appName">
       <div class="app-title"><img src="assets/icons/icon-192.png" width="54" height="54" alt="">
-        <div><h2 id="appName">涂布工艺助手</h2><span id="appMode">V16.6 · 飞书工作台风格界面</span></div></div>
+        <div><h2 id="appName">涂布工艺助手</h2><span id="appMode">V16.7 · 公开版</span></div></div>
       <p id="packInfo" role="status">正在检查本机离线包…</p>
       <div class="pl-bar"><button id="installApp" type="button">安装到桌面</button><button id="updateApp" type="button">检查更新</button><button type="button" id="dataEntry">数据管理</button></div>
       <details id="installGuide"><summary>如何安装和离线使用</summary>
@@ -358,7 +362,7 @@
 <script defer src="assets/defects.min.js?v=1221"></script>
 <script defer src="assets/xlsx-lite.min.js?v=1221"></script>
 <script defer src="assets/search.min.js?v=1221"></script>
-<script defer src="assets/version.min.js?v=166"></script>
+<script defer src="assets/version.min.js?v=167"></script>
 <script defer src="assets/material-library.js?v=1640"></script>
 <script defer src="assets/material-tools.js?v=1221j"></script>
 <script defer src="assets/drying-capacity.js?v=1221i"></script>
@@ -369,14 +373,14 @@
 <script defer src="assets/decision-views.js?v=1643"></script>
 <script defer src="assets/engineering.js?v=1222c"></script>
 <script defer src="assets/engineering-views.js?v=1643"></script>
-<script defer src="assets/project-model.js?v=1644"></script>
-<script defer src="assets/project-life.js?v=1643"></script>
-<script defer src="assets/coating-native.js?v=1644"></script>
-<script defer src="assets/attachment-store.js?v=1644"></script>
-<script defer src="assets/project-backup.js?v=161"></script>
-<script defer src="assets/project-store.js?v=1644"></script>
-<script defer src="assets/storage-panel.js?v=1644"></script>
-<script defer src="assets/project-views.js?v=1644"></script>
+<script defer src="assets/project-model.js?v=167"></script>
+<script defer src="assets/project-life.js?v=167"></script>
+<script defer src="assets/coating-native.js?v=167"></script>
+<script defer src="assets/attachment-store.js?v=167"></script>
+<script defer src="assets/project-backup.js?v=167"></script>
+<script defer src="assets/project-store.js?v=167"></script>
+<script defer src="assets/storage-panel.js?v=167"></script>
+<script defer src="assets/project-views.js?v=167"></script>
 <script defer src="assets/selection-model.js?v=1643"></script>
 <script defer src="assets/selection-views.js?v=1643"></script>
 <script defer src="assets/analysis-desk.js?v=1643"></script>
@@ -385,12 +389,13 @@
 <script defer src="assets/route-model.js?v=1222d"></script>
 <script defer src="assets/offline-enhance.js?v=1644"></script>
 <script defer src="assets/desk-shell.js?v=166"></script>
-<script defer src="assets/workspace-ui.js?v=166"></script>
+<script defer src="assets/workspace-ui.js?v=167"></script>
 <script defer src="assets/route-page.js?v=1222d"></script>
-<script defer src="assets/field-tools.js?v=1644"></script>
-<script defer src="assets/field-studio.js?v=1644"></script>
-<script defer src="assets/field-session.js?v=1643"></script>
-<script defer src="assets/batch-book.js?v=1644"></script>
-<script defer src="assets/field-pdf.js?v=1644"></script>
+<script defer src="assets/field-tools.js?v=167"></script>
+<script defer src="assets/field-studio.js?v=167"></script>
+<script defer src="assets/field-session.js?v=167"></script>
+<script defer src="assets/batch-book.js?v=167"></script>
+<script defer src="assets/field-pdf.js?v=167"></script>
+<script defer src="assets/app-updater.js?v=167"></script>
 </body>
 </html>

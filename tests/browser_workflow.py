@@ -1,3 +1,4 @@
+from access_helper import unlock
 from playwright.sync_api import sync_playwright
 import http.server,threading,os
 from pathlib import Path
@@ -32,6 +33,7 @@ with sync_playwright() as pw:
    for k,v in values.items():val('dialog[open] [aria-label^="'+k+'"]',v)
    dlg('保存参数')
   p.goto(url)
+  unlock(p)
   if scenario=='order':
    hit('预览虚构工况')
    val('dialog [aria-label="面积良率 %"]',90)

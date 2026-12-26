@@ -4,6 +4,23 @@ const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:a
 const src=fs.readFileSync('sw.js','utf8');
 const hash=raw=>crypto.createHash('sha256').update(raw).digest('hex');
 const files=JSON.parse(src.match(/const FILES=(\{[\s\S]+?\n\});/)[1]);
+const release=JSON.parse(fs.readFileSync('version.json','utf8'));
+assert(!('version.json' in files),'The update manifest must never be precached');
+for(const path of ['access-gate.js','access-gate.css','app-updater.js','app-updater.css','coating-native.js']){
+  assert(files['assets/'+path],path+' missing from offline package');
+}
+const version=fs.readFileSync('assets/version.min.js','utf8');
+assert(version.includes(release.webVersion)&&version.includes(release.buildDate));
+assert(release.webVersion.endsWith('-public-'+release.versionName));
+assert(Array.isArray(release.changelog)&&release.changelog.length);
+assert.equal(typeof release.forceUpdate,'boolean');
+assert.equal(typeof release.minSupportedVersion,'string');
+assert(Number.isSafeInteger(release.androidVersionCode)&&release.androidVersionCode>=0);
+assert.equal(typeof release.androidVersionName,'string');
+if(release.apkUrl||release.apkSha256){
+  assert(release.androidVersionCode&&release.androidVersionName&&/^https:\/\//.test(release.apkUrl));
+  assert.match(release.apkSha256,/^[a-f0-9]{64}$/i);
+}else assert(release.apkUrl===''&&release.apkSha256==='');
 for(const path of Object.keys(files)){
   assert.match(path,/^(?:(?:assets|twin|charts)\/[a-z0-9.\/-]+\.(?:js|css|html|png|svg|webmanifest)|(?:integrated|index)\.html|app\.webmanifest|manifest\.webmanifest)$/);
   assert(!path.includes('..'));

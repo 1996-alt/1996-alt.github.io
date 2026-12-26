@@ -1,5 +1,6 @@
 """Scheme A workspace UI checks. Local HTTP, synthetic data, light and dark."""
 from pathlib import Path
+from access_helper import unlock
 from playwright.sync_api import sync_playwright
 import http.server, threading, os, json
 
@@ -29,6 +30,7 @@ def exercise(browser, base):
             attach(page, bag)
             page.set_default_timeout(25000)
             page.goto(base + 'index.html', wait_until='domcontentloaded')
+            unlock(page)
             page.evaluate("mode => localStorage.setItem('coating_theme_mode', mode)", mode)
             page.reload(wait_until='domcontentloaded')
             page.wait_for_selector('#sideNav')
@@ -108,6 +110,7 @@ def exercise(browser, base):
     context = browser.new_context(viewport={'width': 1440, 'height': 900})
     page = context.new_page()
     page.goto(base + 'index.html', wait_until='domcontentloaded')
+    unlock(page)
     page.evaluate("localStorage.setItem('coating_theme_mode', 'dark')")
     bag = {'page': [], 'console': [], 'http': []}
     attach(page, bag)
@@ -131,7 +134,7 @@ if __name__ == '__main__':
         threading.Thread(target=server.serve_forever, daemon=True).start()
         base = 'http://127.0.0.1:%s/' % server.server_port
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True)
+            browser = pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL','chromium'),headless=True)
             try:
                 print(json.dumps(exercise(browser, base), ensure_ascii=False, indent=2))
             finally:
