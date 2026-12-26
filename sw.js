@@ -1,8 +1,8 @@
 // Explicit public file list. Regenerate the integrity table with node tests/pack.cjs --write.
 'use strict';
 const FILES={
-  "app.webmanifest": "ccaf9573e722c8b2b139c72bd2a9dc164b75756e75287240d9e4a133083d9e8e",
-  "manifest.webmanifest": "63d20166a3d2009a9e024fe40bdcf87ba46ddc692eaea6402f3398acd7e4dade",
+  "app.webmanifest": "2e65ed71be8c1930b0e5c2350ee929588229d80a95f434166a857f711ee30107",
+  "manifest.webmanifest": "cb1d29dae7c3106221d1790a7ab7854eeb83d12e541eab6be0018efc0943db92",
   "assets/icons/icon.svg": "e075460cffe270cb2e7cf5ce9058162dda01a9c0f7e136cab0e4437285271eda",
   "assets/icons/icon-192.png": "df98147e6552bf5ed1a6d1f7d007c20298fbc67acc17b791d0e753cfb568ec6c",
   "assets/icons/icon-512.png": "d858eb9414b3d39a8c6c2b7060137ef310504378012d899e6bf24346cf2cbb97",
@@ -58,7 +58,7 @@ const FILES={
   "assets/material-library.js": "dcf5f873f3ccd154234b441bd493f7d4d762cf2dac67de218317dadfd2dbcf21",
   "assets/material-tools.js": "e758d7902754ec0376e8616d304d457008a5fbc815f347ec58a21b933953d5b3",
   "assets/materials.css": "d7c7b6bc4fc55d812d4fc9b48a0072528ce3f6052e7ebc292fa8af7235cdf9a9",
-  "assets/mobile-app.js": "a9dd27a394f0661f525965a47b329a52f2f0c71d0609287db6dcc2c73201f562",
+  "assets/mobile-app.js": "014e02cbc1feb7fd61d00d1e170dd291a99a25c04bb48ac68374b04efb250474",
   "assets/mobile.css": "0ee29e612704c28ac67fbe0dd8f800defc19988f5094febb1fa9880f248d873d",
   "assets/offline-enhance.css": "86747eb3871c8859c5f3860eb382f1e79bb06417cfefd4ab5600b1bea524b2c5",
   "assets/offline-enhance.js": "aabdab6d7be54549df670aa3b0718c2763c53f80eb5d856c42ba523dc0128174",
@@ -99,18 +99,20 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "58a1f2e202c67730e0b9d8db26cb514cdd81caacac00f15550faccadcfb5dff4",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "cbba9d58942cf6330fa104398da9ac55a310301e87c7d305886f7f7e2991881f",
+  "assets/version.min.js": "831c1f8c900ec18c9f75d921613f43bd429209acab73affe975bf02e6bf86e4e",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
+  "assets/workspace.css": "5175c332dece0fe2508672ee526423ec51db6236f1cdbe66862eecdb682e421e",
+  "assets/workspace-ui.js": "3c8375627a5329d4c052be4429544efbe4f794d86463afa949866fade662d1a6",
   "assets/vhb.css": "f97a4b86d4f1ef161718644a4f6dcdff1f795ce07aa5930ed42830d8830ec34a",
   "assets/waterborne.js": "a661a561ac60efb8f16921f6b6f9d01b43bb73d3437c95bcdc344e3470c7d272",
   "assets/xlsx-lite.min.js": "77f0acc7c4b52d6b6e4d70c329e8e97046d2c176945ac05ad9d8e12ffd3ebc74",
-  "charts/solvent-lel.html": "80cf33f327dc6e56ba4ebdfc939da8e70fa361665fc859a3f117439e9617f7c2",
-  "index.html": "8e9e819296b3bb5da4e66102a262320abc6f1a5865908180a40bd3789fcd8b90",
-  "integrated.html": "266d75b93a3eefa2bf53fe5fa6c57d0ee931f8f28e07daf708c4286a813bf5ac",
-  "twin/coating-line-cockpit.html": "b3321056cd6ef6f438c110a56a08832253ac06258ee82e259dd613fe46b750ff"
+  "charts/solvent-lel.html": "c2fe3e529509ef4967fbf3b4d2e54a96996e463bbeb1a388a52b986a01268c62",
+  "index.html": "f4b518baa60ab3b3ade2e953d86836e7e00c9eefb921cb181416b92f2fc18289",
+  "integrated.html": "8cfa92c0cc8b480515d829302c45f895f87ee47ce71eecba4f7e567ad03abdfc",
+  "twin/coating-line-cockpit.html": "208f41e1b5005c3d9ca9304ecffe2bc5602783eac2212143bfd8559e563d5e1d"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'609018777f739e0d0bed';
+const CACHE=PREFIX+'e6895f2335550a26c168';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');

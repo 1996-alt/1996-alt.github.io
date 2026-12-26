@@ -25,7 +25,7 @@ def exercise(b,url,local):
  p.on('dialog',lambda d:d.accept())
  p.goto(url,wait_until='domcontentloaded',timeout=70000)
  p.wait_for_function('navigator.serviceWorker.controller && document.querySelector("#packInfo.ready")',timeout=100000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.5')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.6')
  cache=p.evaluate('caches.keys()')
  assert len(cache)==1,cache
  dock=lambda k:p.evaluate('key=>document.querySelector("#sideNav [data-key=\\""+key+"\\"]").click()',k)
@@ -96,7 +96,7 @@ def exercise(b,url,local):
  assert count()==2
  assert all('TEST-OFFLINE' not in path and method=='GET' for method,path in outgoing)
  keys=p.evaluate('async()=> (await (await caches.open((await caches.keys())[0])).keys()).map(k=>k.url)')
- assert len(keys)==107 and all('?' not in k and k.startswith(url) for k in keys)
+ assert len(keys)==109 and all('?' not in k and k.startswith(url) for k in keys)
  for width in [320,375,430,768]:
   p.set_viewport_size(dict(width=width,height=800))
   for m in ['dashboard','chem','calc','projects','admin']:

@@ -6,8 +6,8 @@
   "start_url": "./index.html?source=pwa",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f7f6",
-  "theme_color": "#0f6c62",
+  "background_color": "#F5F7FA",
+  "theme_color": "#2563EB",
   "description": "在本机查询涂布材料、计算工艺参数、记录试验并生成工程报告。",
   "icons": [
     {

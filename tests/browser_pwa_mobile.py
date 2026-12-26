@@ -32,8 +32,8 @@ def exercise(browser, base):
     assert manifest['short_name'] == '涂布助手'
     assert manifest['start_url'] == './index.html?source=pwa'
     assert manifest['display'] == 'standalone'
-    assert manifest['theme_color'] == '#0f6c62'
-    assert manifest['background_color'] == '#f5f7f6'
+    assert manifest['theme_color'] == '#2563EB'
+    assert manifest['background_color'] == '#F5F7FA'
     results['manifest_icons'] = 'HTTP 200'
 
     errors = []

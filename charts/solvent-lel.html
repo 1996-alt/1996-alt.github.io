@@ -1,11 +1,18 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>单一溶剂的 25% LEL 折算浓度</title>
+<script id="themeBoot">
+(function(){try{var m=localStorage.getItem('coating_theme_mode');if(m!=='dark'&&m!=='light')m='light';document.documentElement.setAttribute('data-theme',m);document.documentElement.style.colorScheme=m;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();
+</script>
+<link rel="stylesheet" href="../assets/workspace.css?v=166">
 <style>
-:root{color-scheme:light;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#1d293b;background:#fff;--line:#e6ebf1;--muted:#506278;--accent:#1461bc}
+:root{color-scheme:light;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#0F172A;background:#F5F7FA;--line:#E5E7EB;--muted:#64748B;--accent:#2563EB}
+html[data-theme="dark"]{color-scheme:dark;color:#F1F5F9;background:#0F141C;--line:#263143;--muted:#94A3B8;--accent:#3B82F6}
+html[data-theme="dark"] body,html[data-theme="dark"] button,html[data-theme="dark"] input,html[data-theme="dark"] .action{background:#161D28;color:#F1F5F9;border-color:#263143}
+html[data-theme="dark"] .note{background:#1C2534;color:#CBD5E1}
 *{box-sizing:border-box}
 body,h1,p{margin:0}
 main{width:min(100%,1060px);margin:auto;padding:18px}

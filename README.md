@@ -2,6 +2,12 @@
 
 [打开工作台](https://1996-alt.github.io/) · [路线估算与报告](https://1996-alt.github.io/integrated.html) · [计算工具](https://1996-alt.github.io/index.html?view=calc) · [溶剂与材料](https://1996-alt.github.io/index.html?view=chem&sec=solvent)
 
+## 2026.12.26 V16.6 方案 A 飞书工作台风格界面升级与深色模式
+
+界面升级只改视觉与布局，不改计算、工程数据结构或本机存储格式。宽屏使用左侧分组导航、顶栏标题、浅色 / 深色切换和「+ 新建任务」。首页提供四列指标与待办 / 工具分区。手机继续使用原底部导航与全屏离线。驾驶舱在嵌入或独立打开时跟随同一主题。
+
+- **验证**　运行 `node tests/pack.cjs`、既有 Node / 浏览器回归，以及 `python tests/browser_workspace.py`。测试只使用合成数据。
+
 ## 2026.12.25 V16.5 手机端体验与 PWA 全屏离线版
 
 手机浏览器可直接使用。安卓 Chrome 可按提示安装；iPhone 请用 Safari 打开后点分享 → 添加到主屏幕。首次安装后请保持联网，待离线包就绪再断网。公开版继续只收录脱敏资料与计算工具。

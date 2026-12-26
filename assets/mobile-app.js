@@ -10,7 +10,7 @@
   function draw(){
     standalone=display.matches||navigator.standalone===true;
     const offline=!navigator.onLine,waiting=registration?.waiting;
-    $('appMode').textContent='V16.5 · '+(standalone?'桌面应用':installing?'已请求安装':'浏览器版');
+    $('appMode').textContent='V16.6 · '+(standalone?'桌面应用':installing?'已请求安装':'浏览器版');
     $('installApp').hidden=standalone||installing;
     $('installApp').textContent=promptEvent?'安装到桌面':'查看安装步骤';
     $('updateApp').disabled=offline||changing;

@@ -18,7 +18,7 @@ def exercise(browser,url,local=True):
   if block:p.add_init_script("Object.defineProperty(window,'indexedDB',{value:undefined})")
   p.goto(url,timeout=60000)
   p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=90000)
-  assert p.evaluate('APP_VERSION.v').endswith('public-16.5')
+  assert p.evaluate('APP_VERSION.v').endswith('public-16.6')
   return p
  p=new()
  def hit(name,scope=None):
@@ -83,7 +83,7 @@ def exercise(browser,url,local=True):
  wait('已迁移 2 项')
  copies=logs();assert len(copies)==2 and not {r[0] for r in rows}&{r[0] for r in copies}
  assert p.evaluate('ProjectStore.inventory().working.size')==0
- hit('放回工作区',p.locator('.db-item').filter(has_text='SECOND'));wait('放回工作区')
+ hit('放回工作区',p.locator('.db-item').filter(has_text='SECOND'));wait('已放回工作区')
  nav('projects');hit('打开项目');assert 'SECOND' in p.locator('.view.active').inner_text()
  nav('projects');hit('返回临时工作区');load_panel()
  assert p.evaluate("""async()=>{
