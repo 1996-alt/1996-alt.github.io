@@ -20,10 +20,10 @@ class Local(http.server.SimpleHTTPRequestHandler):
         if not self.release or path not in ('/version.json','/assets/version.min.js','/sw.js'):
             return super().do_GET()
         old = Path('assets/version.min.js').read_text(encoding='utf8').encode()
-        new = old.replace(b'16.8.0', b'16.10')
+        new = old.replace(b'16.8.1', b'16.10')
         if path == '/version.json':
             doc = json.loads(Path('version.json').read_bytes())
-            doc.update(webVersion='2026.12.26-public-16.10',versionName='16.10',changelog=['Synthetic update'])
+            doc.update(webVersion='2026.12.27-public-16.10',versionName='16.10',changelog=['Synthetic update'])
             body = json.dumps(doc).encode()
         elif path == '/sw.js':
             digest = lambda data: hashlib.sha256(data).hexdigest().encode()
@@ -95,7 +95,7 @@ def exercise(browser, url):
     L('#versionCheck').click()
     expect(L('#updateBanner')).to_be_visible(timeout=60000)
     expect(L('#releaseNotes')).to_contain_text('Synthetic update')
-    assert p.evaluate("APP_VERSION.v.endsWith('16.8.0')")
+    assert p.evaluate("APP_VERSION.v.endsWith('16.8.1')")
     with p.expect_navigation(timeout=90000):
         L('#applyUpdate').click()
     p.wait_for_function("document.querySelector('#packInfo.ready')&&!AppUpdater.state().changing",timeout=90000)

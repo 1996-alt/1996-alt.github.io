@@ -84,23 +84,130 @@
   byId('deskShell').append(dock);
   const rail = byId('rail'), open = byId('openRail'), shade = byId('shade');
   const small = matchMedia('(max-width: 850px)');
+  const nav=byId('sideNav'),close=byId('closeRail');
+  const groupsBar=document.createElement('nav');
+  groupsBar.id='railSections';groupsBar.setAttribute('aria-label','跳到分组');
+  nav.before(groupsBar);
+  const sections=[...nav.querySelectorAll('section')];
+  const prefersStill=matchMedia('(prefers-reduced-motion:reduce)');
+  function highlight(i){
+    if(groupsBar.children[i]?.hasAttribute('aria-current'))return;
+    for(const b of groupsBar.children)b.removeAttribute('aria-current');
+    const button=groupsBar.children[i];
+    if(!button)return;
+    button.setAttribute('aria-current','true');
+    if(button.offsetLeft<groupsBar.scrollLeft||button.offsetLeft+button.offsetWidth>groupsBar.scrollLeft+groupsBar.clientWidth)
+      groupsBar.scrollTo({left:button.offsetLeft-8,behavior:'instant'});
+  }
+  sections.forEach((section,i)=>{
+    const b=document.createElement('button');
+    b.type='button';b.textContent=groups[i][0];section.id='railGroup'+i;
+    b.setAttribute('aria-controls',section.id);
+    b.setAttribute('aria-label','跳到'+groups[i][0]+'分组');
+    b.onclick=()=>{
+      nav.scrollTo({top:section.offsetTop,behavior:prefersStill.matches?'instant':'smooth'});
+      highlight(i);
+      section.querySelector('a').focus({preventScroll:true});
+    };
+    groupsBar.append(b);
+  });
+  open.title='展开导航，也可在页面向右滑动';
+  let gesture=null,anim=0,blockTapUntil=0;
   function menu(value, focus = true) {
     const show = small.matches && value;
+    cancelAnimationFrame(anim);gesture=null;
+    rail.classList.remove('rail-drag');shade.classList.remove('rail-drag');
+    rail.style.removeProperty('transform');shade.style.removeProperty('opacity');
     rail.classList.toggle('revealed', show);
     rail.inert = small.matches && !show;
     shade.hidden = !show;
     open.setAttribute('aria-expanded', String(show));
-    document.body.classList.toggle('menu-open', show);
-    document.querySelectorAll('main,footer,.context-bar,#mobileDock,#pwaDock').forEach(el => el.inert = show);
-    if (focus && small.matches) (show ? byId('closeRail') : open).focus({preventScroll:true});
+    document.body.classList.toggle('menu-open',show);
+    document.querySelectorAll('main,footer,.context-bar,#mobileDock,#pwaDock,#trialBack,#updateBanner').forEach(el => el.inert = show);
+    if(show){
+      const current=nav.querySelector('a[aria-current]');
+      if(current){
+        const top=current.offsetTop;
+        if(top<nav.scrollTop||top+current.offsetHeight>nav.scrollTop+nav.clientHeight)
+          nav.scrollTop=top-Math.max(50,nav.clientHeight*.3);
+        highlight(sections.indexOf(current.closest('section')));
+      }
+    }
+    if (focus && small.matches) (show ? close : open).focus({preventScroll:true});
   }
   open.onclick = () => menu(true);
-  shade.onclick = byId('closeRail').onclick = () => menu(false);
+  shade.onclick = close.onclick = () => menu(false);
   small.addEventListener('change', () => menu(false, false));
   document.addEventListener('keydown', e => {
     if (!shade.hidden && e.key === 'Escape') { e.preventDefault(); menu(false); }
   });
-  menu(false, false);
+  // 只锁定已经明确的水平手势。系统边缘、控件及横向滚动内容交给原生浏览器处理。
+  const paused=()=>!small.matches||!window.AccessGate?.unlocked||document.body.inert||
+    document.body.classList.contains('touch-keyboard')||document.querySelector('dialog[open],#wsTaskSheet.open,#pwaMore.open');
+  function cancel(){
+    if(gesture)menu(gesture.wasOpen,false);
+  }
+  function start(e){
+    blockTapUntil=0;
+    if(gesture)cancel();
+    if(e.touches.length!==1||paused()||window.visualViewport?.scale>1.01)return;
+    const touch=e.touches[0],x=touch.clientX,y=touch.clientY;
+    const wasOpen=rail.classList.contains('revealed');
+    if(x<20||x>innerWidth-20||!wasOpen&&x>innerWidth*.78)return;
+    if(e.target.closest('input,textarea,select,video,canvas,iframe,[contenteditable],[role=slider],#railSections,#pwaDock,#mobileDock,.trial-submit,[data-no-swipe]'))return;
+    for(let n=e.target;n&&n!==document.body;n=n.parentElement){
+      if(n.scrollWidth>n.clientWidth+2&&/^(auto|scroll)$/.test(getComputedStyle(n).overflowX))return;
+    }
+    gesture={x,y,wasOpen,id:touch.identifier,start:e.timeStamp,dx:0,drag:false};
+  }
+  function move(e){
+    const g=gesture;
+    if(!g)return;
+    const t=e.touches[0];
+    if(e.touches.length!==1||t.identifier!==g.id||!e.cancelable){cancel();return;}
+    const dx=t.clientX-g.x,dy=Math.abs(t.clientY-g.y);
+    if(!g.drag){
+      if(Math.max(Math.abs(dx),dy)<8)return;
+      if((g.wasOpen?-dx:dx)<Math.max(8,dy*1.45)||paused()){gesture=null;return;}
+      g.drag=true;
+      g.width=rail.offsetWidth;
+      rail.classList.add('rail-drag');shade.classList.add('rail-drag');
+      shade.hidden=false;
+    }
+    e.preventDefault();g.dx=dx;
+    cancelAnimationFrame(anim);
+    anim=requestAnimationFrame(()=>{
+      if(gesture!==g)return;
+      const shown=Math.min(g.width,Math.max(0,(g.wasOpen?g.width:0)+g.dx));
+      rail.style.transform='translate3d('+(shown-g.width)+'px,0,0)';
+      shade.style.opacity=String(shown/g.width);
+    });
+  }
+  function finish(e){
+    const g=gesture;
+    if(!g)return;
+    if(!g.drag){gesture=null;return;}
+    const distance=g.wasOpen?-g.dx:g.dx;
+    const elapsed=Math.max(1,e.timeStamp-g.start);
+    const toggle=distance>g.width*.31||distance>44&&distance/elapsed>.48;
+    if(e.cancelable)e.preventDefault();
+    blockTapUntil=performance.now()+320;
+    menu(toggle?!g.wasOpen:g.wasOpen,toggle);
+  }
+  document.addEventListener('touchstart',start,{capture:true,passive:true});
+  document.addEventListener('touchmove',move,{capture:true,passive:false});
+  document.addEventListener('touchend',finish,{capture:true,passive:false});
+  document.addEventListener('touchcancel',cancel,{capture:true,passive:true});
+  document.addEventListener('click',e=>{
+    if(e.detail&&performance.now()<blockTapUntil&&e.sourceCapabilities?.firesTouchEvents){
+      e.preventDefault();e.stopImmediatePropagation();
+    }
+  },true);
+  document.addEventListener('coating:locked',()=>menu(false,false));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
+  window.addEventListener('orientationchange',()=>menu(false,false));
+  window.addEventListener('pagehide',()=>menu(false,false));
+  menu(false,false);
   const keys = Object.keys(labels);
   function getContext() { return Object.fromEntries(keys.map(k => [k, byId(k).value])); }
   function setContext(c) { keys.forEach(k => { byId(k).value = c[k]; }); }
@@ -151,7 +258,10 @@
     document.dispatchEvent(new Event('desk-context'));
     if (!saved) status('未能保存', true);
   }));
-  window.Desk = {getContext, setContext, status, reflect};
+  window.Desk = {getContext, setContext, status, reflect, closeMenu(){
+    if(!small.matches||shade.hidden)return false;
+    menu(false);return true;
+  }};
   function sync() {
     const current = document.body.dataset.view==='route'&&showingReport?'report':document.body.dataset.view;
     if(document.body.dataset.view!=='route')reflect();

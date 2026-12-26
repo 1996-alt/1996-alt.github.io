@@ -20,7 +20,7 @@ def exercise(b,url):
  p.goto(url,timeout=70000)
  unlock(p)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.8.0')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.8.1')
  c.set_offline(True);p.reload()
  def dlg(n):hit(n,'dialog[open]:last-of-type')
  def v(k):return L('#exp'+k).input_value()
@@ -43,7 +43,7 @@ def exercise(b,url):
  setfields(Batch='B-1642',Speed=25,Flow=1500,Width=1200,Wet=50,Gap=90,Dry=21,Defect=1)
  hit('保存试验');hit('批次管理');dlg('批次详情')
  assert '待办 1' in L('.batch-book').inner_text()
- L('.batch-book summary').click();p.get_by_label('批次备注').fill('DRAFT-CHECK')
+ L('.batch-book summary').filter(has_text='批次信息').click();p.get_by_label('批次备注').fill('DRAFT-CHECK')
  dlg('返回批次列表');dlg('批次详情')
  assert p.get_by_label('批次备注').input_value()=='DRAFT-CHECK'
  p.get_by_label('跟进状态').select_option('结束');dlg('保存批次信息')

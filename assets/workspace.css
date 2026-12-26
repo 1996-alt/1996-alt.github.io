@@ -643,3 +643,88 @@ html[data-theme="dark"] #view-slot :is(.sl-line-inputs,.sl-line-out,.sl-metric,.
 }
 html[data-theme="dark"] #view-slot .sl-warning {background:var(--ui-warning-soft);color:var(--ui-warning)}
 html[data-theme="dark"] #view-slot :is(.sl-state.ok,.sl-alarm.ok) {background:var(--ui-success-soft);color:var(--ui-success)}
+
+/* 工作区抽屉独立滚动，正文和底栏保持原位置。 */
+#railSections {display:none}
+.report-trace :is(.pl-grid,.pl-bar,.pl-grid > *,.pl-bar > *) {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.report-trace select {width:100%;max-width:100%}
+.report-trace .pl-bar button {white-space:normal}
+@media print {.report-trace {display:none!important}}
+@media screen and (max-width:850px){
+  html {overscroll-behavior-x:contain}
+  #rail {
+    z-index:321; width:min(334px,87vw);padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px));
+    padding-left:calc(12px + env(safe-area-inset-left,0px));overflow:hidden;overscroll-behavior:contain;
+    background:var(--ui-surface);border:0;border-radius:0 20px 20px 0;
+    transition:transform .25s cubic-bezier(.22,.85,.3,1),box-shadow .24s;
+  }
+  #rail.revealed {box-shadow:12px 0 36px rgba(8,20,40,.16)}
+  #rail .desk-logo {margin:0 0 4px;padding:0 2px}
+  #closeRail {width:44px;color:var(--ui-text-2);background:var(--ui-surface-2);border-radius:12px;line-height:1}
+  #railSections {position:relative;display:grid;grid-template-columns:1.45fr repeat(6,minmax(0,1fr));align-items:center;gap:1px;overflow-x:auto;scrollbar-width:none;flex:none;padding-block:6px;border-bottom:1px solid var(--ui-border)}
+  #railSections button {font:inherit;flex:none;font-size:13px;font-weight:550;min-height:44px;border-radius:10px;border:none;background:transparent;color:var(--ui-text-2);padding:0;min-width:0;white-space:nowrap}
+  #railSections button[aria-current] {color:var(--ui-primary);background:var(--ui-primary-soft)}
+  #sideNav {position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #sideNav section {position:static;padding-bottom:5px}
+  #sideNav h2 {font-size:12px;padding-top:11px}
+  #sideNav a {min-height:46px;font-size:15px;gap:13px;padding-left:13px}
+  #sideNav a svg {width:20px;height:20px}
+  #sideNav a:active,#railSections button:active {background:var(--ui-primary-soft)}
+  #rail .rail-meta {padding:10px 6px 2px}
+  #shade,#shade[hidden] {display:block;z-index:320;background:rgba(10,22,43,.42);transition:opacity .23s ease,visibility .23s;touch-action:none}
+  #shade[hidden] {visibility:hidden;opacity:0;pointer-events:none}
+  #rail.rail-drag,#shade.rail-drag {transition:none;will-change:transform,opacity}
+  body.menu-open {overflow:hidden;overscroll-behavior:none}
+  .report-trace .pl-grid {grid-template-columns:minmax(0,1fr)!important}
+  .report-trace .pl-bar button {min-height:44px}
+  :is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button {transition:background-color .15s,transform .12s}
+  :is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button:active {transform:scale(.97)}
+}
+@media screen and (max-width:850px) and (prefers-reduced-motion:reduce){
+  #rail,#shade,#shade[hidden],:is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button {transition:none!important}
+  :is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button:active {transform:none}
+}
+
+/* 批次物性与现场实测分栏，窄屏保留完整单位和出处。 */
+.material-record {margin:10px 0;padding:0 12px;border:1px solid var(--ui-border);border-radius:12px;background:var(--ui-surface-2);overflow-wrap:anywhere}
+.material-record summary {cursor:pointer;min-height:44px;padding:12px 0;font-size:14px;font-weight:600;color:var(--ui-primary)}
+.material-record .ref-row {display:grid;grid-template-columns:minmax(110px,.8fr) minmax(0,1.4fr);gap:4px 10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--ui-border);font-size:13px;color:var(--ui-text)}
+.material-record .ref-row :is(a,small) {grid-column:1/-1;font-size:12px;line-height:1.65}
+.material-record .ref-row a {color:var(--ui-primary);text-underline-offset:3px}
+.field-dialog .measure-warning {line-height:1.6;font-size:13px;color:var(--ui-warning);margin:6px 0}
+.field-dialog .measure-inputs :is(label,input,select) {min-width:0;max-width:100%}
+@media(max-width:520px){
+  .material-record .ref-row {grid-template-columns:1fr}
+  .field-dialog .measure-inputs {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .field-dialog .measure-inputs :is(input,select) {font-size:16px;min-height:44px}
+}
+
+#calcIo {background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:14px;padding:12px;color:var(--ui-text)}
+#calcIo .excel-bar,#calcIo .excel-sub {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#calcIo .excel-bar strong {font-size:14px;margin-right:auto}
+#calcIo .excel-sheet :is(button,select) {color:var(--ui-primary);background:var(--ui-primary-soft);border:1px solid transparent;border-radius:10px;min-height:38px;font-size:14px;font-weight:550;padding:6px 14px;cursor:pointer}
+#calcIo #excelImport {background:var(--ui-primary);color:var(--ui-on-primary,#fff)}
+#calcIo .excel-sub {margin-top:6px;font-size:12px;color:var(--ui-muted)}
+#calcIo .excel-sub button {background:transparent;padding:0 2px;font-size:13px;min-height:32px}
+#calcIo .excel-sub select {background:var(--ui-surface-2);color:var(--ui-text);margin-left:auto}
+#calcIo .excel-sheet button:hover {border-color:currentColor}
+#calcIo .excel-sheet [hidden] {display:none!important}
+#calcIo .calc-io-bar {border-top:1px solid var(--ui-border);margin-top:8px;padding-top:10px}
+#excelMessage:not(:empty) {padding:9px 10px;background:var(--ui-surface-2);color:var(--ui-text);border-radius:8px;margin-top:6px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#calcIo #excelMessage.bad {color:var(--ui-warning);background:var(--ui-warning-soft)}
+@media(max-width:620px){
+  #calcIo {padding:10px}
+  #calcIo .excel-bar {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #calcIo .excel-bar strong {grid-column:1/-1}
+  #calcIo .excel-sheet :is(button,select) {min-height:44px;padding:6px 4px}
+  #calcIo .excel-sub {justify-content:space-between;gap:4px}
+  #calcIo .excel-sub button {min-height:44px}
+  #calcIo .excel-sub select {margin:0;font-size:16px}
+}
+
+#calcResult .result-head {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#calcResult .excel-save {padding:6px 10px;min-height:38px;color:var(--ui-primary);background:var(--ui-surface);border-radius:10px;border:1px solid var(--ui-border);font-size:13px;font-weight:550;cursor:pointer}
+html[data-theme=dark] #materialLink {background:var(--ui-surface-2);border-color:var(--ui-border)}
+html[data-theme=dark] :is(#calcIo .excel-sheet button,#calcResult .excel-save,.material-record summary,.material-record a,#railSections button[aria-current]) {color:#93c5fd}
+html[data-theme=dark] #calcIo #excelImport {background:#2563eb;color:white}
+@media(max-width:620px) {#calcResult .excel-save {min-height:44px}}

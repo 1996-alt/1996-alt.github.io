@@ -197,7 +197,8 @@ window.createSelectionViews=function(ui){
     const h=panel(article,'工程总结 · '+m.id.slice(0,8));h.classList.add('eng-hero');
     const tr=w.Projects.data().trials,rows=M.agenda(s,tr,w.Projects.data()),p=M.progress(s,tr,rows);
     const active=M.retain(s).find(v=>v.id===g.formulaId);
-    txt(h,[m.stage,formula(g),'配方 '+s.versions.length+' 版','已核 DOE '+p.done+'/'+p.points+' 点','常规试验 '+tr.filter(t=>!t.example&&!t.plan?.example).length+' 条'].join(' · '));
+    const counts=M.trialStats(tr);
+    txt(h,[m.stage,formula(g),'配方 '+s.versions.length+' 版','已核 DOE '+p.done+'/'+p.points+' 点','常规试验 '+counts.total+' 条','独立批次 '+counts.batches+' 批','同批复测 '+counts.retests+' 次'].join(' · '));
     if(g.trialDemo)err(h,'当前为示例工况，仅供演示。');
     if(reverse?.demo&&!g.trialDemo)err(h,'反推含示例参数，仅供演示。');
     if(p.examples||s.batches?.some(b=>b.demo))txt(h,'进度包含标记的示例记录。');

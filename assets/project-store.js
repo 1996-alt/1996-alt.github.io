@@ -178,6 +178,61 @@ window.ProjectStore=(()=>{
       end(true);
     }));
   }
+  // 只记录加密备份的结果、范围和时间，不记录工程名称、文件路径或工程内容。
+  const receiptKey='coating.encrypted.exports.v1';
+  const announce=()=>window.dispatchEvent(new Event('coating:backup-changed'));
+  function receipts(){
+    try{
+      const rows=JSON.parse(localStorage.getItem(receiptKey)||'[]');
+      return Array.isArray(rows)?rows.filter(r=>r&&typeof r.id==='string'&&Number.isSafeInteger(r.rev)&&
+        Number.isFinite(Date.parse(r.at))&&['saved','requested'].includes(r.result)):[];
+    }catch{return [];}
+  }
+  function recordExport(rows,result,part=1,total=1,transfer=''){
+    if(!['requested','saved'].includes(result))return;
+    const at=M.now(),map=new Map(),prior=receipts();
+    for(const {id,rev} of rows){
+      const item=map.get(id)||{id,at,rev,count:0,part,total,result,transfer};
+      item.rev=Math.max(rev,item.rev);item.count++;map.set(id,item);
+    }
+    if(transfer)for(const item of map.values()){
+      const previous=prior.find(r=>r.id===item.id&&r.transfer===transfer);
+      if(previous&&previous.part<part){
+        item.rev=Math.max(item.rev,previous.rev);
+        item.count+=previous.count;
+        if(previous.result==='requested')item.result='requested';
+      }
+    }
+    try{
+      const items=[...map.values(),...prior.filter(x=>!map.has(x.id))];
+      localStorage.setItem(receiptKey,JSON.stringify(items.slice(0,250)));
+    }catch{return false;}
+    announce();return true;
+  }
+  async function recoveryStatus(id=window.Projects?.scope()){
+    const raw=id?localStorage.getItem(key(id)):null;
+    const result={work:0,backup:0,matched:false,export:receipts().find(x=>!id||x.id===id)||null,label:'未打开工程'};
+    if(!id)return result;
+    try{
+      result.work=JSON.parse(raw)?.meta.rev||0;
+      await transaction('readonly',(s,get)=>get(s.openCursor(range(id),'prev'),cursor=>{
+        if(!cursor)return;
+        const row=cursor.value;
+        result.backup=row.rev;
+        result.matched=result.work===row.rev&&equivalent(raw,row.raw);
+        if(result.matched&&row.refs){
+          const files=s.transaction.objectStore(media);
+          for(const hash of row.refs)get(files.getKey([id,hash]),found=>{if(!found)result.matched=false;});
+        }
+      }));
+      if(localStorage.getItem(key(id))!==raw||window.AttachmentStore?.status(id).staged||
+        window.Projects?.scope()===id&&(window.Projects.failed()||window.Projects.dirty()||window.Projects.saving()))result.matched=false;
+      result.label=result.matched?'第 '+result.work+' 版已在本机备份':result.work?'本机第 '+result.work+' 版 · 备份待核':'无当前存档';
+      if(result.matched)result.label+=result.export?.rev===result.work?
+        (result.export.result==='saved'?' · 已导出':' · 已请求下载'):' · 建议加密导出';
+    }catch{result.label='本机备份待核对';}
+    return result;
+  }
   function notify(){
     const msg=failure||issues.values().next().value;
     for(const item of document.querySelectorAll('[data-lot-backup]')){
@@ -195,7 +250,7 @@ window.ProjectStore=(()=>{
     const task=chain.then(async()=>{if(writing)await writing;return put(raw,id,manual);}).then(ok=>{
       if(ok)issues.delete(id);
       return ok;
-    }).catch(e=>{issues.set(id,message(e));return false;}).finally(()=>{pending--;notify();});
+    }).catch(e=>{issues.set(id,message(e));return false;}).finally(()=>{pending--;notify();if(!pending)announce();});
     chain=task;
     return task;
   }
@@ -303,14 +358,22 @@ window.ProjectStore=(()=>{
     return entry(encoded,doc.meta);
   }
   async function insert(rows){
-    const parts=[];
-    for(const row of rows){verify(row.raw,row.id,row.rev);parts.push(await split(row));}
-    return transaction('readwrite',s=>{
-      for(const {row,files} of parts){
-        if(localStorage.getItem(key(row.id))!=null)throw conflict();
-        s.add(row);
+    const parts=[],groups=new Map();
+    for(const row of rows){
+      verify(row.raw,row.id,row.rev);
+      const part=await split(row);
+      const files=groups.get(row.id)||new Map();
+      for(const [hash,value] of part.files)files.set(hash,value);
+      groups.set(row.id,files);parts.push(part.row);
+    }
+    if(window.AccessGate?.unlocked===false)throw Error('已锁定，未导入。');
+    return transaction('readwrite',(s,get)=>{
+      for(const [id,files] of groups){
+        if(localStorage.getItem(key(id))!=null)throw conflict();
+        get(s.count(range(id)),count=>{if(count)throw conflict();});
         for(const v of files.values())s.transaction.objectStore(media).add(v);
       }
+      for(const row of parts)s.add(row);
     });
   }
   async function restore(id,rev){
@@ -343,6 +406,90 @@ window.ProjectStore=(()=>{
     });
     return copies;
   }
+  // 试恢复在内存中完成。按工程重建历史修订，不写入工作区、附件库或备份表。
+  const transferType='coating-move/2',MiB=1024*1024;
+  async function describe(raw,pin){
+    const d=M.decode(raw),stats=M.progress(d.state,d.trials,undefined,d);
+    const images=photos(d),trialIds=new Set(d.trials.map(t=>t.uid));
+    const points=[...d.state.runs.values()].flatMap(r=>[r.doe,...r.pastDesigns||[]].filter(Boolean)).flatMap(x=>x.points);
+    const links=points.flatMap(pt=>pt.log).filter(x=>x.trialId);
+    const logs=(d.state.batches||[]).flatMap(b=>b.issues.flatMap(i=>i.log));
+    const checks=logs.flatMap(e=>(e.photos||[]).map((id,i)=>M.picture(d,id,e.photoVersions?.[i])));
+    const hashes=[];
+    for(const p of images){
+      if(!p.jpeg.startsWith('data:image/jpeg;base64,'))throw invalid();
+      hashes.push(await digest(p.jpeg));
+    }
+    return {id:d.meta.id,rev:d.meta.rev,pin:!!pin,sha256:await digest(raw),hashes,
+      lots:M.lots(d.trials).size,trials:d.trials.length,versions:d.state.versions.length,points:points.length,
+      links:links.length,signals:stats.signals,retained:d.retainedPhotos?.length||0,evidence:checks.length,
+      gaps:images.filter(x=>x.trial&&!trialIds.has(x.trial)).length+links.filter(x=>!trialIds.has(x.trialId)).length+
+        checks.filter(x=>!x).length+logs.filter(e=>e.evidence&&!trialIds.has(e.evidence.uid)).length};
+  }
+  async function transferPlan(rows,capacity=24){
+    if(!rows.length||![6,12,24].includes(capacity))throw invalid();
+    const parts=[],created=M.now(),transfer=M.id();
+    // 上界包含 JSON 转义、索引、加密包头和认证标签。同一修订不可拆开。
+    const overhead=512;
+    let part;
+    for(const row of rows){
+      const {raw,pin,name}=await read(row.id,row.rev);
+      if(pin!==row.pin)throw conflict();
+      if(bytes(raw)>6*MiB)throw Error('单个修订超过 6 MiB，无法迁移。');
+      const check=await describe(raw,pin);
+      const cost=bytes(JSON.stringify(raw))+bytes(JSON.stringify(check))+2;
+      if(cost+overhead>capacity*MiB)throw Error('单个修订超过分包容量，请选择更大的分包上限。');
+      if(!part||part.bytes+cost>capacity*MiB){
+        part={bytes:overhead,items:[]};parts.push(part);
+      }
+      part.bytes+=cost;part.items.push({check,name});
+    }
+    return {created,transfer,parts,capacity};
+  }
+  async function buildPart(plan,index){
+    const part=plan.parts[index],projects=[],checks=[];
+    for(const {check} of part.items){
+      const row=await read(check.id,check.rev);
+      if(row.pin!==check.pin||await digest(row.raw)!==check.sha256)throw conflict();
+      projects.push(row.raw);checks.push(check);
+    }
+    const raw=JSON.stringify({type:transferType,created:plan.created,transfer:plan.transfer,
+      part:index+1,total:plan.parts.length,projects,checks});
+    if(bytes(raw)+64>plan.capacity*MiB)throw invalid();
+    return raw;
+  }
+  async function dryRun(raw){
+    if(bytes(raw)>24*MiB)throw invalid();
+    const data=JSON.parse(raw),modern=data?.type===transferType;
+    const sources=modern||data?.type===bundleType?data.projects:[raw];
+    if(!Array.isArray(sources)||!sources.length)throw invalid();
+    if(modern&&(!Array.isArray(data.checks)||data.checks.length!==sources.length||
+      !Number.isSafeInteger(data.part)||!Number.isSafeInteger(data.total)||data.part<1||data.part>data.total||
+      !/^[0-9a-f-]{36}$/.test(data.transfer)))throw invalid();
+    const byId=new Map(),rows=[],checks=[],created=M.now();
+    for(const [index,source] of sources.entries()){
+      if(typeof source!=='string'||bytes(source)>6*MiB)throw invalid();
+      const check=await describe(source,modern&&data.checks[index]?.pin);
+      if(modern&&JSON.stringify(check)!==JSON.stringify(data.checks[index]))
+        throw Error('工程清单、照片摘要或关联不匹配，未写入。');
+      const group=byId.get(check.id)||{id:M.id(),seen:new Set()};
+      if(group.seen.has(check.rev)||(!modern&&group.seen.size))throw invalid();
+      group.seen.add(check.rev);byId.set(check.id,group);
+      const d=M.decode(source),m=d.meta;
+      d.meta={...m,id:group.id,originId:m.id,created,updated:created,name:m.name.slice(0,44)+' · 迁移',
+        events:[...(m.events||[]),{time:created,action:'迁移副本',stage:m.stage}]};
+      const portable=window.AttachmentStore.portable(M.encode(d));
+      const copy=entry(portable,d.meta,check.pin);
+      const {row,files}=await split(copy);
+      const reconstructed=join(row,[...files.values()]).raw;
+      if(reconstructed!==portable)throw invalid();
+      const restored=await describe(reconstructed,copy.pin);
+      if(JSON.stringify({...restored,id:check.id,sha256:check.sha256})!==JSON.stringify(check))throw invalid();
+      rows.push(copy);checks.push(check);
+    }
+    return {rows,checks,projects:byId.size,modern,part:modern?data.part:1,total:modern?data.total:1};
+  }
   return {equivalent,compact,scan,sync,all,read,inventory,park,resume,prune,remove,restore,preview,bundle,insert,notify,
+    recoveryStatus,recordExport,receipts,transferPlan,buildPart,dryRun,
     message,limit,flush:()=>chain,status:()=>failure||issues.values().next().value||''};
 })();

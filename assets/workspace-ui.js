@@ -176,6 +176,58 @@
     applyTheme(storedTheme(), false);
   }
 
+  // 首页与拍照窗口共享同一条核验结果。工作副本变更后不能沿用已备份的提示。
+  let recoveryFrame = 0, recoveryKey = '', recoveryTicket = 0, recoveryResult;
+  function queueRecovery(reset = false) {
+    if (reset) recoveryKey = '';
+    if (recoveryFrame) return;
+    recoveryFrame = requestAnimationFrame(() => {
+      recoveryFrame = 0;
+      const p = window.Projects, meta = p?.live(), id = meta?.id;
+      if (!id) { recoveryKey = ''; recoveryTicket++; return; }
+      const nodes = () => [...document.querySelectorAll('[data-recovery-project]')].filter(n =>
+        n.dataset.recoveryProject === id && (n.id !== 'wsBackup' || currentView() === 'dashboard'));
+      if (!nodes().length) return;
+      const pending = () => p.dirty() || p.saving() || p.failed() || window.AttachmentStore?.status(id).staged;
+      function display(result) {
+        const label = pending() ? '工作副本尚未存档，请核对保存进度' : result?.label || '正在核对本机备份…';
+        for (const el of nodes()) {
+          if (el.textContent !== label) el.textContent = label;
+          el.classList.toggle('db-warning', !!pending() || !!result && !result.matched);
+        }
+      }
+      const key = id + '/' + meta.rev + '/' + !!pending();
+      if (key === recoveryKey) { display(recoveryResult); return; }
+      const ticket = ++recoveryTicket;
+      recoveryKey = key;
+      recoveryResult = null;
+      display(null);
+      window.ProjectStore.recoveryStatus(id).catch(() => ({ label: '本机备份待核对' })).then(result => {
+        if (ticket !== recoveryTicket || recoveryKey !== key || id !== p.scope() || p.live().rev !== meta.rev) return;
+        recoveryResult = result;
+        display(result);
+      });
+    });
+  }
+  function bindRecovery(el, id) {
+    el.dataset.recoveryProject = id;
+    queueRecovery();
+  }
+  function homeBackup(kpi) {
+    const id = window.Projects?.scope();
+    let row = $('wsBackup');
+    if (!id) { row?.remove(); return; }
+    if (!row) {
+      row = document.createElement('button');
+      row.id = 'wsBackup';
+      row.type = 'button';
+      row.title = '打开工程数据管理';
+      row.onclick = () => window.StoragePanel.open();
+      kpi.after(row);
+    }
+    bindRecovery(row, id);
+  }
+
   let painting = false;
   function layoutHome() {
     const host = $('view-dashboard');
@@ -219,6 +271,7 @@
       kpi.dataset.values=source;
     }
 
+    homeBackup(kpi);
     let grid = $('wsHome');
     if (!grid) {
       grid = document.createElement('div');
@@ -227,7 +280,7 @@
       host.append(grid);
     }
     const left = $('wsHomeLeft'), right = $('wsHomeRight');
-    const keep=new Set(['wsKpi','wsHome','mobileStatus','resumeField','fieldHome']);
+    const keep=new Set(['wsKpi','wsBackup','wsHome','mobileStatus','resumeField','fieldHome']);
     // 完整宽度给流程卡片，项目工作区两栏承载进度与核对事项。
     for(const node of [...host.children]){
       if(keep.has(node.id)||node.matches('.phone-shortcuts,.eng-hero,.ax-top,.pj-strip'))continue;
@@ -340,7 +393,16 @@
     };
     new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
     const dash = $('view-dashboard');
-    if (dash) new MutationObserver(refresh).observe(dash, { childList: true });
+    if (dash) {
+      new MutationObserver(refresh).observe(dash, { childList: true });
+      window.addEventListener('coating:backup-changed', () => queueRecovery(true));
+      window.addEventListener('storage', e => {
+        if (!e.key || e.key === 'coating.encrypted.exports.v1' ||
+          e.key === window.ProjectModel?.prefix + window.Projects?.scope()) queueRecovery(true);
+      });
+      const status = $('dataStatus');
+      if (status) new MutationObserver(() => queueRecovery()).observe(status, { childList: true });
+    }
     const twin = $('view-twin');
     if (twin) new MutationObserver(refresh).observe(twin, { childList: true });
     const projects = $('view-projects');
@@ -359,6 +421,7 @@
       }
     }, true);
     window.WorkspaceUI = {
+      bindRecovery,
       theme: storedTheme,
       setTheme: applyTheme,
       toggleTheme,

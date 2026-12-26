@@ -170,7 +170,7 @@ window.FieldPDF=(()=>{
     paragraph('heading',job.title);
     paragraph('subtitle',job.context);
     paragraph('text',job.label);
-    paragraph('warning',job.photos.length?'含现场照片与批次信息，仅供授权人员使用。':'未附现场照片。报告含工况及分析结果，请核实后使用。');
+    if(!job.external)paragraph('warning',job.photos.length?'含现场照片与批次信息，仅供授权人员使用。':'未附现场照片。报告含工况及分析结果，请核实后使用。');
     let n=0;
     for(const [k,v] of job.items){
       if(k==='trials')grid(v,['序号','配方','线速\nm/min','供液\nmL/min','湿厚\nμm','干面密度\ng/m²','缺陷率\n%','判定'],[8,13,13,15,12,15,12,12]);
@@ -212,13 +212,30 @@ window.FieldPDF=(()=>{
     }
     end();paper.width=paper.height=1;return build(images);
   }
+  // 对外版只从已确保存档中读取计数。不要从完整报告正文或用户文本中做字符串删减。
+  function externalSummary(doc){
+    const M=w.ProjectModel,n=M.trialStats(doc.trials);
+    const tests=[...doc.state.runs.values()].flatMap(r=>[r.doe,...r.pastDesigns||[]]).filter(x=>x&&!x.plan.example);
+    const points=tests.flatMap(x=>x.points),done=points.filter(pt=>pt.log.at(-1)?.accepted&&!pt.draft);
+    const records=M.activeBatches(doc.state).filter(b=>!b.demo),issues=records.flatMap(b=>b.issues);
+    return [
+      ['title','现场试验'],
+      ['metrics',['正式试次  '+n.total,'独立批次  '+n.batches,'同批复测  '+n.retests]],
+      ['title','试验设计'],
+      ['metrics',['设计  '+tests.length,'计划点  '+points.length,'已核点  '+done.length]],
+      ['title','质量记录'],
+      ['metrics',['现行判定  '+records.length,'异常点  '+issues.length,'未关闭  '+issues.filter(M.unresolved).length]],
+      ['text','不含示例与被替代的判定。点位修订和同批复测不增加独立批次。'],
+      ['text','此摘要仅汇总记录数量，不提供过程能力或产品放行结论。']
+    ];
+  }
   function open(){
     const doc=P.data(),d=dialog('下载 PDF 报告');
     const photos=doc?.photos||[],M=w.ProjectModel,proofs=[];
-    for(const b of doc?M.activeBatches(doc.state):[])for(const issue of b.issues)for(const e of issue.log){
+    for(const b of doc?.state.batches||[])for(const issue of b.issues)for(const e of issue.log){
       if(!e.photoVersions||!e.photos||!e.comparison)continue;
       const frozen=e.photos.map((key,i)=>M.picture(doc,key,e.photoVersions[i]));
-      if(frozen.every(Boolean))proofs.push({frozen,event:e,title:'整改快照 · '+b.id.slice(0,8)+' #'+issue.i+' · '+date(e.time)});
+      if(frozen.every(Boolean))proofs.push({frozen,event:e,title:'整改快照 · '+(b.replacedBy?'历史 ':'')+'R'+(b.edition||1)+' · '+b.id.slice(0,8)+' #'+issue.i+' · A V'+e.photoVersions[0]+' / B V'+e.photoVersions[1]+' · '+date(e.time)});
     }
     const noImages=!photos.length&&!proofs.length;
     info(d,'按当前工程和产品条件重新汇总工况、成本、配方、试验、质量及待办。含示例或历史参考时请核实。');
@@ -227,6 +244,8 @@ window.FieldPDF=(()=>{
     const layout=w.FieldTools.input(d,'正文排版','select');
     add(layout,'option','完整分析及实测明细').value='full';
     add(layout,'option','分析简版 · 省略逐条实测表').value='brief';
+    if(doc)add(layout,'option','对外摘要 · 仅计数').value='counts';
+    const preview=add(d,'div');preview.hidden=true;
     const label=add(d,'label',null,'pdf-check'),box=add(label,'input');box.type='checkbox';box.disabled=noImages;
     label.append('附现场照片（含标注、批次、位置和说明）');
     const scope=w.FieldTools.input(d,'附录范围','select');
@@ -240,6 +259,24 @@ window.FieldPDF=(()=>{
     scope.parentElement.hidden=true;
     if(!groups.length&&photos.length>1)info(d,'在「缺陷照片」中保存一组对比后，可仅附两张对比图及结论。');
     box.onchange=()=>{scope.parentElement.hidden=!box.checked;};
+    function configure(){
+      const external=layout.value==='counts';
+      if(external)box.checked=false;
+      title.disabled=external;title.parentElement.hidden=external;
+      box.disabled=noImages||external;label.hidden=external;
+      box.onchange();
+      preview.hidden=!external;
+      if(external){
+        preview.replaceChildren();
+        add(preview,'strong','对外摘要预览 · 固定标题与文件名');
+        for(const [type,line] of externalSummary(doc))if(type==='metrics')info(preview,line.join(' · '));
+        info(preview,'仅含数量、生成时间与应用版本。省略工程标识、产品、配方、成本、批号、备注和图片。');
+      }
+    }
+    layout.onchange=()=>{
+      for(const a of d.querySelectorAll('a[download]'))a.remove();
+      note.textContent='';configure();
+    };
     const note=info(d,'');note.setAttribute('role','status');
     const go=button(bar(d),'生成并下载',async()=>{
       go.disabled=box.disabled=title.disabled=scope.disabled=layout.disabled=true;
@@ -258,7 +295,11 @@ window.FieldPDF=(()=>{
         if(paired&&(!w.ProjectModel.pairs(doc).includes(pair)||w.FieldSession.stale(doc,pair)))throw Error('请重新选择有效对比。');
         const proof=box.checked&&scope.value.startsWith('proof')?proofs[Number(scope.value.slice(5))]:null;
         const selected=proof?proof.frozen:paired?[pair.a,pair.b].map(id=>photos.find(p=>p.id===id)):photos;
-        const meta=doc?.meta,job={
+        const external=layout.value==='counts';
+        const meta=doc?.meta,job=external?{
+          title:'涂布工程统计摘要',pair:null,photos:[],time:date(Date.now()),id:'统计摘要',
+          context:'现场试验与质量记录',label:'对外摘要 · 仅计数',items:externalSummary(doc),external:true
+        }:{
           title:title.value.trim()||'涂布工程分析报告',pair:proof?{title:proof.title+' · '+proof.event.comparison.title,note:proof.event.comparison.note}:paired?pair:null,
           diff:paired||proof?w.FieldStudio.difference(doc,selected):null,
           time:date(Date.now()),id:meta?.id.slice(0,8)||'临时工作区',
@@ -272,7 +313,7 @@ window.FieldPDF=(()=>{
         const blob=await create(job,n=>{note.textContent='已排版 '+n+' 页';});
         if(!d.open||document.body.dataset.view!=='analysis')return;
         P.verifySaved(saved);
-        const name='工程分析-'+job.id+'-'+new Date().toISOString().slice(0,10)+'.pdf';
+        const name=external?'涂布工程统计摘要.pdf':'工程分析-'+job.id+'-'+new Date().toISOString().slice(0,10)+'.pdf';
         const validate=()=>{
           if(!d.open||document.body.dataset.view!=='analysis')throw Error('报告已关闭。');
           P.verifySaved(saved);
@@ -287,7 +328,7 @@ window.FieldPDF=(()=>{
         note.textContent+=' · 已生成文件。';a.textContent='再次保存 PDF';
         a.onclick=e=>{try{P.verifySaved(saved);}catch(error){e.preventDefault();note.textContent='请重新生成。'+error.message;}};
       }catch(e){note.textContent='无法生成。'+e.message;}
-      finally{go.disabled=title.disabled=scope.disabled=layout.disabled=false;box.disabled=noImages;}
+      finally{go.disabled=scope.disabled=layout.disabled=false;configure();}
     },true);
     d.showModal();
   }

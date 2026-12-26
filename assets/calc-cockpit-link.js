@@ -1,4 +1,4 @@
-/* P1: 计算器 → 涂布线驾驶舱参数联动（仅 6 项精确映射；零依赖、零网络） */
+/* 六个计算工具 → 同源驾驶舱 → 独立试验草稿。工况仅在内存传递。 */
 (function () {
   'use strict';
   if (typeof document === 'undefined') return;
@@ -26,122 +26,33 @@
     toast._tm = setTimeout(function () { t.classList.remove('show'); }, 2800);
   }
 
-  function fieldNum(k) {
-    var el = document.querySelector('#calcForm [data-key="' + k + '"]');
-    if (!el) return NaN;
-    var n = Number(el.value);
-    return n;
-  }
-
-  function resultNum(label) {
-    var rows = document.querySelectorAll('#calcResult .result-row');
-    for (var i = 0; i < rows.length; i++) {
-      var k = rows[i].querySelector('.k');
-      var v = rows[i].querySelector('.v');
-      if (!k || !v || k.textContent !== label) continue;
-      var text = '';
-      for (var n = v.firstChild; n; n = n.nextSibling) {
-        if (n.nodeType === 3) text += n.textContent;
-      }
-      var m = String(text).replace(/,/g, '').match(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/);
-      return m ? Number(m[0]) : NaN;
+  function collect({id,v,raw,trial}) {
+    // 驾驶舱统一用 mm、μm、g/cm³、mL/min、Pa·s、N。质量固含用百分数。
+    const out={};
+    if(id==='coat'){
+      Object.assign(out,{solids:v.solid,wet_rho:v.rho,dry_rho:v.dryRho,dry:raw.dry,wet:trial.Wet});
+    }else if(id==='pump'){
+      Object.assign(out,{width:v.width,solids:v.solid,wet_rho:v.rho,pumpcc:v.disp,
+        speed:trial.Speed,wet:trial.Wet,flow:trial.Flow,rpm:raw.rpm,gross:raw.gross});
+    }else if(id==='slot'){
+      Object.assign(out,{width:v.width,solids:v.solid,wet_rho:v.rho,visc:raw.viscosity,slot:1,
+        speed:v.speed,flow:raw.net,wet:raw.wet});
+    }else if(id==='slotwetpump'){
+      Object.assign(out,{width:trial.Width,pumpcc:v.disp,slot:1,
+        speed:trial.Speed,flow:trial.Flow,wet:trial.Wet,rpm:raw.rpm,coverage:v.coverage});
+    }else if(id==='tension'){
+      Object.assign(out,{width:v.width,web:v.thick,tens:raw.tension,speed:v.speed});
+    }else if(id==='glueuse'){
+      Object.assign(out,{dry:v.thick,solids:raw.solids,wet_rho:v.rhoWet,dry_rho:v.rhoDry,wet:raw.wet});
+      if(v.width>0)out.width=v.width;
     }
-    return NaN;
-  }
-
-  function hasCalcError() {
-    return !!document.querySelector('#calcResult .result-err');
-  }
-
-  function currentCalcId() {
-    var titleEl = $('calcTitle');
-    var title = titleEl ? String(titleEl.textContent || '').trim() : '';
-    if (!title || !window.CALCS || !window.CALCS.length) return '';
-    for (var i = 0; i < window.CALCS.length; i++) {
-      if (window.CALCS[i].name === title) return window.CALCS[i].id;
-    }
-    // 兜底：侧栏 active 按钮文案
-    var active = document.querySelector('#calcNav button.active');
-    if (active) {
-      var t = active.textContent.replace(/新增/g, '').trim();
-      for (var j = 0; j < window.CALCS.length; j++) {
-        if (window.CALCS[j].name === t || t.indexOf(window.CALCS[j].name) >= 0) return window.CALCS[j].id;
-      }
-    }
-    try {
-      var id = new URL(location.href).searchParams.get('calc');
-      if (id && FROM_NAMES[id]) return id;
-    } catch (e) {}
-    return '';
-  }
-
-  function collect(id) {
-    var out = { ck_from: id };
-    if (id === 'coat') {
-      out.ck_solids = fieldNum('solid');
-      out.ck_wet_rho = fieldNum('rho');
-      out.ck_dry_rho = fieldNum('dryRho');
-      out.ck_dry = (document.querySelector('#calcForm [data-key="mode"]').value === 'toT' ? fieldNum('dry') :
-          fieldNum('wet') * out.ck_wet_rho * out.ck_solids / 100) / out.ck_dry_rho;
-    } else if (id === 'pump') {
-      out.ck_width = fieldNum('width');
-      out.ck_solids = fieldNum('solid');
-      out.ck_pumpcc = fieldNum('disp');
-    } else if (id === 'slot') {
-      out.ck_width = fieldNum('width');
-      out.ck_solids = fieldNum('solid');
-      out.ck_visc = fieldNum('visc') / 1000;
-      out.ck_slot = 1;
-    } else if (id === 'slotwetpump') {
-      out.ck_width = fieldNum('width') * 1000;
-      out.ck_pumpcc = fieldNum('disp');
-      out.ck_slot = 1;
-    } else if (id === 'tension') {
-      out.ck_width = fieldNum('width');
-      out.ck_web = fieldNum('thick');
-      out.ck_tens = resultNum('初始总张力 T₀');
-    } else if (id === 'glueuse') {
-      out.ck_dry = fieldNum('thick');
-      out.ck_solids = resultNum('胶液固含量 S');
-      out.ck_wet_rho = fieldNum('rhoWet');
-      out.ck_dry_rho = fieldNum('rhoDry');
-      if (fieldNum('width') > 0) out.ck_width = fieldNum('width');
-    } else {
-      return null;
-    }
+    if(!Object.keys(out).length||Object.values(out).some(x=>!Number.isFinite(x)||x<=0))
+      throw Error('参数不足，请重新计算。');
     return out;
   }
 
-  function toQuery(params) {
-    var parts = [];
-    Object.keys(params).forEach(function (k) {
-      var v = params[k];
-      if (v === undefined || v === null) return;
-      if (typeof v === 'number' && !isFinite(v)) return;
-      parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v)));
-    });
-    return parts.join('&');
-  }
-
-  function setCockpitQuery(qs) {
-    if (window.TwinCockpitLink && typeof window.TwinCockpitLink.setParams === 'function') {
-      return window.TwinCockpitLink.setParams(qs);
-    }
-    var iframe = $('t3dCockpit');
-    if (!iframe) return false;
-    var base = 'twin/coating-line-cockpit.html?v=1223a'+(window.Projects?.live()?'&temporary=1':'');
-    var next = qs ? (base + '#' + String(qs).replace(/^\?/, '')) : base;
-    var cur = '';
-    try { cur = iframe.getAttribute('src') || iframe.src || ''; } catch (e) {}
-    var curPath = String(cur);
-    var same = (curPath === next) || curPath.endsWith('/' + next) || curPath.endsWith(next);
-    if (same) return true;
-    iframe.src = next;
-    return true;
-  }
-
   function switchToTwin() {
-    var btn = $('twinEntry') || document.querySelector('#tabs button[data-view="twin"]') ||
+    var btn = document.querySelector('#sideNav [data-key=twin]') || $('twinEntry') || document.querySelector('#tabs button[data-view="twin"]') ||
       document.querySelector('#sideNav button[data-view="twin"]');
     if (btn) {
       btn.click();
@@ -162,41 +73,43 @@
     }
   }
 
-  function applyParamsToCockpit(params) {
-    if (Object.values(params).some(v => typeof v === 'number' && !Number.isFinite(v))) {
-      toast('无法完整读取结果，请先检查换算参数');
-      return;
-    }
-    var qs = toQuery(params);
-    if (!qs) return;
-    switchToTwin();
-    var tries = 0;
-    function attempt() {
-      if (setCockpitQuery(qs)) {
-        const frame = $('t3dCockpit');
-        if (frame) {
-          frame.loading = 'eager';
-          frame.scrollIntoView({block:'start'});
-        }
-        history.replaceState(null, '', '?view=twin');
-        return;
+  const context=()=>JSON.stringify([window.Projects?.scope(),window.Desk.getContext(),window.ProcessLink.shared()]);
+  let serial=0;
+  function onBringClick(){
+    try{
+      const result=window.readCockpitCalculation();
+      if(!result||!FROM_NAMES[result.id])throw Error('输入有误或已变更，请重新计算。');
+      const data=collect(result),basis=context(),ref=JSON.stringify(result),token=++serial;
+      const originalTrial=JSON.stringify(window.TrialStudio.capture());
+      const source=FROM_NAMES[result.id],p=window.Projects;
+      switchToTwin();
+      const frame=$('t3dCockpit');
+      if(!frame)throw Error('驾驶舱尚未就绪。');
+      const current=()=>token===serial&&frame===$('t3dCockpit')&&!p?.changing()&&
+        window.AccessGate?.unlocked!==false&&basis===context()&&JSON.stringify(window.readCockpitCalculation())===ref;
+      function trial(output,inputs){
+        if(!current())throw Error('来源或工程已变化，请从计算工具重新带入。');
+        if(originalTrial!==JSON.stringify(window.TrialStudio.capture()))throw Error('试验草稿已变化，请返回核对后重新带入。');
+        if(p?.failed())throw Error('请先处理工程保存异常。');
+        const name='驾驶舱模拟 · '+source;
+        const note='示例工况。按目标产能推算线速，净流量按连续涂布计算。请核对设备能力。';
+        const calculation={name,tool:'cockpit',note,time:window.ProjectModel.now(),inputs,output};
+        window.ProjectModel.fieldData({calculation});
+        if(!window.TrialStudio.prefill(output,true,true,name,{calculation,note}))return;
+        document.querySelector('#sideNav [data-key="experiment"]').click();
+        window.FieldSession.focus();
       }
-      tries += 1;
-      if (tries < 60) setTimeout(attempt, 50);
-    }
-    attempt();
-  }
-
-  function onBringClick() {
-    var id = currentCalcId();
-    if (!FROM_NAMES[id]) return;
-    if (hasCalcError()) {
-      toast('当前输入有误，无法带入产线模拟');
-      return;
-    }
-    var params = collect(id);
-    if (!params) return;
-    applyParamsToCockpit(params);
+      function show(){
+        if(!current()||document.body.dataset.view!=='twin')return;
+        const open=frame.contentWindow?.previewCockpit;
+        if(!open){toast('驾驶舱未加载完成，请检查离线包后重试。');return;}
+        open({id:result.id,source,data,current,trial});
+        frame.scrollIntoView({block:'start'});
+      }
+      if(frame.contentWindow?.previewCockpit)show();
+      else frame.addEventListener('load',show,{once:true});
+      frame.loading='eager';
+    }catch(e){toast(e.message);}
   }
 
   function ensureButton() {
@@ -218,33 +131,8 @@
   function syncButton() {
     var btn = ensureButton();
     if (!btn) return;
-    var id = currentCalcId();
-    btn.hidden = !FROM_NAMES[id];
-  }
-
-  function readCkParamsFromLocation() {
-    var out = {};
-    var any = false;
-    try {
-      var sp = new URL(location.href).searchParams;
-      sp.forEach(function (v, k) {
-        if (k.indexOf('ck_') === 0) {
-          out[k] = v;
-          any = true;
-        }
-      });
-    } catch (e) {}
-    return any ? out : null;
-  }
-
-  function handleDeepLink() {
-    var params = readCkParamsFromLocation();
-    if (!params) return;
-    var view = '';
-    try { view = new URL(location.href).searchParams.get('view') || ''; } catch (e) {}
-    if (view && view !== 'twin') return;
-    switchToTwin();
-    applyParamsToCockpit(params);
+    const current=window.readCockpitCalculation?.();
+    btn.hidden=!current||!FROM_NAMES[current.id];
   }
 
   function boot() {
@@ -261,9 +149,9 @@
     } else {
       setInterval(syncButton, 800);
     }
-    // 深链：等 twin 页签与 iframe 就绪
-    setTimeout(handleDeepLink, 0);
-
+    // 保留原有公开示例链接，旧参数由驾驶舱加载，本页不再重写含参数的 URL。
+    const params=new URL(location.href).searchParams;
+    if(!params.has('view')&&params.has('ck_from'))switchToTwin();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

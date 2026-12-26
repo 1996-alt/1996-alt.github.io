@@ -82,7 +82,9 @@ window.StoragePanel=(()=>{
       for(const text of ['取消',action]){
         const b=add(actions,'button',text,text===action?'db-main':'');b.type='button';b.onclick=()=>dlg.close(text);
       }
-      dlg.onclose=()=>{dlg.remove();resolve(dlg.returnValue===action);};dlg.showModal();
+      const lock=()=>dlg.close('取消');
+      document.addEventListener('coating:locked',lock);
+      dlg.onclose=()=>{document.removeEventListener('coating:locked',lock);dlg.remove();resolve(dlg.returnValue===action);};dlg.showModal();
     });
   }
   async function importFile(file){
@@ -90,39 +92,83 @@ window.StoragePanel=(()=>{
     working=true;
     try{
       const raw=await w.ProjectBackup.read(file,true);
-      if(raw==null)return;
-      const copies=S.preview(raw);
-      const lines=copies.map(c=>{
-        const d=M.decode(c.raw),p=M.progress(d.state,d.trials,undefined,d);
-        return [c.name,c.stage,size(c.bytes),M.lots(d.trials).size+' 批 / '+d.trials.length+' 次',p.points+' 个测点',
-          '异常 '+p.signals,'照片 '+(d.photos?.length||0),'留存 '+(d.retainedPhotos?.length||0),'待补证据 '+p.proofDue].join(' · ');
-      });
-      lines.unshift('已校验 '+copies.length+' 项，将以新编号存入本机数据库，原件不变。需要编辑时再放回工作区。');
-      if(!await confirmDialog('确认迁移工程',lines,'导入数据库'))return;
-      await S.insert(copies);
-      focus=copies[0].id;filter='';selected.clear();
-      await refresh('已迁移 '+copies.length+' 项。请选择「放回工作区」继续使用。');
+      if(raw==null||w.AccessGate?.unlocked===false)return;
+      say('将在内存中试恢复，核对工程、照片和关联…');
+      const trial=await S.dryRun(raw);
+      if(w.AccessGate?.unlocked===false)return;
+      const lines=trial.rows.map((copy,i)=>describe(copy.name,trial.checks[i]));
+      lines.unshift('只读试恢复通过 · '+trial.projects+' 个工程 · '+trial.rows.length+' 个修订。未写入本机。确认后将创建新工程编号，保留来源版号和关联，不覆盖原件。',
+        trial.modern?'已核对工程内容与逐图 SHA-256 摘要。':'旧文件未提供逐图摘要，已在本机计算并核对重建前后内容。');
+      if(trial.total>1)lines.unshift('独立分包 '+trial.part+' / '+trial.total+'。仅恢复此包的记录，其他包应逐包导入。');
+      if(trial.checks.some(x=>x.gaps))lines.push('存在历史关联缺口，请保留原件，导入后复核。');
+      if(!await confirmDialog('确认迁移工程',lines,'导入数据库')){
+        say('试恢复结束，未写入任何工程。');return;
+      }
+      await S.insert(trial.rows);
+      focus=trial.rows[0].id;filter='';selected.clear();
+      await refresh('已迁移 '+trial.projects+' 项，共 '+trial.rows.length+' 个修订。请选择「放回工作区」继续使用。');
     }catch(e){say('未导入。'+(e instanceof SyntaxError?'文件格式无效。':S.message(e)),true,true);}
     finally{working=false;}
   }
-  async function exportSelected(groups){
+  function describe(name,c){
+    return name+' · 第 '+c.rev+' 版'+(c.pin?'（固定）':'')+' · 配方 '+c.versions+' 版 · '+c.lots+' 批 / '+c.trials+
+      ' 次 · DOE '+c.points+' 点（关联 '+c.links+'） · 异常 '+c.signals+' 项 · 照片 '+c.hashes.length+
+      ' 张（含留存 '+c.retained+'） · 整改图引用 '+c.evidence+' 条 · 关联缺口 '+c.gaps+' 项';
+  }
+  async function exportSelected(groups,withPinned,capacity){
     if(!selected.size)throw Error('请先勾选要迁移的工程。');
-    const rows=[];
+    const rows=[],ids=[...selected];
     const saved=selected.has(w.Projects.scope())?await w.Projects.ensureSaved({verifyFiles:true}):null;
+    await S.flush();
     const latest=new Map((await S.all()).map(r=>[r.id,r.rev]));
-    for(const id of selected){
-      const head=groups.get(id)?.at(-1);
+    for(const id of ids){
+      const group=groups.get(id),head=group?.at(-1);
       if(!head)throw Error('请选择已备份的工程。');
       if(latest.get(id)!==head.rev)throw Error('版本已变，请重新核对后再迁移。');
       const r=await S.read(id,head.rev);
-      const source=w.AttachmentStore?await w.AttachmentStore.hydrate(id).catch(()=>localStorage.getItem(M.prefix+id)):localStorage.getItem(M.prefix+id);
-      if(source!=null&&!S.equivalent(source,r.raw))throw Error('工作区有更新，请先刷新并核对最新备份。');
-      rows.push(r);
+      const source=localStorage.getItem(M.prefix+id);
+      if(source!=null&&!S.equivalent(await w.AttachmentStore.hydrate(id),r.raw))
+        throw Error('工作区有更新，请先刷新并核对最新备份。');
+      rows.push(head);
+      if(withPinned)rows.push(...group.filter(x=>x.pin&&x.rev!==head.rev).reverse());
     }
-    const raw=S.bundle(rows);
-    if(await confirmDialog('导出加密迁移包',['仅包含选中工程的最新版本，共 '+rows.length+' 项。历史备份和独立记录不随包迁移。',...rows.map(r=>r.name+' · 第 '+r.rev+' 版')],'设置迁移口令')){
+    const verify=()=>{
+      if(w.AccessGate?.unlocked===false)throw Error('操作已取消。');
       if(saved)w.Projects.verifySaved(saved);
-      await w.ProjectBackup.download(raw,true);
+    };
+    const plan=await S.transferPlan(rows,capacity),total=plan.parts.length;
+    verify();
+    const lines=[ids.length+' 个工程，'+rows.length+' 个修订。'+(withPinned?'包含最新备份与固定版本。':'仅包含最新备份。')+
+      '不含独立记录、未保存的修改及未选中的历史版本。'];
+    if(total>1)lines.push('按容量分为 '+total+' 包，逐包设置口令并下载。每包可独立导入。同一工程若跨包，导入后分为独立副本。');
+    plan.parts.forEach((part,i)=>{
+      lines.push('第 '+(i+1)+' / '+total+' 包 · 约 '+size(part.bytes));
+      for(const {check,name} of part.items)lines.push(describe(name,check));
+    });
+    if(!await confirmDialog('导出加密迁移包',lines,'设置迁移口令'))return;
+    let count=0;
+    try{
+      for(const [index,part] of plan.parts.entries()){
+        const raw=await S.buildPart(plan,index);
+        verify();
+        const suffix=total>1?'-'+plan.transfer.slice(0,8)+'-'+(index+1)+'-of-'+total:'';
+        const result=await w.ProjectBackup.download(raw,true,false,{verify,suffix,transfer:plan.transfer,rows:part.items.map(x=>x.check),part:index+1,total,
+          detail:'第 '+(index+1)+' / '+total+' 包 · '+part.items.length+' 个修订。请逐包保管文件和口令。'});
+        if(!result)break;
+        count++;
+      }
+    }finally{
+      refreshReceipts();
+      say('已发起导出 '+count+' / '+total+' 包。请确认文件已保存，并在目标设备试恢复。',count!==total);
+    }
+  }
+  function refreshReceipts(){
+    const receipts=S.receipts();
+    for(const line of document.querySelectorAll('[data-db-export]')){
+      const id=line.dataset.dbExport,r=receipts.find(x=>!id||x.id===id);
+      line.textContent=r?'最近加密导出 · '+date(r.at)+' · '+(id?'第 '+r.rev+' 版'+(r.count>1?'等 '+r.count+' 版':'')+' · ':'')+
+        (r.total>1?'分包 '+r.part+' / '+r.total+' · ':'')+(r.result==='saved'?'系统已保存':'已请求下载')+
+        '，未验证异机恢复。':'本机尚无加密导出记录。';
     }
   }
   function diagnostics(box,engine){
@@ -238,6 +284,12 @@ window.StoragePanel=(()=>{
       summaryCard(stats,'工作区',items.length+' 项',size(bytes(items)));
       summaryCard(stats,'仅在数据库',dbOnly+' 项','共 '+groups.size+' 个工程');
       summaryCard(stats,'全部备份',rows.length+' 版',size(bytes(rows)));
+      const recovery=add(contents,'section',null,'db-recovery');
+      const active=w.Projects.scope(),head=groups.get(active)?.at(-1),live=inv.working.get(active);
+      add(recovery,'strong',active?'当前工程 · '+(live?'存档第 '+live.rev+' 版':'未存档')+
+        (head?' · 最新备份第 '+head.rev+' 版'+(head.matched?'':'（待核）'):' · 暂无备份'):'工程恢复与迁移');
+      add(recovery,'p').dataset.dbExport=active;
+      refreshReceipts();
       const saved=rows.reduce((n,r)=>n+r.bytes,0)-bytes(rows);
       add(contents,'p','独立附件 · '+size(rows.reduce((n,r)=>n+r.unique,0))+' · 修订共享节省约 '+size(Math.max(0,saved))+'（按编码长度估算）');
       const store=add(contents,'details',null,'db-size');
@@ -303,7 +355,7 @@ window.StoragePanel=(()=>{
       const file=add(contents,'input');file.type='file';file.hidden=true;file.accept='.coatpack,.coat,.json,application/json,application/octet-stream';
       file.onchange=()=>{const f=file.files[0];file.value='';importFile(f);};
       button(options,'工程列表',()=>$('sideNav').querySelector('[data-key=projects]').click());
-      add(contents,'p','迁移包只含所选工程的最新备份。支持加密迁移包（24 MB 内）和单项 .coat、.json（6 MB 内）。独立记录请另做常规备份。');
+      add(contents,'p','导入前将先在内存中试恢复，可取消。支持加密迁移包（24 MiB 内）和单项 .coat、.json（6 MiB 内）。独立记录请另做常规备份。');
       if(focus&&!groups.has(focus))focus='';
       if(!groups.size){if(launch||info)panel.scrollIntoView({block:'start'});launch=false;return;}
       const search=add(contents,'input');search.type='search';search.placeholder='按项目名称或编号查找';search.value=filter;search.setAttribute('aria-label','检索数据库工程');
@@ -311,7 +363,12 @@ window.StoragePanel=(()=>{
       for(const id of selected)if(!groups.has(id))selected.delete(id);
       const all=button(select,'选择当前结果',()=>{for(const x of visible())selected.add(x.id);draw();});
       button(select,'清空选择',()=>{selected.clear();draw();});
-      const send=button(select,'',()=>exportSelected(groups),'db-main');
+      const range=add(contents,'div',null,'db-move');
+      const label=add(range,'label'),pins=add(label,'input');
+      pins.type='checkbox';label.append('同时导出手动保留的固定版本');
+      const cap=add(range,'label','分包上限 '),capacity=add(cap,'select');
+      for(const n of [24,12,6])add(capacity,'option',n+' MiB').value=n;
+      const send=button(select,'',()=>exportSelected(groups,pins.checked,Number(capacity.value)),'db-main');
       const list=add(contents,'div',null,'db-list');
       const count=()=>{send.textContent='加密迁移 '+selected.size+' 项';send.disabled=!selected.size;};
       const visible=()=>[...groups.values()].map(a=>a.at(-1)).filter(r=>(r.name+' '+r.id).toLowerCase().includes(filter.trim().toLowerCase())).sort((a,b)=>b.at.localeCompare(a.at));
@@ -326,11 +383,11 @@ window.StoragePanel=(()=>{
           for(;offset<end;offset++)cardFor(hits[offset]);
           if(end<hits.length){
             const tools=row(list);
-            button(tools,'继续加载数据库工程 · '+end+' / '+hits.length,()=>{tools.remove();append();});
+            button(tools,'继续加载数据库工程 · '+end+' / '+hits.length,()=>{tools.remove();append();refreshReceipts();});
           }
         }
         if(target>=20)hits.unshift(...hits.splice(target,1));
-        append();
+        append();refreshReceipts();
       }
       function cardFor(item){
         const {id,rev}=item,group=groups.get(id),current=inv.working.get(id);
@@ -341,6 +398,8 @@ window.StoragePanel=(()=>{
         add(label,'strong',item.name);
         add(label,'span',!current?'仅数据库':item.matched?'已备份':'待核对');
         add(card,'p',id.slice(0,8)+' · '+item.stage+' · '+group.length+' 版 · '+size(bytes(group)));
+        add(card,'p',(current?'存档第 '+current.rev+' 版 · ':'')+'最新备份第 '+rev+' 版 · 固定 '+group.filter(r=>r.pin).length+' 版');
+        add(card,'p').dataset.dbExport=id;
         const tools=row(card);
         if(group.some(r=>r.legacyPhotos))button(tools,'整理历史附件',async()=>{
           if(!confirm('核验并整理该工程的历史照片？工作副本不变，建议先导出加密备份。'))return;
@@ -405,6 +464,7 @@ window.StoragePanel=(()=>{
     notice=add(panel,'p','正在核对本机备份…','db-status');notice.setAttribute('role','status');
     contents=add(panel,'div');
     $('dataEntry').onclick=()=>open();
+    window.addEventListener('coating:backup-changed',()=>{if(isAdmin())refreshReceipts();});
     const first=S.scan();
     const show=async()=>{await first;if(isAdmin())refresh();};
     new MutationObserver(show).observe(document.body,{attributes:true,attributeFilter:['data-view']});

@@ -405,7 +405,7 @@ window.createProjects=function(ui){
     notice=merge?'工作副本已合并为新版本。':'已恢复主工程。';render('projects');
   }
   function projects(host){
-    const msg=add(host,'p',notice||(current?'':'V16.8.0 · 本机项目。V15.1 至 V16.7 可直接打开，更早版本复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
+    const msg=add(host,'p',notice||(current?'':'V16.8.1 · 本机项目。V15.1 至 V16.8.0 可直接打开，更早版本复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
     const attempt=fn=>{try{const r=fn();if(r&&typeof r.then==='function')r.catch(e=>{msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});});}catch(e){msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});}};
     const storage=bar(host);
     button(storage,'数据管理',()=>w.StoragePanel.open(scope()));
@@ -463,7 +463,7 @@ window.createProjects=function(ui){
     button(actions,'新建空白项目',()=>attempt(()=>begin(f.name.value,f.line.value,f.stage.value,false)),!!current);
     if(!current)txt(box,'建档复制当前产品条件的工况和分析。已有独立试验、路线、换算记录和仿真输入不自动复制。');
     const library=panel(host,'本机项目');
-    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.8.0 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
+    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.8.1 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
     const query=controls(library,[['q','查找项目','text'],['stage','阶段筛选','select',[['','全部阶段'],...M.stages.map(x=>[x,x])]],['todo','待办筛选','select',[['','全部项目'],['open','有待处理异常'],['lotDue','有批次待办'],['proofDue','有证据缺口'],['left','有未完成试验'],['stale','有待重算'],['late','已逾期']]]],{});
     query.q.placeholder='名称、编号、产线或基材';
     const file=add(library,'input');file.type='file';file.accept='.json,.coat,application/json,application/octet-stream';file.hidden=true;
@@ -570,7 +570,7 @@ window.createProjects=function(ui){
     });
     document.addEventListener('click',e=>{
       const target=e.target.closest('button');
-      if(target?.closest('.field-dialog,.field-actions,.field-pdf,#exportReport,#printReport,#expExport,#expAll'))return;
+      if(target?.closest('.excel-sheet,.field-dialog,.field-actions,.field-pdf,#exportReport,#printReport,#expExport,#expAll'))return;
       if(!target||target.closest('.ax-top,.pj-strip,.pm-agenda,[data-checklist],.lockbox,.storage-dialog,#view-analysis,#accessGate')||target.closest('dialog')?.querySelector('[data-project-status]'))return;
       if(target.closest('.ax-view:not(#view-projects),#view-route,#view-chem,#view-defect,#view-experiment,#view-calc,dialog'))mark();
     },true);
@@ -693,7 +693,8 @@ window.createProjects=function(ui){
       add(top,'span',!m?'待录入':m.accepted?'已核对':'偏差待核',m?.accepted?'pj-tag':'pj-amber');
       txt(box,Object.entries(r.x).filter(([,v])=>v!=null).map(([k,v])=>E.factors[k].split(' ')[0]+' '+fmt(v)+' '+E.factors[k].split(' ')[1]).join(' · '));
       if(r.flags.length)err(box,r.flags.join('、'));
-      if(m)txt(box,m.batch+' · '+label+' = '+fmt(m.value));
+      if(m)txt(box,'V'+point.log.length+' · '+m.batch+' · '+label+' = '+fmt(m.value));
+      if(m?.deviations.length)txt(box,'实测 − 设计 · '+m.deviations.map(v=>E.factors[v.k]+' '+(v.diff>0?'+':'')+fmt(v.diff)).join(' · '));
       if(m?.trialId&&live())w.BatchBook.trialLink(box,m.trialId);
       const b=bar(box);
       button(b,(m?'复核 ':'录入 ')+r.id,()=>edit(i),!m);
@@ -736,7 +737,8 @@ window.createProjects=function(ui){
         if(keys.some(k=>f[k].value&&+f[k].value!==r.x[k])&&!confirm('用计划值替换已输入的实测工况？'))return;
         for(const k of keys)f[k].value=r.x[k];draft();
       });
-      function store(next){
+      async function store(next){
+        if(dlg.inert||!dlg.open)return;
         try{
           if(Object.values(f).some(c=>c.validity.badInput))throw Error('请核对数字。');
           if(x.mode!=='points'&&x.text.trim()&&!confirm('切换为逐点响应？原批量结果将单独保留。'))return;
@@ -750,23 +752,35 @@ window.createProjects=function(ui){
           let result;
           try{result=M.recordPoint(x,i,data);}catch(e){rollback();throw e;}
           if(origin?.value)result.trialId=origin.value;
-          delete point.draft;mark();
-          if(live()&&!save(true)){
-            rollback();throw Error(failure);
-          }
+          delete point.draft;
+          dlg.inert=true;
+          await commitQuality(rollback);
+          if(!dlg.open||!host.isConnected||w.AccessGate?.unlocked===false)return;
           dlg.close();show();
           if(next&&result.accepted){
             const k=x.points.findIndex((v,j)=>j>i&&!v.log.at(-1)?.accepted);
             if(k>=0)edit(k);
           }
         }catch(e){error.hidden=false;error.textContent=e.message;}
+        finally{dlg.inert=false;}
       }
-      if(live())button(actions,'保存草稿',()=>{draft();if(save(true)){dlg.close();show();}});
+      if(live())button(actions,'保存草稿',async()=>{
+        if(dlg.inert||!dlg.open)return;
+        draft();dlg.inert=true;
+        try{
+          verifySaved(await ensureSaved({force:true}));
+          if(dlg.open&&host.isConnected){dlg.close();show();}
+        }catch(e){error.hidden=false;error.textContent=e.message;}
+        finally{dlg.inert=false;}
+      });
       button(actions,'保存实测',()=>store(false),true);
       if(i+1<p.rows.length)button(actions,'保存并录下一点',()=>store(true));
       if(m){
         const log=add(dlg,'details');add(log,'summary','历次记录 · '+point.log.length);
-        for(const v of point.log)txt(log,[date(v.time),v.batch,label+' '+v.value,...keys.map(k=>E.factors[k]+' '+v.actual[k]),v.temp!=null?v.temp+' ℃':'',v.test,v.reason,v.accepted?'已纳入':'待核'].filter(Boolean).join(' · '));
+        point.log.forEach((v,j)=>{
+          txt(log,['V'+(j+1),date(v.time),v.batch,label+' '+v.value,...keys.map(k=>E.factors[k]+' '+v.actual[k]),v.temp!=null?v.temp+' ℃':'',v.test,v.reason,v.accepted?'已纳入':'待核'].filter(Boolean).join(' · '));
+          if(v.trialId&&live())w.BatchBook.trialLink(log,v.trialId);
+        });
       }
       update();dlg.showModal();
     }
@@ -982,19 +996,22 @@ window.createProjects=function(ui){
     if(st.showOpen){filters.scope.value='open';delete st.showOpen;}
     draw();
   }
+  const photoVersion=e=>e.photoVersions?'A V'+e.photoVersions[0]+' / B V'+e.photoVersions[1]:'版本未记录';
   function issueExport(actions){
     const all=space().batches||[];
     if(!all.some(b=>b.issues.length))return;
     button(actions,'下载异常明细 CSV',async()=>{
       try{verifySaved(await ensureSaved());}catch(e){alert(e.message);return;}
       if(!actions.isConnected)return;
-      const rows=[['分析编号','样本编号','规格版本','事件编号','示例','来源状态','指标','序号','试验点','版本','读数','异常信号','最近复测','状态','复测试验编号','整改照片数','证据状态']];
+      const links=new Map(designs().map(({x})=>[x.id,x]));
+      const rows=[['分析编号','样本编号','规格版本','事件编号','示例','来源状态','指标','序号','试验点','版本','读数','异常信号','最近复测','状态','复测试验编号','整改照片数','证据状态','来源试次编号','证据版本（按记录）']];
       for(const b of all){
         const issue=sourceIssue(b,b.g)||b.reference;
         for(const t of b.issues){
-          const r=b.pointRefs?.[t.i-1],last=t.log.at(-1);
+          const r=b.pointRefs?.[t.i-1],last=t.log.at(-1),uid=M.issueSource(b,t,links);
+          const versions=t.log.flatMap((e,k)=>e.photos?.length?['#'+(k+1)+' '+photoVersion(e)]:[]);
           rows.push(['ID-'+b.id,'S-'+(b.sampleId||b.id),'R'+(b.edition||1),t.eventId?'E-'+t.eventId:'',b.demo?'是':'否',b.replacedBy?'已被重判':issue?'历史参考':'归档快照',Object.hasOwn(metrics,b.input.metric)?metrics[b.input.metric]:'自定义',t.i,
-            r?.id||'',r?.rev??'',t.value,t.flags.join('、'),last?.value??'',last?.status||'待处理',last?.evidence?.uid?'T-'+last.evidence.uid:'',last?.photos?.length||0,[...new Set(t.log.map(e=>M.proof(current,e)).filter(Boolean))].join(' / ')]);
+            r?.id||'',r?.rev??'',t.value,t.flags.join('、'),last?.value??'',last?.status||'待处理',last?.evidence?.uid?'T-'+last.evidence.uid:'',last?.photos?.length||0,[...new Set(t.log.map(e=>M.proof(current,e)).filter(Boolean))].join(' / '),uid?'T-'+uid:'',versions.join(' · ')]);
         }
       }
       const file=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
@@ -1003,13 +1020,142 @@ window.createProjects=function(ui){
       a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     });
   }
+  // 交互区独立于导出正文。只沿工程内的编号和实际版本查找，不用批号猜测关联。
+  function reportTrace(host){
+    const doc=current;
+    if(!doc)return;
+    const all=space().batches||[],plans=designs().map(d=>d.x);
+    const byDesign=new Map(plans.map(x=>[x.id,x]));
+    const trials=doc.trials.filter(t=>t.uid&&!t.example&&!t.plan?.example);
+    if(!all.length&&!plans.length&&!trials.length)return;
+    const lookup=new Map(trials.map(t=>[t.uid,t]));
+    const card=panel(host,'试验与证据追溯');card.classList.add('report-trace');
+    const kinds=[];
+    if(all.length)kinds.push(['quality','质量判定 · '+all.length+' 版']);
+    if(plans.length)kinds.push(['doe','DOE 设计 · '+plans.length+' 份']);
+    if(trials.length)kinds.push(['trial','正式试次 · '+trials.length+' 次']);
+    const fields=grid(card),kind=input(fields,'追溯来源',kinds[0][0],'select',kinds);
+    const pick=input(fields,'档案记录','','select',[]);
+    const sub=add(card,'div'),out=add(card,'div');
+    out.setAttribute('aria-live','polite');
+    const valid=()=>current===doc&&card.isConnected&&document.body.dataset.view==='analysis'&&!busy&&w.AccessGate?.unlocked!==false;
+    function link(parent,uid,name){
+      const t=lookup.get(uid);
+      if(!t){txt(parent,uid?'原试次已移除，保留历史读数。':'独立录入，未关联现场试次。');return;}
+      const n=w.BatchBook.rank(doc.trials,t);
+      txt(parent,[name+' · 第 '+n+' 次',n===1?(t.mode==='change'?'换料新批':'首试'):M.modes[t.mode]||'历史复测',
+        t.formulaId?'F'+t.formulaId:'未绑定版本',t.speed+' m/min',t.wet+' μm',t.dry+' g/m²',t.defect+'% 缺陷率'].join(' · '));
+      const field=t.field;
+      if(field?.materials?.length||field?.calculation){
+        const row=bar(parent);
+        button(row,'用料与计算来源',()=>{if(valid()&&doc.trials.includes(t))w.FieldSession.inspect(t);});
+      }
+      button(bar(parent),'查看'+name,()=>{
+        if(valid()&&doc.trials.includes(t))w.BatchBook.open(null,'',uid);
+      },true);
+    }
+    function pointView(x,index,rev){
+      const p=x.points[index],m=p.log[rev-1],r=x.plan.rows[index];
+      if(!m){
+        txt(out,p.log.length?'历史测点版本无法唯一确认，未替代为最新记录。':'本点尚未保存实测值。');
+        return;
+      }
+      const label=E.responses[x.plan.response];
+      txt(out,[p.id+' · 测点 V'+rev+' / '+p.log.length,label+' '+fmt(m.value),m.accepted?'已核对':'偏差待核',
+        rev<p.log.length?'历史版本':'',p.draft?'另有草稿':''].filter(Boolean).join(' · '));
+      table(out,['工艺参数','设计值','实测值','实测 − 设计'],M.actualKeys(x.plan,r).map(k=>{
+        const delta=m.deviations.find(a=>a.k===k)?.diff||0;
+        return [E.factors[k],r.x[k],m.actual[k],(delta>0?'+':'')+fmt(delta)];
+      }));
+      link(out,m.trialId,'原试次');
+    }
+    function eventView(parent,e){
+      if(e.evidence)link(parent,e.evidence.uid,'复测试次');
+      else if(e.value!=null)txt(parent,'复测值为手填，未关联现场试次。');
+      if(!e.photos?.length)return;
+      txt(parent,M.proof(doc,e));
+      if(!e.photoVersions)return;
+      const row=bar(parent);
+      e.photos.forEach((id,i)=>{
+        const rev=e.photoVersions[i],pic=M.picture(doc,id,rev);
+        const title='证据 '+(i?'B':'A')+' · V'+rev;
+        if(pic)button(row,title,()=>{
+          if(valid()&&M.picture(doc,id,rev))w.FieldStudio.view(pic);
+        });
+        else txt(row,title+' 已缺失');
+      });
+    }
+    function qualityView(b){
+      const x=byDesign.get(b.design),readings=M.quality(b.input).x;
+      const rows=b.pointRefs?b.pointRefs.map((r,i)=>[i+1,r.id+' · '+fmt(readings[i])]):b.issues.map(t=>[t.i,'#'+t.i+' · '+fmt(t.value)]);
+      const form=grid(sub),first=b.issues[0]?.i||1;
+      const select=rows.length?input(form,b.design?'判定测点':'异常读数',first,'select',rows):null;
+      const log=add(form,'div');
+      function draw(){
+        out.replaceChildren();log.replaceChildren();
+        const i=select?+select.value:first,t=b.issues.find(a=>a.i===i);
+        const problem=sourceIssue(b,b.g,readings)||b.reference;
+        const flag=b.replacedBy?'历史判定 · 已重判':problem?'历史参考 · 待核实':'当前判定';
+        txt(out,flag+' · 规格 R'+(b.edition||1)+' · '+(metrics[b.input.metric]||'自定义指标')+' · '+(b.input.low||'不限')+' ～ '+(b.input.high||'不限'));
+        if(problem)err(out,problem);
+        if(x)pointView(x,i-1,M.pointRevision(x.points[i-1],b.pointRefs[i-1],readings[i-1]));
+        else if(b.trialRef)link(out,b.trialRef.uid,'原试次');
+        else txt(out,'独立读数，未关联现场试次。');
+        if(t){
+          txt(out,'#'+i+' · '+t.flags.join('、')+' · '+(t.log.at(-1)?.status||'待处理'));
+          if(t.log.length){
+            const entries=t.log.map((e,k)=>[k,'记录 '+(k+1)+' · '+e.status+(e.value!=null?' · '+fmt(e.value):'')]);
+            const event=input(log,'整改记录',entries.length-1,'select',entries);
+            const evidence=add(out,'div');
+            event.onchange=()=>{evidence.replaceChildren();eventView(evidence,t.log[+event.value]);};
+            event.onchange();
+          }
+        }else txt(out,'未记录异常信号。');
+        button(bar(out),'查看判定 R'+(b.edition||1),()=>{if(valid())Q.jumpIssue(b,i,true);});
+      }
+      if(select)select.onchange=draw;
+      draw();
+    }
+    function selectRecord(){
+      sub.replaceChildren();out.replaceChildren();
+      const n=+pick.value;
+      if(kind.value==='quality'){qualityView(all[n]);return;}
+      if(kind.value==='trial'){link(out,trials[n].uid,'原试次');return;}
+      const x=plans[n],form=grid(sub);
+      const point=input(form,'设计测点',0,'select',x.points.map((p,i)=>[i,p.id+' · '+p.log.length+' 个版本']));
+      const history=add(form,'div');
+      point.onchange=()=>{
+        history.replaceChildren();
+        const i=+point.value,p=x.points[i];
+        const version=p.log.length?input(history,'实测版本',p.log.length,'select',p.log.map((m,j)=>[j+1,'V'+(j+1)+' · '+fmt(m.value)])):null;
+        function draw(){
+          out.replaceChildren();pointView(x,i,Number(version?.value)||0);
+          button(bar(out),'查看设计点 '+p.id,()=>{if(valid())openSource(x.id,p.id);});
+        }
+        if(version)version.onchange=draw;
+        draw();
+      };
+      point.onchange();
+    }
+    kind.onchange=()=>{
+      pick.replaceChildren();
+      const options=kind.value==='quality'?all.map(b=>(b.demo?'示例 · ':'')+(b.replacedBy?'历史 · ':'')+'R'+(b.edition||1)+' · '+(metrics[b.input.metric]||'自定义')+' · '+b.id.slice(0,8)):
+        kind.value==='doe'?plans.map(x=>(x.plan.example?'示例 · ':'')+E.responses[x.plan.response]+' · '+x.id.slice(0,8)):
+        trials.map(t=>t.uid.slice(0,8)+' · 第 '+w.BatchBook.rank(doc.trials,t)+' 次 · '+date(t.time));
+      options.forEach((title,i)=>add(pick,'option',title).value=i);
+      selectRecord();
+    };
+    pick.onchange=selectRecord;
+    kind.onchange();
+    txt(card,'本机查阅区不随报告导出。查看历史记录不会改写当前参数。');
+  }
   function report(article){
     Q.report(article);
     if(current)w.BatchBook?.summary(article,current);
     const all=space().batches||[],s=summary();
     if(!all.length&&!s.designs)return;
     const h=panel(article,'项目追溯摘要 · 全部已分析工况');
-    txt(h,'分析批次 '+all.length+' · 待处理异常 '+s.pending+' · DOE 设计 '+s.designs+' 份 · 已核试验点 '+s.done+'/'+s.points+'。含示例时单独标记。');
+    txt(h,'现行判定 '+M.activeBatches(space()).length+' 份 · 含历史共 '+all.length+' 版 · 待处理异常 '+s.pending+' · DOE 设计 '+s.designs+' 份 · 已核试验点 '+s.done+'/'+s.points+'。含示例时单独标记。');
     for(const b of all){
       const issue=sourceIssue(b,b.g,b.input.single?[Number(b.input.text)]:w.AnalysisModel.parse(b.input.text))||b.reference;
       if(b.change)txt(h,'分析 '+b.id.slice(0,8)+' · R'+b.edition+' · 新增 '+b.change.added.length+' · 持续 '+b.change.continued.length+' · 解除 '+b.change.released.length);
@@ -1019,7 +1165,11 @@ window.createProjects=function(ui){
       if(!b.issues.length)continue;
       txt(h,(b.demo?'示例 · ':'')+'记录 '+b.id.slice(0,8)+' · '+(b.input.metric==='other'?b.input.title:metrics[b.input.metric])+' · 异常 '+b.issues.length+' 点');
       if(b.issues.length>12)txt(h,'摘要列出前 12 点，其余详见异常追溯。');
-      table(h,['序号','试验点','读数','异常','最新复测','状态','证据'],b.issues.slice(0,12).map(t=>[t.i,b.pointRefs?.[t.i-1]?.id||'—',t.value,t.flags.join('、'),t.log.at(-1)?.value??'—',t.log.at(-1)?.status||'待处理',[...new Set(t.log.map(e=>M.proof(current,e)).filter(Boolean))].join(' / ')||'—']));
+      table(h,['序号','试验点 / 版本','读数','异常','最新复测','状态','证据'],b.issues.slice(0,12).map(t=>{
+        const r=b.pointRefs?.[t.i-1],last=t.log.at(-1);
+        const proof=t.log.flatMap((e,k)=>e.photos?.length?['#'+(k+1)+' '+photoVersion(e)+' · '+M.proof(current,e)]:[]);
+        return [t.i,r?r.id+(r.rev?' / V'+r.rev:''):'—',t.value,t.flags.join('、'),last?.value??'—',last?.status||'待处理',proof.join('、')||'—'];
+      }));
     }
     txt(h,'摘要省略批次、处理备注和实测条件。原始记录在异常追溯中查看。');
   }
@@ -1030,7 +1180,7 @@ window.createProjects=function(ui){
     try{verifySaved(await ensureSaved());}catch(e){alert(e.message);return false;}
     current=null;metadata=null;dirty=false;failure='';w.Desk.setContext(next);return true;
   }
-  return {life:Q,live,scope,issueExport,initialize,openSource,sourceIssue,invalid,validForecast,pendingCount,mark,save,leave,status,header,pointEditor,designList,summary,trace,captureQuality,report,projects,
+  return {life:Q,live,scope,reportTrace,issueExport,initialize,openSource,sourceIssue,invalid,validForecast,pendingCount,mark,save,leave,status,header,pointEditor,designList,summary,trace,captureQuality,report,projects,
     open,ensureSaved,verifySaved,commitQuality,saving,dirty:()=>dirty,data:()=>current,savePart,failed:()=>!!failure,changing:()=>busy,
     flush:()=>Promise.all([w.AttachmentStore?.flush?.(),w.ProjectStore?.flush?.()])};
 };

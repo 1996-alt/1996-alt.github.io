@@ -452,6 +452,7 @@
       }catch(e){alert('请先完成工程保存。'+e.message);}
     };
     button(actions,'打印 / 存为 PDF',()=>exportReport(()=>w.print()));
+    w.Projects.reportTrace(host);
     const article=add(host,'article',null,'ax-report');
     button(actions,'下载文本报告',()=>exportReport(article=>{
       const blob=new Blob(['\ufeff'+article.innerText+'\n\n'+Array.from(article.querySelectorAll('a')).map(a=>a.textContent+' '+a.href).join('\n')],{type:'text/plain;charset=utf-8'});

@@ -417,7 +417,9 @@ window.createLifecycle=function(ui,repo){
   function report(article){
     if(!live())return;
     const s=space(),todo=agenda(),p=M.progress(s,trials(),todo),h=panel(article,'工程进度与版本');
-    txt(h,'当前配方 '+label(P.shared())+' · 版本数 '+M.retain(s).length+' · 常规试验 '+trials().length+' · 计划剩余 '+p.remaining+' 批 · DOE 偏差待核 '+p.review+' 点 · 示例设计 '+p.examples+' 份');
+    const counts=M.trialStats(trials());
+    txt(h,'当前配方 '+label(P.shared())+' · 版本数 '+M.retain(s).length+' · 计划剩余 '+p.remaining+' 批 · DOE 偏差待核 '+p.review+' 点 · 示例设计 '+p.examples+' 份');
+    txt(h,'正式试验 '+counts.total+' 次 · 独立批次 '+counts.batches+' 批 · 同批复测 '+counts.retests+' 次 · 排除示例 '+counts.examples+' 次。DOE 测点版本不增加批次数。');
     txt(h,'有待办的批次 '+p.lotDue+' 批 · 待补证据 '+p.proofDue+' 项');
     txt(h,'当前原始超规格 '+p.out+' 点 · 未关闭异常 '+p.pending+' 点 · 待重算 '+p.stale+' 项。复核状态不代表产品放行。');
     const rows=(s.tasks||[]).map((t,i)=>['常规 '+(i+1),label(t.g),count(t),t.target]);

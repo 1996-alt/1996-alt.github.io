@@ -487,5 +487,14 @@
     }
     if(!picker&&!seen.size&&!mixNote) add(notes,'p','自定义输入，请核对来源、单位和测试条件。');
   }
-  window.MaterialTools={snapshot:()=>({active,mixNote}),choices,transfer,batchTargets,batchLinks,densityLinks,resultLinks,connect:x=>{api=x;},show:r=>api.show(r),actions,mount,reflect,payload};
+  function fromGrade(c){
+    if(choices.includes(c)&&c.tool==='glue')assign(c,true);
+  }
+  function fromMeasurement(t,note){
+    api.open(t.tool);
+    active=active.filter(a=>!Object.keys(a.values).some(k=>k in t.values));
+    mixNote={...note,values:{solid:t.values.solid,rho:t.values.rho}};
+    api.apply(t.values);
+  }
+  window.MaterialTools={fromGrade,fromMeasurement,snapshot:()=>({active,mixNote}),choices,transfer,batchTargets,batchLinks,densityLinks,resultLinks,connect:x=>{api=x;},show:r=>api.show(r),actions,mount,reflect,payload};
 })();

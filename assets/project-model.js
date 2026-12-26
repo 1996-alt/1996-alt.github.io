@@ -283,9 +283,23 @@
     const text=(v,n)=>typeof v==='string'&&v.length<=n;
     if(f.materials!=null)check(Array.isArray(f.materials)&&f.materials.length<=20&&f.materials.every(x=>
       object(x)&&nonempty(x.name)&&text(x.name,240)&&text(x.kind,40)&&text(x.code,64)&&(x.alias==null||text(x.alias,48))&&text(x.lot,48)&&text(x.cas,100)),'试验用料记录无效。');
+    for(const x of f.materials||[]){
+      const ref=x.reference,m=x.measured;
+      if(ref!=null)check(object(ref)&&text(ref.version,80)&&Array.isArray(ref.fields)&&ref.fields.length<=6&&ref.fields.every(r=>
+        object(r)&&text(r.k,32)&&text(r.kind,24)&&text(r.label,80)&&text(r.value,320)&&text(r.condition,320)&&text(r.source,200)&&
+        text(r.url,1200)&&(!r.url||safeUrl(r.url))),'物性摘录格式无效。');
+      if(m!=null){
+        const range=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
+        check(object(m)&&x.lot.trim()&&date(m.time)&&text(m.method,100)&&[m.rho,m.solid,m.vis].some(Number.isFinite)&&
+          (m.temp==null||range(m.temp,-100,500))&&(m.rho==null||range(m.rho,Number.MIN_VALUE,50))&&
+          (m.solid==null||range(m.solid,0,100)&&['mass','volume','nv'].includes(m.basis))&&
+          (m.vis==null||range(m.vis,Number.MIN_VALUE,1e10)&&['mPa·s','cP','mm²/s','s'].includes(m.unit)&&m.method.trim()),
+          '本批实测物性或条件无效。');
+      }
+    }
     if(f.calculation!=null){
       const c=f.calculation;
-      check(object(c)&&date(c.time)&&text(c.name,160)&&text(c.note,300)&&['pump','slotwetpump','coat'].includes(c.tool)&&
+      check(object(c)&&date(c.time)&&text(c.name,160)&&text(c.note,300)&&(c.materialKey==null||text(c.materialKey,3500))&&['pump','slotwetpump','coat','cockpit'].includes(c.tool)&&
         Array.isArray(c.inputs)&&c.inputs.length<=40&&c.inputs.every(x=>text(x,260))&&object(c.output)&&
         ['Speed','Flow','Width','Wet'].every(k=>Number.isFinite(c.output[k])&&c.output[k]>0),'计算快照格式无效。');
     }
@@ -328,9 +342,24 @@
     const groups=[...lots(rows).values()];
     return groups.reduce((sum,g)=>sum+g.reduce((n,t)=>n+t[key],0)/g.length,0)/groups.length;
   }
+  // 旧判定可能没有测点版本号。只接受唯一匹配的原始记录，不能默认指向首版或最新版。
+  function pointRevision(point,ref,value){
+    if(!point||!ref||point.id!==ref.id)return 0;
+    const matches=m=>m?.accepted&&m.time===ref.time&&m.batch===ref.batch&&m.test===ref.test&&m.temp===ref.temp&&
+      (value==null||m.value===value)&&JSON.stringify(m.actual)===JSON.stringify(ref.actual);
+    if(ref.rev!=null)return Number.isInteger(ref.rev)&&matches(point.log[ref.rev-1])?ref.rev:0;
+    const i=point.log.findIndex(matches);
+    return i>=0&&point.log.findLastIndex(matches)===i?i+1:0;
+  }
   function issueSource(b,issue,designs){
     const ref=b.pointRefs?.[issue.i-1];
-    return ref?designs.get(b.design)?.points[issue.i-1]?.log[(ref.rev||1)-1]?.trialId:b.trialRef?.uid;
+    if(!ref)return b.trialRef?.uid;
+    const point=designs.get(b.design)?.points[issue.i-1];
+    return point?.log[pointRevision(point,ref,issue.value)-1]?.trialId;
+  }
+  function trialStats(records){
+    const rows=records.filter(t=>!t.example&&!t.plan?.example),count=lots(rows).size;
+    return {total:rows.length,batches:count,retests:rows.length-count,examples:records.length-rows.length};
   }
   // 照片正文不可变。整改固定引用当时的标注与说明版本。
   function picture(doc,key,revision){
@@ -852,5 +881,5 @@
       stale:rows.filter(t=>t.kind==='quality').length,actions:rows.length,
       out:issues.filter(t=>t.flags.includes('超规格')).length};
   }
-  w.ProjectModel={trialCondition,trialDifference,singleIssue,singleLabel,picture,proof,missing,quality,lots,average,lotChecks,issueSource,settings,processKey,sameMaterials,modes,repeatKind,rootId,sameLot,pairs,matchReading,trialMetric,fieldData,checkField,schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,agenda,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
+  w.ProjectModel={pointRevision,trialStats,trialCondition,trialDifference,singleIssue,singleLabel,picture,proof,missing,quality,lots,average,lotChecks,issueSource,settings,processKey,sameMaterials,modes,repeatKind,rootId,sameLot,pairs,matchReading,trialMetric,fieldData,checkField,schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,agenda,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
 })();

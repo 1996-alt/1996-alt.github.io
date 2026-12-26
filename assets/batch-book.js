@@ -25,7 +25,8 @@ window.BatchBook=(()=>{
   function source(b,issue,xs){
     const ref=b.pointRefs?.[issue.i-1];
     if(!ref)return b.trialRef?.uid;
-    return xs.find(x=>x.id===b.design)?.points[issue.i-1]?.log[(ref.rev||1)-1]?.trialId;
+    const point=xs.find(x=>x.id===b.design)?.points[issue.i-1];
+    return point?.log[M.pointRevision(point,ref,issue.value)-1]?.trialId;
   }
   function index(doc){
     const groups=new Map(),byTrial=new Map(),xs=designs(doc);
@@ -417,6 +418,7 @@ window.BatchBook=(()=>{
         for(const m of t.field?.materials||[]){
           const s=[m.name,m.alias,m.code,m.lot||'未记原料批号'].filter(Boolean).join(' · ');
           button(bar(a),s,()=>showTrace(m)).title='查找本工程使用记录';
+          w.MaterialTrace.card(a,m);
         }
         for(const {x,p,m,rev} of byPoint.get(t.uid)||[]){
           const title='DOE '+x.id.slice(0,6)+' · '+p.id+' / 版本 '+rev+(rev===p.log.length?'':' · 历史');
@@ -697,7 +699,7 @@ window.BatchBook=(()=>{
     if(!groups.length)return;
     const sum=fn=>groups.reduce((n,g)=>n+fn(g),0);
     add(article,'h3','批次追溯');
-    const evidence=M.activeBatches(doc.state).flatMap(b=>b.issues.flatMap(i=>i.log.filter(e=>e.photos?.length)));
+    const evidence=M.activeBatches(doc.state).filter(b=>!b.demo).flatMap(b=>b.issues.flatMap(i=>i.log.filter(e=>e.photos?.length)));
     if(evidence.length){
       const proof=new Map();
       for(const e of evidence){const k=M.proof(doc,e);proof.set(k,(proof.get(k)||0)+1);}
@@ -706,7 +708,9 @@ window.BatchBook=(()=>{
     const rows=groups.flatMap(g=>g.rows);
     add(article,'p','缺陷率 · 按批次 '+Number(M.average(rows,'defect').toPrecision(6))+'% · 按试次 '+Number((rows.reduce((n,r)=>n+r.defect,0)/rows.length).toPrecision(6))+'% · 未按产量加权');
     add(article,'p','原样复测 '+rows.filter(r=>r.mode==='sample').length+' 次 · 调参验证 '+rows.filter(r=>r.mode==='adjust').length+' 次 · 换料新批 '+rows.filter(r=>r.mode==='change').length+' 批 · 历史未分类复测 '+rows.filter(r=>r.repeatOf&&!r.mode).length+' 次');
-    add(article,'p',groups.length+' 批 · 复测 '+sum(g=>g.rows.length-1)+' 次 · 有原料批号 '+sum(g=>+g.materials.some(m=>m.lot))+' 批 · 已关联 DOE '+sum(g=>new Set(g.points.map(a=>a.p)).size)+' 点 · 批次待办 '+sum(g=>g.pending)+' 项');
+    const points=new Set(groups.flatMap(g=>g.points.map(a=>a.p)));
+    const linked=[...points].filter(p=>p.log.at(-1)?.trialId&&!p.log.at(-1).detached).length;
+    add(article,'p',groups.length+' 批 · 复测 '+sum(g=>g.rows.length-1)+' 次 · 有原料批号 '+sum(g=>+g.materials.some(m=>m.lot))+' 批 · 当前关联 DOE '+linked+' 点 · 批次待办 '+sum(g=>g.pending)+' 项');
   }
   function detach(){
     const doc=P.data(),undo=[];

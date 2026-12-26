@@ -76,7 +76,57 @@ window.FieldTools=(()=>{
     const revision=doc.meta.rev;
     if(refresh)d.addEventListener('close',refresh);
     const state=archive?null:w.StoragePanel.showAttachmentState(d,doc);
-    const stamp=add(d,'p',null,'field-note');
+    const capacity=add(d,'div',null,'photo-capacity');
+    const stamp=add(capacity,'div'),space=add(capacity,'div');
+    let free=null,checking=!archive,spaceTicket=0,spaceFrame=0,capture,choose;
+    const room=()=>1800000-[...list(),...doc.retainedPhotos||[]].reduce((n,p)=>
+      n+(p.jpeg.startsWith('att:')?p.bytes||0:p.jpeg.length),0);
+    function limit(size=0){
+      if(list().length>=24)return '已达 24 张，请先导出并整理。';
+      if(room()<=0||size>room())return '工程编码容量不足，请先备份并整理照片。整改留存图仍计入容量。';
+      if(free!==null&&(free<=0||size>free))return '设备可用空间不足，请先备份并释放空间。';
+      return '';
+    }
+    function paintCapacity(){
+      const remaining=room(),slots=Math.max(0,24-list().length),reason=limit();
+      stamp.textContent=doc.meta.name+' · 相册剩余 '+slots+' / 24 张 · 编码剩余 '+Math.max(0,remaining).toLocaleString('zh-CN')+
+        ' / 1,800,000 字符（含整改留存 '+(doc.retainedPhotos?.length||0)+' 张）';
+      stamp.classList.toggle('db-warning',remaining<=360000||slots<=2);
+      if(capture){
+        capture.disabled=choose.disabled=checking||!!reason;
+        warning.textContent=reason;
+        warning.hidden=!reason;
+      }
+    }
+    async function checkSpace(){
+      const ticket=++spaceTicket;
+      let q,timer;
+      try{
+        q=await Promise.race([w.CoatingNativeBridge?.quota(),new Promise(resolve=>{timer=setTimeout(resolve,1800);})]);
+      }catch{}finally{clearTimeout(timer);}
+      if(!d.isConnected||ticket!==spaceTicket)return;
+      checking=false;
+      free=q?.quota>0&&Number.isFinite(q.free)?Math.max(0,q.free):null;
+      const units=free>=1024**3?3:free>=1024**2?2:free>=1024?1:0;
+      space.textContent=free===null?'设备可用空间未知，请留意保存状态':
+        '设备可用约 '+Number((free/1024**units).toFixed(2))+' '+['B','KiB','MiB','GiB'][units]+(q.source==='native'?' · 原生存储':' · 浏览器站点估算');
+      space.classList.toggle('db-warning',free!==null&&free<1024**2);
+      paintCapacity();
+    }
+    const warning=add(capacity,'div','','db-warning');warning.hidden=true;
+    if(!archive){
+      space.textContent='正在估算设备可用空间…';
+      w.WorkspaceUI.bindRecovery(add(capacity,'div'),doc.meta.id);
+      checkSpace();
+      const updateSpace=()=>{
+        if(!spaceFrame)spaceFrame=requestAnimationFrame(()=>{spaceFrame=0;checkSpace();});
+      };
+      w.addEventListener('coating:backup-changed',updateSpace);
+      d.addEventListener('close',()=>{
+        w.removeEventListener('coating:backup-changed',updateSpace);
+        cancelAnimationFrame(spaceFrame);
+      });
+    }
     const gallery=add(d,'div',null,'photo-grid');
     const trialById=new Map(doc.trials.map(t=>[t.uid,t]));
     const trialLabel=p=>{
@@ -94,7 +144,8 @@ window.FieldTools=(()=>{
       let pickerBusy=false;
       async function choosePhoto(picker){
         if(pickerBusy)return;
-        if(!checkpoint(doc))return;
+        paintCapacity();
+        if(limit()||!checkpoint(doc))return;
         if(jpeg&&!confirm('当前预览尚未保存，要重新选择吗？'))return;
         selectedTrial=filter.value;
         const api=w.CoatingNativeBridge;
@@ -113,8 +164,8 @@ window.FieldTools=(()=>{
           if(d.open&&n===seq&&w.AccessGate?.unlocked!==false&&confirm('系统选图未完成，改用浏览器选择图片？'))picker.click();
         }finally{pickerBusy=false;}
       }
-      button(tools,'拍摄缺陷',()=>choosePhoto(camera),true);
-      button(tools,'选择照片',()=>choosePhoto(album));
+      capture=button(tools,'拍摄缺陷',()=>choosePhoto(camera),true);
+      choose=button(tools,'选择照片',()=>choosePhoto(album));
       const form=add(d,'div',null,'photo-editor');form.hidden=true;
       const preview=add(form,'img');preview.alt='待保存照片';
       const fields=add(form,'div',null,'field-pair');
@@ -142,14 +193,16 @@ window.FieldTools=(()=>{
       async function loadImage(f){
         const n=++seq,origin=selectedTrial??filter.value;selectedTrial=undefined;
         try{
+          if(limit())throw Error(limit());
           const c=await fromFile(f,1280);
           if(n!==seq||!d.open)return;
           let data='';
           for(const [size,q] of [[1280,.8],[1024,.7],[800,.65],[640,.55]]){
             data=canvas(c,size).toDataURL('image/jpeg',q);
-            if(data.length<=230000)break;
+            if(data.length<=230000&&!limit(data.length))break;
           }
           if(data.length>230000)throw Error('压缩后文件仍过大，请换一张照片。');
+          if(limit(data.length))throw Error(limit(data.length));
           jpeg=data;preview.src=data;form.hidden=false;editing(true);
           if(P.data()!==doc||origin&&!doc.trials.some(t=>t.uid===origin)){
             reset();message.textContent='来源试次已变更，未关联照片。请重新选择。';return;
@@ -163,7 +216,7 @@ window.FieldTools=(()=>{
           const linked=batch.value&&doc.trials.find(t=>t.uid===batch.value);
           if(batch.value&&!linked)throw Error('该试验已移除，请重新选择。');
           const item={id:M.id(),time:M.now(),jpeg,type:cat.value,trial:linked?.uid||'',batch:linked?linked.batch.slice(0,120):'',note:note.value.trim(),location:loc.value.trim()};
-          if(list().length>=24)throw Error('已达 24 张，请先导出并整理。');
+          if(limit(jpeg.length))throw Error(limit(jpeg.length));
           save(doc,'photos',[item,...list()]);filter.value=item.trial;
           reset();draw();message.textContent='已关联'+trialLabel(item)+'。保存进度见上方工作副本附件状态。';
         }catch(e){message.textContent=e.message;}
@@ -206,9 +259,7 @@ window.FieldTools=(()=>{
         for(const p of doc.retainedPhotos)button(bar(history),'留存图 · '+trialLabel(p)+' · '+p.type,()=>w.FieldStudio.view(p));
       }
       observer?.disconnect();gallery.replaceChildren();
-      const occupied=[...list(),...doc.retainedPhotos||[]].reduce((n,p)=>n+(p.bytes||p.jpeg.length),0);
-      stamp.textContent=doc.meta.name+' · '+list().length+' 张 · 最多再加 '+(24-list().length)+' 张 · 含留存图已用 '+Math.ceil(occupied/18000)+'% 编码容量';
-      stamp.classList.toggle('trial-error',occupied>=1440000||list().length>=22);
+      paintCapacity();
       const visible=list().filter(x=>!filter.value||x.trial===filter.value);
       let rendered=0;
       function append(){
@@ -385,6 +436,7 @@ window.FieldTools=(()=>{
             const hit=add(results,'article');add(hit,'strong',r.name);
             info(hit,[r.kind,r.cas,r.mfr].filter(Boolean).join(' · '));
             if(mapping)info(hit,[mapping.alias,mapping.lot&&'批号 '+mapping.lot].filter(Boolean).join(' · '));
+            w.MaterialTrace.card(hit,{...r,cas:String(r.cas||''),reference:w.MaterialTrace.snapshot(r)});
             if(doc)button(hit,'追溯用料',()=>{d.close();w.BatchBook.open(null,mapping||r);});
             if(w.FieldSession?.available())button(hit,'加入本次试验',()=>{if(w.FieldSession.attach(r,mapping))d.close();},true);
             if(doc)button(hit,mapping?'编辑标签':'自定义标签',()=>w.FieldStudio.label(r,mapping,c=>search(c)));
