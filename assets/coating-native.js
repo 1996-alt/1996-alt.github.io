@@ -9,7 +9,8 @@
 //   listAttachments(prefix) -> Promise<string[]>
 //   quota() -> Promise<{usage,quota,free}>
 //   pickImage({source:'camera'|'gallery'|'file'}) -> Promise<{mime,data}|null>
-//   exportFile({name,mime,data}) -> Promise<void>         data 为 base64 或 data URL
+//   exportFile({name,mime,data}) -> Promise<void|boolean> data 为 base64 或 data URL
+//   用户取消时返回 false，失败抛出异常。由宿主保存完成后回调，禁止默认分享。
 //   shareFile({name,mime,data}) -> Promise<void>
 //   requestPermission(name) -> Promise<boolean>
 //   onLifecycle(handler) 可选，handler({state:'pause'|'resume'})
@@ -50,6 +51,26 @@ window.CoatingNativeBridge=(()=>{
     const plugins=cap.Plugins||{};
     if(plugins.Filesystem||plugins.Camera||typeof cap.isNativePlatform==='function'&&cap.isNativePlatform())return plugins;
     return null;
+  }
+  // 工作区以附件数据库为准，原生镜像必须单独读回核对，避免将回退写入误报为桥接成功。
+  const mirror={last:'none',verified:0,failed:0};
+  async function mirrorAttachment(path,payload){
+    detect();
+    if(!native)return;
+    const target=native;
+    const call=(name,...args)=>target.kind==='bridge'?target.api[name](...args):capacitorCall(name,args);
+    let timer;
+    mirror.last='pending';
+    try{
+      await Promise.race([(async()=>{
+        if(await call('writeAttachment',path,payload)===false)throw Error();
+        if(asData(await call('readAttachment',path))!==payload.data)throw Error();
+      })(),new Promise((_,reject)=>{timer=setTimeout(reject,5000);})]);
+      mirror.last='verified';mirror.verified++;
+    }catch{
+      mirror.last='fallback';mirror.failed++;
+      emit({type:'fallback',name:'mirrorAttachment'});
+    }finally{clearTimeout(timer);}
   }
   function detect(){
     const api=bridge(),plugins=capacitor();
@@ -199,7 +220,27 @@ window.CoatingNativeBridge=(()=>{
     }catch{return {usage:0,quota:0,free:0,source:'unknown'};}
   }
   async function pickImage(options={}){
-    return nativeCall('pickImage',[options],async()=>null);
+    const api=bridge();
+    if(typeof api?.pickImage==='function')return api.pickImage(options);
+    if(capacitor()?.Camera?.getPhoto)return capacitorCall('pickImage',[options]);
+    return null;
+  }
+  // 只交给支持系统保存对话框的宿主。缓存插件写入不等于用户已保存文件。
+  async function exportBlob(blob,name,validate){
+    const api=bridge();
+    if(typeof api?.exportFile!=='function')return 'web';
+    const encoded=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=reader.onabort=()=>reject(Error('导出文件读取失败。'));
+      reader.readAsDataURL(blob);
+    });
+    validate?.();
+    if(w.AccessGate?.unlocked===false)throw Error('已锁定，已取消导出。');
+    try{
+      const saved=await api.exportFile({name,mime:blob.type,data:encoded});
+      return saved===false?'cancelled':'saved';
+    }catch{throw Error('系统保存未完成，请检查权限或空间。');}
   }
   async function exportFile(file){
     return nativeCall('exportFile',[file],async()=>{
@@ -247,7 +288,7 @@ window.CoatingNativeBridge=(()=>{
       'pickImage','exportFile','shareFile','requestPermission','onLifecycle','checkAppUpdate','applyWebUpdate','openApkUpdate']){
       capabilities[name]=typeof api?.[name]==='function'||(native?.kind==='capacitor'&&typeof cap[name]==='function');
     }
-    return {engine,detail,native:!!native,bridge:!!api,capacitor:!!plugins,capabilities,
+    return {engine,detail,native:!!native,bridge:!!api,capacitor:!!plugins,capabilities,mirror:{...mirror},
       indexedDB:!!w.indexedDB,opfs:!!navigator.storage?.getDirectory,estimate:!!navigator.storage?.estimate};
   }
   async function ready(){
@@ -256,7 +297,7 @@ window.CoatingNativeBridge=(()=>{
       detect();
       if(engine==='web-idb')try{await database();}catch{engine='memory';detail='内存回退';}
       const api=bridge();
-      if(api?.onLifecycle)try{api.onLifecycle(state=>emit({type:'lifecycle',state}));}catch{}
+      if(api?.onLifecycle)try{api.onLifecycle(event=>emit({type:'lifecycle',state:event?.state||event}));}catch{}
       document.addEventListener('visibilitychange',()=>emit({type:'lifecycle',state:document.hidden?'pause':'resume'}));
       return diagnostics();
     })();
@@ -264,8 +305,8 @@ window.CoatingNativeBridge=(()=>{
   }
   detect();
   w.CoatingStorageAdapter={
-    ready,detect,diagnostics,readAttachment,writeAttachment,deleteAttachment,listAttachments,
-    quota,pickImage,exportFile,shareFile,requestPermission,onLifecycle,checkAppUpdate,applyWebUpdate,openApkUpdate,
+    ready,detect,diagnostics,readAttachment,writeAttachment,mirrorAttachment,deleteAttachment,listAttachments,
+    quota,pickImage,exportFile,exportBlob,shareFile,requestPermission,onLifecycle,checkAppUpdate,applyWebUpdate,openApkUpdate,
     path:(scope,owner,id)=>scope==='working-copy'?'working-copies/'+owner+'/attachments/'+id:'projects/'+owner+'/attachments/'+id
   };
   return w.CoatingStorageAdapter;

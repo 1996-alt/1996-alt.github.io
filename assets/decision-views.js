@@ -134,7 +134,7 @@ window.createDecisionViews=function(ui){
   }
   function chooseHistory(data,opt){
     const raw=w.CoatingRoute.trialRows();
-    return data[opt.scope].filter(x=>(!opt.process||M.processKey(raw[x.index])===opt.process)&&
+    return data[opt.scope].filter(x=>(!opt.grade||w.SelectionModel.gradeKey(raw[x.index])===opt.grade)&&(!opt.process||M.processKey(raw[x.index])===opt.process)&&
       (!opt.mode||(x.mode||(x.repeatOf?'old':'first'))===opt.mode)&&
       (!opt.lot||raw[x.index]?.field?.materials?.some(m=>m.lot===opt.lot.trim()))&&(!opt.root||M.rootId(x)===opt.root)&&(!opt.batch||x.batch.toLowerCase().includes(opt.batch.trim().toLowerCase()))&&
       (!opt.formula||String(x.formulaId||'none')===opt.formula)&&(!opt.task||opt.task===x.taskId)&&(!opt.route||x.route===opt.route)&&(!opt.status||x.status===opt.status));
@@ -173,6 +173,12 @@ window.createDecisionViews=function(ui){
       const options=[['','全部工况']];
       for(const [key,{t,n}] of groups)options.push([key,[n+' 次',t.formulaId?'F'+t.formulaId:'未绑定',t.route,'间隙 '+t.gap+' μm',t.speed+' m/min',t.width+' mm','湿厚 '+t.wet+' μm',t.flow+' mL/min'].filter(Boolean).join(' · ')]);
       f.process=input(more,'按相同工况',opt.process||'','select',options);
+      const grades=new Map();
+      for(const row of data[opt.scope]){
+        const t=raw[row.index];
+        grades.set(w.SelectionModel.gradeKey(t),w.SelectionModel.gradeLabel(t)||'未记录现场用料');
+      }
+      if(grades.size>1||opt.grade)f.grade=input(more,'按用料牌号和编码',opt.grade||'','select',[['','全部用料'],...grades]);
       f.mode=input(more,'按试次类型',opt.mode||'','select',[['','全部类型'],['first','首试'],...Object.entries(M.modes),['old','历史复测']]);
       f.lot=input(more,'原料批号精确匹配',opt.lot||'','text');
       f.formula=input(more,'按配方版本',opt.formula||'','select',[['','全部版本'],['none','未绑定'],...w.ProjectModel.retain(state).map(v=>[v.id,'F'+v.id+' · '+v.name])]);
@@ -187,8 +193,8 @@ window.createDecisionViews=function(ui){
         button(bar(list),'取消批次限定',()=>{delete cfg.root;render('history');});
       }
       const rows=chooseHistory(data,cfg);
-      if(cfg.process||cfg.lot||cfg.mode){
-        const other=chooseHistory(data,{...cfg,process:'',mode:'',lot:''}).length-rows.length;
+      if(cfg.process||cfg.grade||cfg.lot||cfg.mode){
+        const other=chooseHistory(data,{...cfg,process:'',grade:'',mode:'',lot:''}).length-rows.length;
         txt(list,'已选 '+rows.length+' 次 · 因工况、用料或类型排除 '+other+' 次。未记录的物性条件请人工核对。');
       }
       const legacy=cfg.scope!=='matched';
@@ -238,7 +244,7 @@ window.createDecisionViews=function(ui){
       sel.a.onchange=sel.b.onchange=diff;diff();
     }
     f.scope.onchange=()=>{state.filter={scope:f.scope.value};state.first=state.second=null;state.hist=null;render('history');};
-    for(const k of ['route','status','batch','formula','task','process','mode','lot'])if(f[k])f[k].oninput=()=>{state.first=state.second=null;draw();};
+    for(const k of ['route','status','batch','formula','task','process','grade','mode','lot'])if(f[k])f[k].oninput=()=>{state.first=state.second=null;draw();};
     draw();
   }
   function sequence(rows,k,mode){
@@ -248,6 +254,8 @@ window.createDecisionViews=function(ui){
     const raw=w.CoatingRoute.trialRows();
     for(const group of groups.values())if(group.some(t=>!M.sameMaterials(raw[group[0].index],raw[t.index])))
       throw Error('同批用料不一致，请核对历史试次后重新筛选。');
+    if(new Set(rows.map(t=>w.SelectionModel.gradeKey(raw[t.index]))).size>1)
+      throw Error('材料牌号、编码或记录完整性不同，请按相同用料筛选后查看趋势。');
     const keys=rows.map(t=>M.processKey(raw[t.index]));
     if(new Set(keys).size!==1)throw Error('配方、路线或工况不同，请按相同条件筛选。');
     const ids=rows.map(t=>t.uid||t.time),roots=rows.map(t=>t.repeatOf||t.uid||t.index);

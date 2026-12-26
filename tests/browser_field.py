@@ -65,7 +65,7 @@ def exercise(b,url):
  p.goto(url,timeout=70000)
  unlock(p)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.7')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.8.0')
  c.set_offline(True);p.reload()
  new('FIELD-TEST1')
  hit('扫码查料');scanFile(qr())

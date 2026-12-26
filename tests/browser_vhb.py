@@ -34,7 +34,9 @@ def exercise(page, url):
         L('[aria-label="新项目名称"]').fill(name)
         L('.view.active').get_by_role('button', name='新建空白项目').click()
 
-    p.goto(url + '?view=calc&calc=vhb')
+    p.on('requestfailed', lambda r: errors.append(r.failure) if r.url.endswith('.js') or '.js?' in r.url else None)
+    p.goto(url + '?view=calc&calc=vhb',timeout=60000)
+    assert not errors, errors
 
     unlock(p)
     expect(L('#calcTitle')).to_contain_text('VHB')
@@ -125,6 +127,7 @@ def exercise(page, url):
 
 if __name__ == '__main__':
     os.chdir(Path(__file__).resolve().parents[1])
+    http.server.ThreadingHTTPServer.request_queue_size = 96
     with http.server.ThreadingHTTPServer(('127.0.0.1',0),Local) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         browser = pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL','chromium'),headless=True)

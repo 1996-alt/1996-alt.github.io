@@ -45,7 +45,7 @@ window.createLifecycle=function(ui,repo){
       const [a,b]=[f.a,f.b].map(el=>list.find(v=>v.id===+el.value));
       const x=a.recipe,y=b.recipe;
       txt(out,['F'+b.id,b.parent?'源自 F'+b.parent:'',date(b.time),b.reason].filter(Boolean).join(' · '));
-      txt(out,'当前工况 '+label(P.shared())+' · 本版常规试验 '+trials().filter(t=>t.formulaId===b.id).length+' 条 · DOE '+designRows(s).filter(({x})=>x.baseline?.formulaId===b.id).length+' 份 · 质量分析 '+(s.batches||[]).filter(t=>t.g.formulaId===b.id).length+' 版');
+      txt(out,'当前工况 '+label(P.shared())+' · 本版常规试验 '+trials().filter(t=>t.formulaId===b.id).length+' 条 · DOE '+designRows(s).filter(({x})=>x.baseline?.formulaId===b.id).length+' 份 · 质量分析 '+(s.batches||[]).filter(t=>M.singleLabel(t).formulaId===b.id).length+' 版');
       const diff=fold(out,'配比及价格差异',list.length>1);
       const rows=[['质量固含 %',100*x.S,100*y.S],['湿料单价 元/kg',x.price,y.price],['湿液密度 g/cm³',x.rho,y.rho],['干膜密度 g/cm³',x.rd,y.rd]];
       for(let i=0;i<Math.max(x.list.length,y.list.length);i++){
@@ -97,6 +97,11 @@ window.createLifecycle=function(ui,repo){
   const agenda=()=>M.agenda(space(),trials(),window.Projects.data());
   function follow(item){
     const s=space();
+    if(item.single){
+      const b=M.activeBatches(s).find(b=>b.id===item.id);
+      if(!b)throw Error('判定已更新，请刷新待办。');
+      jumpIssue(b,1,true);return;
+    }
     if(item.kind==='lot'){window.BatchBook.open(null,'',item.id);return;}
     if(item.kind==='proof'){
       const b=M.activeBatches(s).find(b=>b.id===item.id);
@@ -183,7 +188,7 @@ window.createLifecycle=function(ui,repo){
         if(all)add(left,'div',m.name+' · '+m.id.slice(0,8),'pm-project');
         add(left,'div',[label(t.g),ui.metrics[t.metric],t.note].filter(Boolean).join(' · '));
         add(left,'span',(owner||'未分派')+' · '+(t.due||'未定日期')+(when==='late'?' · 已逾期':when==='today'?' · 今天到期':''),when==='late'?'pm-alert':'');
-        const verb={proof:'核对证据',lot:'查看批次',task:'去录入',issue:'去复核',doe:'查看点位',quality:t.source?'去原设计':'去分析'}[t.kind];
+        const verb={proof:'核对证据',lot:'查看批次',task:'去录入',issue:'去复核',doe:'查看点位',quality:t.single?'核对条件':t.source?'去原设计':'去分析'}[t.kind];
         button(bar(box),verb,()=>open(m,t));
       }
       more.hidden=limit>=found.length;
@@ -324,7 +329,7 @@ window.createLifecycle=function(ui,repo){
     for(const b of activeIssues()){
       const left=b.issues.filter(M.unresolved),event=left.map(t=>t.log.at(-1)).filter(Boolean).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'))[0];
       const box=add(rows,'div',null,'pm-row');
-      add(box,'strong',[b.demo?'示例':'','异常 '+b.id.slice(0,8),left.length+' 点待处理',label(b.g),event?.owner,event?.due,overdue(event?.due)?'已逾期':''].filter(Boolean).join(' · '));
+      add(box,'strong',[b.demo?'示例':'','异常 '+b.id.slice(0,8),left.length+' 点待处理',label(M.singleLabel(b)),event?.owner,event?.due,overdue(event?.due)?'已逾期':''].filter(Boolean).join(' · '));
       button(bar(box),'进入复核',()=>jumpIssue(b));
     }
   }
@@ -367,6 +372,11 @@ window.createLifecycle=function(ui,repo){
     for(const b of s.batches||[]){
       const d=fold(h,'分析 '+b.id.slice(0,8)+' · R'+(b.edition||1)+(b.replacedBy?' · 历史':''));
       txt(d,'原始读数 '+b.input.text);
+      if(b.input.single){
+        const issue=M.singleIssue(b,records.find(t=>t.uid===b.trialRef.uid));
+        txt(d,'关联试次 · '+label(b.trialRef)+' · '+b.trialRef.speed+' m/min · '+b.trialRef.width+' mm · '+b.trialRef.wet+' μm');
+        if(issue)err(d,issue+'。仅供历史查阅。');
+      }
       for(const t of b.issues){
         txt(d,'#'+t.i+' · '+t.value+' · '+t.flags.join('、')+' · '+(t.log.map(e=>[e.status,e.value,e.cause,e.action].join(' ')).join(' → ')||'待处理'));
         for(const e of t.log)if(e.photos?.length){
@@ -387,10 +397,11 @@ window.createLifecycle=function(ui,repo){
       table(d,['时间','原目标','新目标'],b.targets.map(t=>[date(t.time),t.from||'未填',t.to||'未填']));
     }
     const c=b.change;
-    txt(h,'样本 '+(b.sampleId||b.id).slice(0,8)+' · 规格 R'+(b.edition||1)+' · '+label(b.g));
+    const source=M.singleLabel(b);
+    txt(h,'样本 '+(b.sampleId||b.id).slice(0,8)+' · 规格 R'+(b.edition||1)+' · '+label(source));
     if(c)txt(h,'新增 '+c.added.length+' · 持续 '+c.continued.length+' · 解除 '+c.released.length+(c.released.length?'（序号 '+c.released.join('、')+'）':''));
-    if(b.g.formulaId){
-      const v=M.retain(space()).find(v=>v.id===b.g.formulaId);
+    if(source.formulaId){
+      const v=M.retain(space()).find(v=>v.id===source.formulaId);
       if(v)button(bar(h),'查看配方 F'+v.id,()=>{
         go('compare');const field=document.querySelector('#view-compare [aria-label="查看版本"]');
         field.value=v.id;field.onchange();

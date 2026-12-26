@@ -551,3 +551,95 @@ html.cockpit-page .ws-cockpit-theme {
   #wsKpi, #wsHome, #wsTaskSheet, #wsBusy, #wsNewTask, #wsNewTaskMobile, .ws-bar { display: none !important; }
   html, body { background: #fff !important; color: #000 !important; }
 }
+
+/* 首页保留原模块与操作。工况指标只显示一次，按工程进度分配内容宽度。 */
+#wsHome > .ws-col:empty { display:none }
+#wsHome > :is(.ws-wide,.ws-footnote), #wsHome.ws-single > .ws-col { grid-column:1 / -1;min-width:0 }
+#wsHome .ws-footnote { margin:0;line-height:1.6;color:var(--ui-text-2) }
+#wsHome .ws-wide {order:1}
+#wsHome .ws-wide .eng-cards {grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;margin-top:12px}
+#wsHome .ws-wide .eng-cards .ax-card {display:flex;flex-direction:column;padding:16px;background:var(--ui-surface-2);box-shadow:none}
+#wsHome .ws-wide .eng-cards .pl-bar {margin:auto 0 0;padding-top:12px}
+#wsHome .ws-wide .eng-cards h3 {font-size:16px}
+#view-dashboard .eng-hero > .ax-stats > :nth-child(-n+3) {display:none}
+#view-dashboard .eng-hero > .ax-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+#view-dashboard .eng-hero > strong {display:none}
+#view-dashboard .eng-hero .pl-bar {margin-bottom:0}
+#view-dashboard .eng-hero h3 {font-size:18px}
+#view-dashboard .ax-top {margin:12px 0;gap:8px}
+#view-dashboard .ax-top .pl-bar {margin:0}
+#view-dashboard .ax-top h2 {font-size:17px;margin:0}
+#view-dashboard #fieldHome {padding:0;margin:0 0 14px;background:transparent;border:0}
+#view-dashboard #fieldHome button {display:flex;justify-content:center;align-items:center;gap:7px}
+#view-dashboard #fieldHome svg {color:var(--ui-primary)}
+#view-dashboard #fieldHome .field-main svg {color:white}
+#wsKpi b {overflow-wrap:anywhere;line-height:1.3}
+#wsKpi article {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 6px}
+#wsKpi span {grid-column:1 / -1}
+#wsKpi small {font-size:12px}
+#wsKpi article:last-child b {color:var(--ui-primary)}
+#wsKpi article:last-child[data-attention] b {color:var(--ui-warning)}
+#wsHome .pm-board .ax-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+.ws-bar .ws-title b {min-width:0;overflow-wrap:anywhere}
+.ws-bar .ws-title span {line-height:1.45}
+html[data-theme=dark] :is(.ax-view .pj-strip,#resumeField,.trial-mats,.trial-notice,.exp-badge,.exp-plan,.trial-result,.field-attach-state) {
+  background:var(--ui-surface-2)!important;color:var(--ui-text-2)!important;border-color:var(--ui-border)!important
+}
+html[data-theme=dark] :is(.pj-strip button,.ax-view .pj-strip button:first-child,.app-title span,.install-card p,.install-card summary,.field-note,.exp-head p,.exp-fields label,.exp-card label,.field-dialog label,.pl-dialog label,.trial-banner span,.trial-banner strong,.context-fields span,#view-dashboard .eng-hero>.pl-muted,.trial-strip button,.exp-label,.phone-shortcuts button,#expForm .trial-route) {color:var(--ui-text-2)!important}
+html[data-theme=dark] :is(.trial-error,.trial-banner .trial-error,#expMessage:not(:empty)) {color:var(--ui-warning)!important}
+html[data-theme=dark] :is(.exp-card,.exp-head,#expForm,.exp-fields,.exp-actions,#trialBack,#expForm .trial-route) {background:var(--ui-surface)!important;color:var(--ui-text)!important;border-color:var(--ui-border)!important}
+html[data-theme=dark] #expForm .trial-submit button:first-child {background:var(--ui-primary-soft);color:#93c5fd;border-color:var(--ui-border)}
+@media(max-width:850px){
+  .context-bar .context-inside {display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px 9px}
+  .context-bar .context-fields {grid-column:1/-1;width:100%;margin:0}
+  .context-bar #openRail {width:44px;min-height:44px}
+  .context-bar .ws-bar {gap:4px}
+  .context-bar .ws-title b {font-size:17px}
+  #view-dashboard .ax-top {margin:10px 0}
+  #view-dashboard .ax-top .pl-bar {flex:1;justify-content:flex-end}
+  #view-dashboard .ax-top h2 {font-size:15px}
+  #view-dashboard #fieldHome {grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:10px}
+  #view-dashboard #fieldHome button {font-size:13px;padding:6px 2px;gap:4px}
+  #view-dashboard #fieldHome button:first-child {display:none}
+  #view-dashboard #fieldHome svg {display:none}
+  #view-dashboard .phone-shortcuts {margin:10px 0 14px}
+  #wsKpi {gap:8px;margin:10px 0}
+  #wsKpi article {padding:10px 12px}
+  #wsKpi b {font-size:18px}
+  #wsKpi small {font-size:11px}
+  #expForm .trial-submit {box-shadow:0 -6px 18px rgba(15,23,42,.08)}
+  #expForm .trial-submit button {border-radius:10px}
+  #expForm .trial-submit button:disabled {opacity:.62}
+  #expForm .trial-banner {border:1px solid var(--ui-border)}
+  #expForm .trial-banner span {max-width:48%;overflow-wrap:anywhere}
+  #pwaDock button[aria-current] svg {background:var(--ui-primary-soft);border-radius:8px;box-shadow:0 0 0 4px var(--ui-primary-soft)}
+  #pwaDock button {gap:5px}
+  #pwaMore .sheet {background:var(--ui-surface);color:var(--ui-text)}
+  #pwaMore button {border-color:var(--ui-border);color:var(--ui-text);background:var(--ui-surface-2)}
+  #pwaInstall.show {background:var(--ui-primary-soft);color:var(--ui-text-2);border:1px solid var(--ui-border)}
+  #pwaInstall .ghost {color:var(--ui-primary);background:var(--ui-surface)}
+}
+@media(max-width:374px){
+  #view-dashboard .ax-top h2 {display:none}
+  #view-dashboard .ax-top .pl-bar button {flex:1}
+  #wsKpi article {padding:9px}
+  #wsKpi article:last-child small {display:none}
+  #wsKpi article:last-child b {grid-column:1/-1}
+  #view-dashboard #fieldHome button {font-size:12px}
+}
+
+#wsThemeAdmin {flex:none;white-space:nowrap}
+html[data-theme="dark"] .calc-nav-search {background:var(--ui-surface)}
+html[data-theme="dark"] :is(.def-stat-i,.def-hit,.def-tile,.chem-disclaimer,.peer-stat,.peer-company,.peer-company-extra,.peer-tool,.peer-status,.chem-feature button,.field-link,.pj-strip,.r1-tab:not(.active)) {
+  background:var(--ui-surface-2);color:var(--ui-text-2);border-color:var(--ui-border)
+}
+html[data-theme="dark"] :is(.def-hit,.def-tile,.peer-tool,.field-link):hover {background:var(--ui-primary-soft);border-color:var(--ui-primary)}
+html[data-theme="dark"] #view-slot {
+  --sl-ink:var(--ui-text);--sl-muted:var(--ui-muted);--sl-soft:var(--ui-surface-2);
+  background:var(--ui-bg)
+}
+html[data-theme="dark"] #view-slot :is(.sl-line-inputs,.sl-line-out,.sl-metric,.sl-badge,.sl-node,.sl-out,.sl-input-chip,.sl-reflect-side) {
+  background:var(--ui-surface-2);color:var(--ui-text-2);border-color:var(--ui-border)
+}
+html[data-theme="dark"] #view-slot .sl-warning {background:var(--ui-warning-soft);color:var(--ui-warning)}
+html[data-theme="dark"] #view-slot :is(.sl-state.ok,.sl-alarm.ok) {background:var(--ui-success-soft);color:var(--ui-success)}

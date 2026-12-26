@@ -89,7 +89,12 @@ def exercise(browser, url):
     }'''
     assert peer.evaluate(await_count, project) == 1
     p.close()
-    peer.wait_for_function("async()=>!(await navigator.locks.query()).held.some(x=>x.name.startsWith('coating-copy-'))")
+    # Wait for the browser to finish closing the previous tab before collecting its copy.
+    peer.wait_for_function('''async()=>{
+      const live=(await navigator.locks.query()).held.some(x=>x.name.startsWith('coating-copy-'));
+      window.freeChecks=live?0:(window.freeChecks||0)+1;
+      return window.freeChecks>=2;
+    }''', polling=100)
     assert peer.evaluate(await_count, project) == 0
     assert peer.evaluate('''async id=>{
       const A=AttachmentStore;

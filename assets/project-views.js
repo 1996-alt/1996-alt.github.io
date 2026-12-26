@@ -21,10 +21,12 @@ window.createProjects=function(ui){
   const heading=m=>m.name+' · '+m.id.slice(0,8);
   const stageName=m=>m.stage+(m.line?' · '+m.line:'');
   const counts=c=>'配方 '+c.versions+' 版 · 已核 '+c.done+'/'+c.total+' · 剩余试验 '+c.left+' · 待处理异常 '+c.open+(c.lotDue?' · 批次跟进 '+c.lotDue:'')+(c.proofDue?' · 待补证据 '+c.proofDue:'')+(c.stale?' · 待重算 '+c.stale:'');
+  const attachment=()=>scope()?w.AttachmentStore?.status(scope()):null;
+  const saving=()=>!!attachment()?.pending;
   function status(){
     w.FieldSession?.status();
     if(!current)return;
-    const saving=w.AttachmentStore?.status(scope()).pending;
+    const writing=saving(),waiting=attachment()?.staged;
     for(const el of document.querySelectorAll('[data-project-heading]'))el.textContent=heading(live());
     for(const el of document.querySelectorAll('[data-project-title]'))el.textContent='当前项目 · '+heading(live());
     for(const el of document.querySelectorAll('[data-project-card]')){
@@ -34,11 +36,12 @@ window.createProjects=function(ui){
       const badge=el.querySelector('[data-project-counts]');
       if(badge&&live().counts)badge.textContent=counts(live().counts);
     }
-    w.Desk.status(failure?'保存失败':saving?'正在保存':dirty?'项目待存':'项目已存',!!failure||dirty);
+    w.Desk.status(failure?'保存失败':writing?'正在保存':dirty||waiting?'项目待存':'项目已存',!!failure||dirty||writing||waiting);
     at('dataStatus').title=heading(live())+' · '+(failure||date(live().updated));
     for(const el of document.querySelectorAll('[data-project-discard]'))el.hidden=!failure;
+    for(const el of document.querySelectorAll('[data-project-merge]'))el.hidden=!waiting;
     for(const el of document.querySelectorAll('[data-project-status]')){
-      el.textContent=failure||(saving?'正在保存附件…':dirty?'正在暂存…':'已存本机 · '+date(live().updated));
+      el.textContent=failure||(writing?'正在保存工程和附件…':dirty?'正在暂存…':waiting?'工作副本待合并':'本机已存 · 第 '+live().rev+' 版 · '+date(live().updated));
       el.classList.toggle('ax-error',!!failure);
     }
   }
@@ -55,8 +58,8 @@ window.createProjects=function(ui){
     return s;
   }
   function projectCounts(doc,p=M.progress(doc.state,doc.trials,undefined,doc)){
-    return {summaryVersion:1643,proofDue:p.proofDue,due:p.due,lotDue:p.lotDue,stale:p.stale,actions:p.actions,open:p.pending,left:p.points-p.done+p.remaining,
-      done:p.done,total:p.points,versions:doc.state.versions?.length||0,summaryVersion:1644};
+    return {proofDue:p.proofDue,due:p.due,lotDue:p.lotDue,stale:p.stale,actions:p.actions,open:p.pending,left:p.points-p.done+p.remaining,
+      done:p.done,total:p.points,versions:doc.state.versions?.length||0,summaryVersion:1680};
   }
   function write(doc){
     const {meta}=doc;
@@ -109,11 +112,74 @@ window.createProjects=function(ui){
     if(!current||(!force&&!dirty))return true;
     try{
       const meta={...pendingMeta()},store=w.AttachmentStore;
+      if(store?.status(meta.id).staged)throw Error('附件有待合并的工作副本，请先完成合并或放弃。');
       if(store?.status(meta.id).error&&!store.status(meta.id).pending&&store.canRetry(meta.id))
         meta.rev=JSON.parse(localStorage.getItem(key(meta.id)))?.meta.rev||0;
       const doc={...current,meta,state:state()};
       write(doc);Object.assign(current,doc);metadata=null;dirty=false;failure='';status();w.FieldSession?.remember();return true;
     }catch(e){dirty=true;failure=e.message;status();return false;}
+  }
+  // save() 只提交写入请求。切换、归档、升级与正式导出必须等待索引和附件一起落盘。
+  const stale=()=>Error('工程或版本已变化，请核对后重试。');
+  function verifySaved(snapshot){
+    if(current!==snapshot.doc||busy||w.AccessGate?.unlocked===false)throw stale();
+    if(!current)return;
+    const a=attachment();
+    if(failure||a?.error)throw Error(failure||a.error);
+    if(dirty||a?.pending||a?.staged||live().rev!==snapshot.rev)throw stale();
+    const raw=localStorage.getItem(key(snapshot.id));
+    if(!raw||raw!==snapshot.raw)throw stale();
+  }
+  async function ensureSaved({force=false,verifyFiles=false}={}){
+    if(busy)throw stale();
+    if(!current)return {doc:null};
+    if(failure&&!force)throw Error(failure+' 请先保存项目或加密导出副本。');
+    if(!save(force))throw Error(failure||'工程正在保存，请稍后重试。');
+    const doc=current,{id,rev}=live();
+    if(saving())await w.AttachmentStore.flush();
+    const raw=localStorage.getItem(key(id)),snapshot={doc,id,rev,raw};
+    verifySaved(snapshot);
+    const m=JSON.parse(raw).meta;
+    if(m.id!==id||m.rev!==rev||m.updated!==doc.meta.updated)throw stale();
+    if(verifyFiles&&w.AttachmentStore?.needsHydration(raw)){
+      const stored=await w.AttachmentStore.decodeStored(raw,id);
+      const items=w.AttachmentStore.photos(stored),livePhotos=w.AttachmentStore.photos(doc);
+      if(items.length!==livePhotos.length||items.some((p,i)=>p.id!==livePhotos[i].id||p.jpeg!==livePhotos[i].jpeg))throw stale();
+      verifySaved(snapshot);
+    }
+    return snapshot;
+  }
+  // 单次规格核对和整改共用同一确认点。只有本次写入确实失败，才撤销本次判定或日志。
+  let recording=false;
+  async function commitQuality(undo){
+    if(recording||busy||w.AccessGate?.unlocked===false){
+      undo();throw Error('请等待当前工程操作完成后再试。');
+    }
+    if(!current)return;
+    const doc=current;
+    recording=true;
+    try{
+      if(!save(true)){
+        undo();throw Error(failure||'本次记录未写入，请重试。');
+      }
+      const rev=live().rev;
+      if(saving())await w.AttachmentStore.flush();
+      if(current!==doc||live().rev!==rev)throw stale();
+      const error=attachment()?.error;
+      if(error){
+        undo();live().counts=projectCounts(doc);status();
+        throw Error('本次记录未存档，请核对后重试。'+error);
+      }
+      await written(doc);
+    }finally{recording=false;}
+  }
+  async function written(doc){
+    const {id,rev}=doc.meta;
+    if(w.AttachmentStore?.status(id).pending)await w.AttachmentStore.flush();
+    const a=w.AttachmentStore?.status(id);
+    if(a?.error)throw Error(a.error);
+    const m=JSON.parse(localStorage.getItem(key(id)))?.meta;
+    if(a?.pending||a?.staged||m?.id!==id||m.rev!==rev||m.updated!==doc.meta.updated)throw stale();
   }
   function mark(){
     if(!current||busy)return;
@@ -139,7 +205,7 @@ window.createProjects=function(ui){
         if(!old&&current&&m.id===scope()&&m.rev===live().rev){
           // 用户可能在 450 ms 自动保存完成前切换到项目列表。
           m.counts=projectCounts({...current,state:space()});
-        }else if(!old&&!M.locked(m)&&m.counts?.summaryVersion!==1644){
+        }else if(!old&&!M.locked(m)&&m.counts?.summaryVersion!==1680){
           // 首次打开旧工程前也可筛出新增的待重算状态，不回写原存档。
           try{
             const doc=M.decode(localStorage.getItem(k)),p=M.progress(doc.state,doc.trials,undefined,doc);
@@ -152,7 +218,6 @@ window.createProjects=function(ui){
     return items.sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));
   }
   function activate(doc,c){
-    if(!save())throw Error(failure||'项目正在保存。');
     busy=true;
     try{
       if(M.locked(doc?.meta))throw Error('请从项目列表查看归档。');
@@ -166,24 +231,28 @@ window.createProjects=function(ui){
   async function migrate(m){
     const doc=await loadDoc(m.id,m.old);
     if(!confirm('将旧工程复制到当前工作区（V16.4.4 数据格式）？原件将保留，已归档工程需从列表查看。'))return;
-    if(!save())throw Error(failure);
+    const snapshot=await ensureSaved();
     doc.meta={...doc.meta,id:M.id(),name:m.name.slice(0,40)+' · V16.4.4',rev:0,originId:m.id};
-    write(doc);
+    write(doc);await written(doc);verifySaved(snapshot);
     if(M.locked(doc.meta)){notice='旧归档已复制，使用「查看归档」查阅。';render('projects');return;}
     activate(doc);go('dashboard');
   }
   async function open(id){
     if(id===scope()){go('dashboard');return;}
+    const snapshot=await ensureSaved();
     const raw=localStorage.getItem(key(id)),store=w.AttachmentStore;
     const needs=store&&(store.pendingMeta(id)||store.photos(JSON.parse(raw)).length);
     const doc=M.decode(needs?await store.fork(id):raw);
     if(doc.meta.id!==id)throw Error('项目编号不匹配。');
-    activate(doc);go('dashboard');
+    verifySaved(snapshot);
+    if(!store?.status(id).staged)await written(doc);
+    verifySaved(snapshot);activate(doc);
+    go(store?.status(id).staged?'projects':'dashboard');
   }
-  function begin(name,line,stage,copy,initial){
+  async function begin(name,line,stage,copy,initial){
     if(M.locked({stage}))throw Error("不能以归档状态建项。");
     if(!name.trim())throw Error('请填写项目名称或代号。');
-    if(!save())throw Error(failure);
+    const snapshot=await ensureSaved();verifySaved(snapshot);
     const meta={id:M.id(),name:name.trim(),line:line.trim(),stage,created:M.now(),context:context(),rev:0};
     const s=copy?state():{next:1,plans:[],runs:new Map(),tools:new Map(),g:initial||{basis:'film'}};
     // 不把未归属的历史试验、独立路线和历史筛选结果带到新工程。
@@ -193,11 +262,13 @@ window.createProjects=function(ui){
     for(const r of doc.state.runs.values()){
       delete r.series;if(r.forecast?.trial)r.forecast=null;
     }
-    doc.meta.rev=0;write(doc);activate(doc);go('dashboard');
+    doc.meta.rev=0;write(doc);
+    if(copy)w.AnalysisDesk.temporaryFiled?.(s);
+    activate(doc);go('dashboard');
   }
   async function checklist(all){
-    if(current&&(!save()||failure)){alert(failure);return;}
     try{
+      const snapshot=await ensureSaved();verifySaved(snapshot);
       const docs=[];
       let skipped=0;
       for(const m of all?list():[live()]){
@@ -223,7 +294,7 @@ window.createProjects=function(ui){
             throw Error('项目已在其他窗口变更，请关闭待办后重新检查。');
           if(scope()!==m.id){
             if(!confirm('切换至「'+heading(m)+'」处理此项？当前工程会保存在本机。'))return;
-            activate(doc);go('dashboard');
+            verifySaved(snapshot);activate(doc);go('dashboard');
           }else if(live().rev!==m.rev)throw Error('本页记录已变更，请关闭后重新检查。');
           d.close();Q.follow(t);
         }catch(e){
@@ -235,7 +306,7 @@ window.createProjects=function(ui){
     }catch(e){alert('无法加载清单。'+e.message);}
   }
   async function finish(stage){
-    if(!save(true))throw Error(failure);
+    const snapshot=await ensureSaved({force:true,verifyFiles:true});verifySaved(snapshot);
     const s=summary(),stale=s.stale,left=s.points-s.done+s.remaining;
     const detail='批次跟进 '+s.lotDue+' · 待补证据 '+s.proofDue+' · 未完成试验 '+left+' · 待核偏差 '+s.review+' · 点位草稿 '+s.drafts+' · 方法冲突 '+s.blocked+' · 待处理异常 '+s.pending+' · 待重算 '+stale;
     if(stage==='已归档'&&s.actions){
@@ -247,23 +318,21 @@ window.createProjects=function(ui){
     if(!reason.trim())throw Error('请填写结论或原因。');
     const doc={...current,meta:{...live(),stage,endReason:reason.trim()}};
     M.decode(M.encode(doc));
-    write(doc);
+    verifySaved(snapshot);
     const id=scope();
-    if(w.AttachmentStore?.pendingMeta(id)){
-      busy=true;
-      try{
-        await w.AttachmentStore.flush();
-        const msg=w.AttachmentStore.status(id).error;
-        if(msg)throw Error(msg);
-        if(JSON.parse(localStorage.getItem(key(id)))?.meta.rev!==doc.meta.rev)throw Error('项目状态已变更，请刷新列表核对。');
-      }finally{busy=false;}
-    }
+    write(doc);
+    busy=true;
+    const host=at('view-projects');
+    host.inert=true;
+    try{await written(doc);}
+    catch(e){failure=e.message;status();throw e;}
+    finally{busy=false;host.inert=false;}
     activate(null);ui.install(id,null);
     notice='项目'+stage+'，可查看归档或重新开启。';render('projects');
   }
   async function duplicate(m,template){
-    if(!save())throw Error(failure);
-    const source=await loadDoc(m.id);
+    const snapshot=await ensureSaved();
+    const source=await loadDoc(m.id);verifySaved(snapshot);
     if(source.meta.id!==m.id)throw Error('项目编号不匹配。');
     const reason=template?'从模板建立':prompt('请填写重新开启原因。原归档保持只读，将生成独立续作副本。');
     if(reason==null)return;
@@ -276,20 +345,31 @@ window.createProjects=function(ui){
     const doc=template?{schema:M.schema,trials:[],route:null,state:Q.fromTemplate(source.state,source.meta.context)}:source;
     doc.meta=meta;
     M.decode(M.encode({...doc,meta:{...meta,rev:1,updated:time}}));
-    write(doc);activate(doc);go('dashboard');
+    write(doc);await written(doc);verifySaved(snapshot);activate(doc);go('dashboard');
   }
-  function download(raw){
+  function download(raw,rescue=false){
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
-    a.download='涂布工程-'+M.now().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    a.download=(rescue?'未存档副本-':'涂布工程-')+M.now().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   }
   async function exportDoc(id,old=false,secure=false){
-    let raw=old?localStorage.getItem(old+id):id===scope()?M.encode({...current,meta:pendingMeta(),state:state()}):null;
-    if(!old&&id!==scope())raw=w.AttachmentStore?await w.AttachmentStore.hydrate(id):localStorage.getItem(key(id));
+    let raw,rescue=false;
+    if(!old&&id===scope()){
+      const doc=current;
+      try{
+        const snapshot=await ensureSaved({verifyFiles:true});verifySaved(snapshot);
+        raw=await w.AttachmentStore.hydrate(id);verifySaved(snapshot);
+      }catch(e){
+        if(current!==doc||w.AccessGate?.unlocked===false)throw e;
+        if(!confirm('工程未能确认保存。仅导出本页未存档副本，原工程保持不变。建议使用加密导出。继续吗？'))return;
+        rescue=true;
+        raw=M.encode({...doc,meta:pendingMeta(),state:state()});
+      }
+    }else raw=old?localStorage.getItem(old+id):await w.AttachmentStore.hydrate(id);
     if(!raw)throw Error('未找到项目。');
-    if(w.AttachmentStore?.needsHydration(raw))raw=await w.AttachmentStore.hydrate(id);
-    if(secure)return w.ProjectBackup.download(raw);
-    if(w.confirm('导出本机项目文件，可能包含配方、成本、试验、异常和备注。文件可能含现场照片和物料编码，未加密，请妥善保管。'))download(raw);
+    if(w.AccessGate?.unlocked===false)throw stale();
+    if(secure)return w.ProjectBackup.download(raw,false,rescue);
+    if(w.confirm('导出本机项目文件，可能包含配方、成本、试验、异常和备注。文件可能含现场照片和物料编码，未加密，请妥善保管。'))download(raw,rescue);
   }
   function header(host){
     const row=add(host,'div',null,'pj-strip');
@@ -300,17 +380,32 @@ window.createProjects=function(ui){
     if(live()){
       const msg=add(row,'span');msg.dataset.projectStatus='';status();
       button(row,'保存项目',async()=>{
-        if(!save(true))return;
-        const id=scope();
-        await w.AttachmentStore?.flush();
-        if(!failure&&id===scope()&&!dirty&&document.body.dataset.view==='projects'){
+        try{verifySaved(await ensureSaved({force:true}));}
+        catch(e){if(!failure)alert(e.message);return;}
+        if(document.body.dataset.view==='projects'){
           notice='项目与草稿已保存。';render('projects');
         }
       },true);
     }else button(row,'建档并保存',()=>go('projects'));
   }
+  async function reconcile(host,merge){
+    const id=scope(),store=w.AttachmentStore;
+    if(!id||busy||saving()||!attachment()?.staged)throw stale();
+    const warning=dirty?'此操作将重新载入工程，本页未保存输入不会合并，建议先导出副本。':'';
+    if(!confirm(warning+(merge?'将独立工作副本保存为新版本？':'放弃独立工作副本，恢复主工程版本？')))return;
+    busy=true;clearTimeout(timer);host.inert=true;
+    let doc;
+    try{
+      if(merge)await store.commit(id);
+      else await store.discard(id);
+      doc=await loadDoc(id);
+      await written(doc);
+    }finally{busy=false;host.inert=false;}
+    activate(doc);
+    notice=merge?'工作副本已合并为新版本。':'已恢复主工程。';render('projects');
+  }
   function projects(host){
-    const msg=add(host,'p',notice||(current?'':'V16.7 · 本机项目。V15.1 至 V16.6 可直接打开，更早版本复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
+    const msg=add(host,'p',notice||(current?'':'V16.8.0 · 本机项目。V15.1 至 V16.7 可直接打开，更早版本复制升级并保留原件。'),'pl-muted');notice='';msg.setAttribute('role','status');
     const attempt=fn=>{try{const r=fn();if(r&&typeof r.then==='function')r.catch(e=>{msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});});}catch(e){msg.textContent=e.message;msg.className='ax-error';msg.scrollIntoView({block:'center'});}};
     const storage=bar(host);
     button(storage,'数据管理',()=>w.StoragePanel.open(scope()));
@@ -320,6 +415,9 @@ window.createProjects=function(ui){
     if(currentMeta){
       const box=panel(host,'当前项目 · '+heading(currentMeta));box.classList.add('eng-hero');box.querySelector('h3').dataset.projectTitle='';
       w.StoragePanel?.showAttachmentState?.(box,current);
+      const merge=bar(box);merge.dataset.projectMerge='';merge.hidden=!attachment()?.staged;
+      button(merge,'合并附件副本',()=>attempt(()=>reconcile(host,true)),true);
+      button(merge,'放弃附件副本',()=>attempt(()=>reconcile(host,false)));
       const field=bar(box);
       button(field,'批次管理',()=>w.BatchBook.open(),true);
       button(field,'现场快录',()=>w.FieldTools.quick());
@@ -337,19 +435,22 @@ window.createProjects=function(ui){
         if(!metadata.name.trim()){failure='项目名称不能为空。';status();}
       };
       txt(box,'名称、产线、阶段和草稿一起保存。正式试验须另点提交。');
-      button(actions,'保留备份',()=>{if(save(true))w.StoragePanel.pin(scope());});
+      button(actions,'保留备份',()=>attempt(async()=>{const saved=await ensureSaved({force:true});verifySaved(saved);await w.StoragePanel.pin(saved.id);}));
       button(actions,'加密导出',()=>attempt(()=>exportDoc(scope(),false,true)),true);
       button(actions,'导出当前项目',()=>attempt(()=>exportDoc(scope())));
-      button(actions,'返回临时工作区',()=>attempt(()=>{activate(null);render('projects');}));
+      button(actions,'返回临时工作区',()=>attempt(async()=>{verifySaved(await ensureSaved());activate(null);render('projects');}));
       Q.overview(host,box,actions,mode=>attempt(()=>finish(mode)),()=>attempt(()=>duplicate(current.meta,true)));
       txt(box,'切换产品条件将返回临时工作区。归档和中止会锁定此版本，续作需另建副本。');
-      const discard=button(actions,'放弃本页修改并退出',()=>{
+      const discard=button(actions,'放弃本页修改并退出',()=>attempt(async()=>{
+        if(saving()||busy)throw Error('工程仍在保存，请稍后核对。');
         if(!confirm('放弃此页未保存的项目修改？建议先导出副本。'))return;
         const id=scope();
-        dirty=false;activate(null);
-        w.AttachmentStore?.discard(id).catch(e=>{notice=e.message;render('projects');});
-        render('projects');
-      });
+        busy=true;clearTimeout(timer);host.inert=true;
+        try{
+          if(w.AttachmentStore?.status(id).workingCopyId&&localStorage.getItem(key(id)))await w.AttachmentStore.discard(id);
+        }finally{busy=false;host.inert=false;}
+        activate(null);ui.install(id,null);render('projects');
+      }));
       discard.dataset.projectDiscard='';discard.hidden=!failure;
     }
     const box=panel(host,'新建工程项目');
@@ -362,7 +463,7 @@ window.createProjects=function(ui){
     button(actions,'新建空白项目',()=>attempt(()=>begin(f.name.value,f.line.value,f.stage.value,false)),!!current);
     if(!current)txt(box,'建档复制当前产品条件的工况和分析。已有独立试验、路线、换算记录和仿真输入不自动复制。');
     const library=panel(host,'本机项目');
-    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.7 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
+    txt(library,'刷新后从这里重新打开项目。旧项目可复制升级，原件保留。导入仅接受可信的 V14 至 V16.8.0 项目文件（.json 或加密的 .coat，不超过 6 MB），会创建副本。');
     const query=controls(library,[['q','查找项目','text'],['stage','阶段筛选','select',[['','全部阶段'],...M.stages.map(x=>[x,x])]],['todo','待办筛选','select',[['','全部项目'],['open','有待处理异常'],['lotDue','有批次待办'],['proofDue','有证据缺口'],['left','有未完成试验'],['stale','有待重算'],['late','已逾期']]]],{});
     query.q.placeholder='名称、编号、产线或基材';
     const file=add(library,'input');file.type='file';file.accept='.json,.coat,application/json,application/octet-stream';file.hidden=true;
@@ -379,7 +480,7 @@ window.createProjects=function(ui){
         const p=M.progress(doc.state,doc.trials,undefined,doc);
         if(!w.confirm('导入「'+doc.meta.name+'」为独立副本？'+doc.meta.stage+' · 配方 '+doc.state.versions.length+' 版 · 常规试验 '+doc.trials.length+' 条 · DOE '+p.done+'/'+p.points+' · 待处理异常 '+p.pending+' 个 · '+Math.ceil(source.size/1024)+' KB。不会覆盖已有工程。'))return;
         doc.meta={...doc.meta,id:M.id(),originId:doc.meta.id,name:doc.meta.name.slice(0,45)+' · 副本',created:M.now(),rev:0};
-        write(doc);await w.AttachmentStore?.flush();if(w.AttachmentStore?.status(doc.meta.id).error)throw Error(w.AttachmentStore.status(doc.meta.id).error);notice='已导入独立副本，请从列表打开。';render('projects');
+        write(doc);await written(doc);notice='已导入独立副本，请从列表打开。';render('projects');
       }catch(e){err(library,'未导入。'+e.message);}
     };
     const cards=add(library,'div',null,'ax-plans');
@@ -464,13 +565,13 @@ window.createProjects=function(ui){
       host.prepend(row);refresh();document.addEventListener('desk-context',refresh);
     }
     document.addEventListener('input',e=>{
-      if(e.target.closest('.field-dialog'))return;
+      if(e.target.closest('.field-dialog,.lockbox'))return;
       if(e.target.closest('#calcForm,.ax-view:not(#view-projects),#estimate,#expForm,#route,#view-defect'))mark();
     });
     document.addEventListener('click',e=>{
       const target=e.target.closest('button');
-      if(target?.closest('.field-dialog,.field-actions,.field-pdf'))return;
-      if(!target||target.closest('.ax-top,.pj-strip,.pm-agenda,[data-checklist],.lockbox,.storage-dialog')||target.closest('dialog')?.querySelector('[data-project-status]'))return;
+      if(target?.closest('.field-dialog,.field-actions,.field-pdf,#exportReport,#printReport,#expExport,#expAll'))return;
+      if(!target||target.closest('.ax-top,.pj-strip,.pm-agenda,[data-checklist],.lockbox,.storage-dialog,#view-analysis,#accessGate')||target.closest('dialog')?.querySelector('[data-project-status]'))return;
       if(target.closest('.ax-view:not(#view-projects),#view-route,#view-chem,#view-defect,#view-experiment,#view-calc,dialog'))mark();
     },true);
     document.addEventListener('submit',e=>{
@@ -480,7 +581,10 @@ window.createProjects=function(ui){
     w.addEventListener('pagehide',()=>save());
     document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
     w.addEventListener('attachment-changed',e=>{
-      if(e.detail?.id===scope())status();
+      if(e.detail?.id===scope()){
+        status();
+        if(!saving()&&!dirty&&!failure&&!attachment()?.error)w.FieldSession?.remember();
+      }
     });
     w.addEventListener('storage',e=>{
       if(current&&(e.key===key(scope())||e.key===null)){failure='此项目已在另一窗口变更，请导出当前副本后重新打开。';status();}
@@ -515,10 +619,10 @@ window.createProjects=function(ui){
         const name=input(grid(dlg),'新项目名称','订单 '+x.id.slice(0,8),'text');name.maxLength=50;
         const note=add(dlg,'p','','ax-error'),b=bar(dlg);
         button(b,'取消',()=>dlg.close());
-        button(b,'确认创建独立项目',()=>{
+        button(b,'确认创建独立项目',async()=>{
           try{
             const g={...x.baseline};delete g.planKey;delete g.reverseKey;delete g.formulaId;
-            begin(name.value,'',M.stages[0],false,g);dlg.close();
+            await begin(name.value,'',M.stages[0],false,g);dlg.close();
           }catch(e){note.textContent=e.message;}
         },true);
         dlg.showModal();
@@ -693,7 +797,7 @@ window.createProjects=function(ui){
     if(!sample)return '';
     if(sample.input?.single){
       const t=current?.trials.find(t=>t.uid===sample.trialRef?.uid);
-      return t&&t.time===sample.trialRef.time?'':'原试次已清空';
+      return M.singleIssue(sample,t);
     }
     if(sample.design){
       const link=designs().find(d=>d.x.id===sample.design);
@@ -771,8 +875,20 @@ window.createProjects=function(ui){
       st.traceId=batch.id;out.replaceChildren();
       const q=M.quality(batch.input);
       const head=panel(out,batchName(batch));
-      txt(head,[date(batch.time),batch.g.origin,P.summary(batch.g)||'工况未填写',batch.input.condition].filter(Boolean).join(' · '));
-      if(batch.input.single)txt(head,'单次规格核对 · '+(q.out.length?'超规格':'规格内')+' · 不计算过程能力或趋势');
+      const singleTrial=batch.input.single&&current?.trials.find(t=>t.uid===batch.trialRef.uid);
+      const recheck=singleTrial&&!batch.replacedBy&&M.singleIssue(batch,singleTrial);
+      if(batch.input.single){
+        txt(head,date(batch.time)+' · 单次规格核对 · '+(q.out.length?'超规格':'规格内')+' · 不计算过程能力或趋势');
+        const diff=M.trialDifference(batch.trialRef,P.shared());
+        if(diff)txt(head,'实测 / 当前全局 · '+diff+'。此记录按原试次查阅。');
+        if(singleTrial&&!singleTrial.process)txt(head,'旧试次未记录辅助物性，仅使用原试次实测值。');
+        if(singleTrial?.process){
+          const g=singleTrial.process;
+          const aux=[['solid','固含','%'],['rho','湿液密度','g/cm³'],['dryRho','干膜密度','g/cm³'],['visc','黏度','mPa·s'],['length','烘箱长度','m'],['target','最低停留','s']]
+            .filter(([k])=>g[k]!=null).map(([k,label,u])=>label+' '+fmt(g[k])+' '+u);
+          if(aux.length)txt(head,'录入时全局参数（参考） · '+aux.join(' · '));
+        }
+      }else txt(head,[date(batch.time),batch.g.origin,P.summary(batch.g)||'工况未填写',batch.input.condition].filter(Boolean).join(' · '));
       txt(head,'规格 '+(q.low??'不限')+' ～ '+(q.high??'不限')+' · 均值 '+fmt(q.mean)+' · 样本 '+q.n+' · 异常点 '+batch.issues.length);
       Q.batchInfo(head,batch,id=>{filters.batch.value=id;filters.scope.value='all';draw();});
       const staleDesign=batch.design&&sourceIssue(batch,batch.g,q.x);
@@ -788,6 +904,7 @@ window.createProjects=function(ui){
       if(!batch.design){
         const issue=sourceIssue(batch,batch.g)||batch.reference;
         if(issue)err(head,'历史参考 · '+issue+'。不纳入当前工况能力与趋势。');
+        if(recheck)button(bar(head),'按原试次重新核对',()=>w.BatchBook.recheck(batch),true);
       }
       if(batch.trialRef){
         const t=batch.trialRef;
@@ -821,13 +938,15 @@ window.createProjects=function(ui){
           for(const e of t.log)txt(card,[date(e.time),e.defect,e.cause,e.owner,e.due,e.action,e.value==null?'未复测':'复测 '+fmt(e.value),e.within===true?'规格内':e.within===false?'超规格':e.value!=null?'无规格 · 未判定':'',e.status].filter(Boolean).join(' · '));
           if(live())w.BatchBook.issueInfo(card,batch,t);
           if(batch.replacedBy)continue;
+          if(recheck){err(card,'请先按原试次重新核对，再办理复核。');continue;}
           if(staleDesign){err(card,'来源实测已变更。请先从原设计重新带入并分析，再办理复核。');continue;}
           const f=controls(card,[['defect','缺陷或现象','text'],['cause','确认原因','text'],['owner','跟进人代号','text'],['due','复测日期','date'],['action','处理或复核说明','text'],['retest','复测读数']],t.draft||{defect:last?.defect||'',cause:last?.cause||'',owner:last?.owner||'',due:last?.due||''});
           f.action.maxLength=300;f.defect.maxLength=80;
           card.oninput=()=>{t.draft=values(f);mark();};
           const evidence=live()?w.BatchBook.evidence(card,batch,t,f):null;
           const actions=bar(card),msg=add(card,'div');
-          function submit(close){
+          async function submit(close){
+            if(card.inert||!card.isConnected)return;
             msg.replaceChildren();
             try{
               if(f.retest.validity.badInput)throw Error('请核对复测值。');
@@ -835,10 +954,15 @@ window.createProjects=function(ui){
               if(close&&q.low==null&&q.high==null&&!confirm('未设规格，仅记录人工复核，不作合格判定。确认继续？'))return;
               const event=M.review(t,q,{...values(f),close},batch.input.metric);
               Object.assign(event,extra);
-              delete t.draft;mark();
-              if(live()&&!save(true)){t.log.pop();t.draft=previous;throw Error(failure);}
-              render('trace');
-            }catch(e){err(msg,e.message);}
+              delete t.draft;
+              card.inert=true;msg.textContent='正在保存复核记录…';
+              await commitQuality(()=>{
+                if(t.log.at(-1)===event)t.log.pop();
+                t.draft??=previous;
+              });
+              if(card.isConnected&&document.body.dataset.view==='trace')render('trace');
+            }catch(e){msg.replaceChildren();err(msg,e.message);}
+            finally{card.inert=false;}
           }
           if(last?.status==='已复核'){
             button(actions,'重新跟进',()=>submit(false));continue;
@@ -861,7 +985,9 @@ window.createProjects=function(ui){
   function issueExport(actions){
     const all=space().batches||[];
     if(!all.some(b=>b.issues.length))return;
-    button(actions,'下载异常明细 CSV',()=>{
+    button(actions,'下载异常明细 CSV',async()=>{
+      try{verifySaved(await ensureSaved());}catch(e){alert(e.message);return;}
+      if(!actions.isConnected)return;
       const rows=[['分析编号','样本编号','规格版本','事件编号','示例','来源状态','指标','序号','试验点','版本','读数','异常信号','最近复测','状态','复测试验编号','整改照片数','证据状态']];
       for(const b of all){
         const issue=sourceIssue(b,b.g)||b.reference;
@@ -889,7 +1015,7 @@ window.createProjects=function(ui){
       if(b.change)txt(h,'分析 '+b.id.slice(0,8)+' · R'+b.edition+' · 新增 '+b.change.added.length+' · 持续 '+b.change.continued.length+' · 解除 '+b.change.released.length);
       if(b.replacedBy)txt(h,'历史 R'+(b.edition||1)+' · 已重判，以下记录不再计入当前待办。');
       if(issue)err(h,'历史快照 '+b.id.slice(0,8)+' · '+issue+'，不用于当前结论。');
-      if(b.input.single)txt(h,'单次核对 · '+metrics[b.input.metric]+' · '+b.input.text+' · 规格 '+(b.input.low||'不限')+' ～ '+(b.input.high||'不限')+' · '+(b.issues.length?'原始超规格':'规格内'));
+      if(b.input.single)txt(h,'单次核对 · 试次 '+b.trialRef.uid.slice(0,8)+' · '+(b.trialRef.formulaId?'F'+b.trialRef.formulaId:'未绑定版本')+' · '+metrics[b.input.metric]+' · '+b.input.text+' · 规格 '+(b.input.low||'不限')+' ～ '+(b.input.high||'不限')+' · '+(b.issues.length?'原始超规格':'规格内'));
       if(!b.issues.length)continue;
       txt(h,(b.demo?'示例 · ':'')+'记录 '+b.id.slice(0,8)+' · '+(b.input.metric==='other'?b.input.title:metrics[b.input.metric])+' · 异常 '+b.issues.length+' 点');
       if(b.issues.length>12)txt(h,'摘要列出前 12 点，其余详见异常追溯。');
@@ -897,14 +1023,14 @@ window.createProjects=function(ui){
     }
     txt(h,'摘要省略批次、处理备注和实测条件。原始记录在异常追溯中查看。');
   }
-  function leave(next){
+  async function leave(next){
     if(!current)return true;
     if(!confirm('切换条件会返回临时工作区，当前工程仍在本机项目列表。继续吗？'))return false;
     w.Desk.setContext(current.meta.context);
-    if(!save())return false;
+    try{verifySaved(await ensureSaved());}catch(e){alert(e.message);return false;}
     current=null;metadata=null;dirty=false;failure='';w.Desk.setContext(next);return true;
   }
   return {life:Q,live,scope,issueExport,initialize,openSource,sourceIssue,invalid,validForecast,pendingCount,mark,save,leave,status,header,pointEditor,designList,summary,trace,captureQuality,report,projects,
-    open,dirty:()=>dirty,data:()=>current,savePart,failed:()=>!!failure,changing:()=>busy,
+    open,ensureSaved,verifySaved,commitQuality,saving,dirty:()=>dirty,data:()=>current,savePart,failed:()=>!!failure,changing:()=>busy,
     flush:()=>Promise.all([w.AttachmentStore?.flush?.(),w.ProjectStore?.flush?.()])};
 };

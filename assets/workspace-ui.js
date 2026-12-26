@@ -60,7 +60,10 @@
     const title = $('wsPageTitle');
     if (title) title.textContent = pageTitle();
     const crumb = $('wsCrumb');
-    if (crumb) crumb.textContent = '涂布工艺助手 / ' + pageTitle();
+    if(crumb){
+      const category=document.querySelector('#sideNav [aria-current]')?.closest('section')?.querySelector('h2');
+      crumb.textContent='涂布工艺助手 / '+(category?.textContent||'工作台');
+    }
   }
 
   function clickKey(key) {
@@ -126,8 +129,9 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.id = id;
+    b.setAttribute('aria-label','新建任务');
     b.className = 'ws-cta';
-    b.innerHTML = icon(I.plus) + '<span>+ 新建任务</span>';
+    b.innerHTML = icon(I.plus) + '<span>新建任务</span>';
     b.onclick = openSheet;
     return b;
   }
@@ -149,8 +153,9 @@
       const view = currentView();
       const map = { kb: '#q', chem: '#chemQ', calc: '#calcSearch', defect: '#defQ', peer: '#peerQ', projects: '[aria-label="查找项目"]' };
       const el = document.querySelector(map[view] || '#q');
-      if (el) { if (view !== 'kb' && !$('#q')) el.focus(); else { clickKey(view === 'calc' || view === 'chem' || view === 'projects' ? view : 'kb'); setTimeout(() => (document.querySelector(map[view] || '#q') || el).focus(), 40); } }
-      else { clickKey('kb'); setTimeout(() => $('q') && $('q').focus(), 40); }
+      if(map[view]&&el){el.focus();el.scrollIntoView({block:'center'});return;}
+      clickKey('kb');
+      requestAnimationFrame(()=>$('q')?.focus());
     };
     actions.append(search, themeButton('wsTheme'), ctaButton('wsNewTask'), ctaButton('wsNewTaskMobile'));
     top.append(actions);
@@ -172,17 +177,6 @@
   }
 
   let painting = false;
-  function kpiValue(label, fallback) {
-    const nodes = document.querySelectorAll('#view-dashboard .ax-stats > div');
-    for (const n of nodes) {
-      const t = (n.textContent || '').replace(/\s+/g, '');
-      if (t.includes(label)) {
-        const b = n.querySelector('b');
-        return b ? b.textContent.trim() : fallback;
-      }
-    }
-    return fallback;
-  }
   function layoutHome() {
     const host = $('view-dashboard');
     if (!host || currentView() !== 'dashboard') return;
@@ -196,14 +190,34 @@
     } else if (host.querySelector('.eng-hero') && host.querySelector('.eng-hero').nextElementSibling !== kpi) {
       host.querySelector('.eng-hero').after(kpi);
     }
-    const pending = (host.textContent.match(/待处理异常[^\d]*(\d+)/) || [])[1] || '0';
-    const trials = (host.textContent.match(/本机试验\s*(\d+)/) || [])[1] || '0';
-    const kpiHtml =
-      '<article><span>线速</span><b>' + kpiValue('线速', '—') + '</b><small>m/min</small></article>' +
-      '<article><span>湿膜</span><b>' + kpiValue('湿膜', '—') + '</b><small>µm</small></article>' +
-      '<article><span>干涂量</span><b>' + kpiValue('干涂量', '—') + '</b><small>g/m²</small></article>' +
-      '<article><span>待办 / 试验</span><b>' + pending + ' / ' + trials + '</b><small>本机记录</small></article>';
-    if (kpi.innerHTML !== kpiHtml) kpi.innerHTML = kpiHtml;
+    const heading=host.querySelector('.ax-top h2');
+    if(heading&&heading.textContent!=='工作概览')heading.textContent='工作概览';
+    const tools=$('fieldHome');
+    if(tools&&!tools.dataset.icons){
+      tools.dataset.icons='1';
+      const paths=['M4 5h16v16H4zM8 3v4m8-4v4M8 12h8m-8 4h4',
+        'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+        'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M3 12h18',
+        'M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4',
+        'M5 3h9l5 5v13H5zM14 3v5h5M9 13h6m-6 4h4'];
+      [...tools.children].forEach((b,i)=>{if(paths[i])b.insertAdjacentHTML('afterbegin',icon(paths[i]));});
+    }
+    const source=host.querySelector('.eng-hero')?.dataset.metrics||'[]';
+    if(kpi.dataset.values!==source){
+      const [speed,film,dry,pending,trials]=JSON.parse(source);
+      const fmt=n=>Number.isFinite(n)?String(Number(n.toPrecision(6))):'—';
+      const items=[['线速',fmt(speed),'m/min'],['湿膜',fmt(film),'µm'],['干涂量',fmt(dry),'g/m²'],
+        ['待处理异常 / 试验',fmt(pending)+' / '+fmt(trials),'当前工作区']];
+      kpi.replaceChildren(...items.map(([label,value,unit])=>{
+        const box=document.createElement('article');
+        for(const [tag,text] of [['span',label],['b',value],['small',unit]]){
+          const el=document.createElement(tag);el.textContent=text;box.append(el);
+        }
+        return box;
+      }));
+      kpi.lastElementChild.toggleAttribute('data-attention',pending>0);
+      kpi.dataset.values=source;
+    }
 
     let grid = $('wsHome');
     if (!grid) {
@@ -213,31 +227,27 @@
       host.append(grid);
     }
     const left = $('wsHomeLeft'), right = $('wsHomeRight');
-    const keep = new Set(['wsKpi', 'wsHome', 'phone-shortcuts']);
-    [...host.children].forEach(node => {
-      if (keep.has(node.id) || node.classList.contains('phone-shortcuts') || node.classList.contains('eng-hero') || node.classList.contains('ax-top') || node.classList.contains('pj-strip') || node.id === 'mobileStatus' || node.id === 'wsKpi') return;
-      const text = node.textContent || '';
-      if (node.id === 'fieldHome' || node.classList.contains('eng-cards') || /工艺窗口|订单与能耗|配方|质量与试验|从哪里开始/.test(text)) right.append(node);
-      else left.append(node);
-    });
-    if (!left.children.length) {
-      const empty = document.createElement('div');
-      empty.className = 'ui-state';
-      empty.dataset.homeEmpty = '';
-      empty.innerHTML = icon(I.empty) + '<strong>今日暂无待办</strong><p>打开工程或新建现场快录后，批次协同任务会显示在这里。</p>';
-      const cta = ctaButton('wsHomeEmptyCta');
-      empty.append(cta);
-      left.append(empty);
-    } else {
-      left.querySelector('[data-home-empty]')?.remove();
+    const keep=new Set(['wsKpi','wsHome','mobileStatus','resumeField','fieldHome']);
+    // 完整宽度给流程卡片，项目工作区两栏承载进度与核对事项。
+    for(const node of [...host.children]){
+      if(keep.has(node.id)||node.matches('.phone-shortcuts,.eng-hero,.ax-top,.pj-strip'))continue;
+      if(node.matches('.eng-cards')||node.querySelector('.eng-cards')){
+        node.classList.add('ws-wide');grid.append(node);
+      }else if(node.matches('.pl-muted')){
+        node.classList.add('ws-footnote');grid.append(node);
+      }else if(node.matches('.pm-board'))left.append(node);
+      else right.append(node);
     }
+    grid.classList.toggle('ws-single',!left.childElementCount||!right.childElementCount);
   }
 
   function stateCard(kind, title, message, actionLabel, action) {
     const box = document.createElement('div');
     box.className = 'ui-state' + (kind === 'error' ? ' is-error' : '');
     box.dataset.uiState = kind;
-    box.innerHTML = icon(kind === 'error' ? I.alert : I.empty) + '<strong>' + title + '</strong><p>' + message + '</p>';
+    box.innerHTML = icon(kind === 'error' ? I.alert : I.empty) + '<strong></strong><p></p>';
+    box.querySelector('strong').textContent=title;
+    box.querySelector('p').textContent=message;
     if (actionLabel) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -337,6 +347,7 @@
     if (projects) new MutationObserver(refresh).observe(projects, { childList: true });
     const kb = $('kbList');
     if (kb) new MutationObserver(refresh).observe(kb, { childList: true });
+    document.addEventListener('coating:locked',closeSheet);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
     document.addEventListener('click', e => {
       const open = e.target.closest('button, a');

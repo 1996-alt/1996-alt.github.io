@@ -47,7 +47,7 @@ window.BatchBook=(()=>{
       g.check=checks.get(g.root.uid);
       g.gaps=g.issues.filter(a=>M.missing(doc,a.issue));
       g.pending=(pending(g)||Number(!!g.check?.reason))+g.gaps.filter(a=>!M.unresolved(a.issue)).length;
-      g.pending+=g.check?.points.length||0;g.note=doc.lotNotes?.find(n=>n.id===g.root.uid);
+      g.pending+=(g.check?.points.length||0)+(g.check?.rechecks.length||0);g.note=doc.lotNotes?.find(n=>n.id===g.root.uid);
       g.status=g.note?.stage||'跟进中';
       g.reopen=!!g.pending&&g.status==='结束';
       g.task=doc.state.tasks?.find(v=>v.id===g.root.taskId)?.title;
@@ -298,6 +298,12 @@ window.BatchBook=(()=>{
       if(check){
         if(check.reason)info(detail,'批次待办 · '+check.reason+'，请复测或记录处置依据。');
         if(check.points.length)info(detail,'测点待核 · '+check.points.join('、'));
+        for(const b of check.rechecks){
+          const t=find(doc,b.trialRef.uid);
+          const title='第 '+rank(doc.trials,t)+' 次 · '+({dry:'干涂量',film:'湿膜',defect:'缺陷率'})[b.input.metric]+' · 工况待核';
+          if(archive)info(detail,title);
+          else button(bar(detail),title,()=>{depart(t);d.close();P.life.jumpIssue(b,1,true);});
+        }
         for(const e of doc.state.lotDecisions||[])if(g.rows.some(t=>t.uid===e.uid))info(detail,stamp(e.time)+' · '+(e.result==='stop'?'终止验证':'人工核实')+' · '+e.note);
         if(!archive){
           const actions=bar(detail);
@@ -362,7 +368,7 @@ window.BatchBook=(()=>{
         for(const v of [...g.note.history].reverse())info(history,[stamp(v.time),v.stage,v.owner,v.due,v.note].filter(Boolean).join(' · '));
       }
       if(g.pending&&g.status==='结束')info(detail,'结束后出现待办，请恢复跟进，复核后再结束。');
-      for(const b of M.activeBatches(doc.state).filter(b=>b.input.single&&!b.issues.length&&g.rows.some(t=>t.uid===b.trialRef.uid))){
+      for(const b of M.activeBatches(doc.state).filter(b=>b.input.single&&!b.issues.length&&!g.check?.rechecks.includes(b)&&g.rows.some(t=>t.uid===b.trialRef.uid))){
         const s='第 '+rank(doc.trials,find(doc,b.trialRef.uid))+' 次 · '+({dry:'干涂量',film:'湿膜',defect:'缺陷率'})[b.input.metric]+' · 规格内';
         if(archive)info(detail,s);else button(bar(detail),s,()=>{depart(find(doc,b.trialRef.uid));d.close();P.life.jumpIssue(b,1,true);});
       }
@@ -440,11 +446,16 @@ window.BatchBook=(()=>{
     if(target&&dest)d.scrollTop=dest.y;
     else if(target&&target.rows.at(-1).uid!==uid)[...detail.querySelectorAll('[data-trial]')].find(a=>a.dataset.trial===uid)?.scrollIntoView({block:'center'});
   }
-  function single(t,parent,depart){
+  function single(t,parent,depart,metricKey){
     const doc=P.data(),d=dialog('单次规格核对');
     info(d,label(doc,t));
+    add(d,'strong','按原试次核对 · '+t.speed+' m/min · '+t.width+' mm · '+t.wet+' μm'+(t.formulaId?' · F'+t.formulaId:''));
+    const diff=M.trialDifference(t,w.ProcessLink.shared());
+    if(diff)info(d,'实测 / 当前全局 · '+diff+'。核对不改动全局参数。');
+    if(!t.process)info(d,'旧试次未记录辅助物性，仅使用原试次实测值。');
     const metric=input(d,'核对指标','select');
     for(const [k,title] of [['dry','干涂量 g/m²'],['film','湿膜厚度 μm'],['defect','缺陷率 %']])option(metric,k,title);
+    const priorHint=add(d,'p','','ax-error');
     const reading=add(d,'strong'),row=add(d,'div',null,'field-pair');
     const low=input(row,'规格下限'),high=input(row,'规格上限');
     for(const f of [low,high]){f.type='number';f.step='any';f.inputMode='decimal';}
@@ -460,32 +471,49 @@ window.BatchBook=(()=>{
     function update(){try{preview();}catch(e){result.textContent=e.message;}}
     metric.onchange=()=>{
       const prior=current();
+      const issue=prior&&M.singleIssue(prior,t);
+      priorHint.hidden=!issue;
+      priorHint.textContent=issue?issue+'。保存后生成新判定，原版保留。':'';
       reading.textContent='实测 '+values().text+' · '+metric.selectedOptions[0].textContent;
       low.value=prior?.input.low??'';high.value=prior?.input.high??'';update();
     };
-    low.oninput=high.oninput=update;metric.onchange();
+    low.oninput=high.oninput=update;
+    if(metricKey)metric.value=metricKey;
+    metric.onchange();
     info(d,'读取本次实测，不生成连续样本。相同指标修改规格会保留历史版本。');
-    button(bar(d),'保存核对',()=>{
+    button(bar(d),'保存核对',async()=>{
+      if(d.inert||!d.open)return;
       try{
-        if(P.data()!==doc||P.changing()||!find(doc,t.uid))throw Error('工程已切换，请重新核对。');
+        if(P.data()!==doc||P.changing()||find(doc,t.uid)!==t)throw Error('工程或试次已切换，请重新核对。');
         const q=preview(),v=values(),prior=current(),s=doc.state;
-        if(prior&&+prior.input.text===q.x[0]&&prior.input.low===v.low&&prior.input.high===v.high){
-          depart();d.close();parent.close();P.life.jumpIssue(prior,1,true);return;
+        const issue=prior&&M.singleIssue(prior,t);
+        if(prior&&!issue&&+prior.input.text===q.x[0]&&prior.input.low===v.low&&prior.input.high===v.high){
+          depart();d.close();parent?.close();P.life.jumpIssue(prior,1,true);return;
         }
-        if(prior&&!confirm('确认按新规格重新核对？将保留原判定及处理记录。'))return;
+        if(prior&&!confirm((issue?'确认按原试次实测工况重新核对？':'确认按新规格重新核对？')+'将保留原判定及处理记录。'))return;
         const ref=w.DecisionModel.trials(doc.trials,doc.meta.context,w.CoatingRoute).matched.find(r=>r.uid===t.uid);
         if(!ref)throw Error('来源试次不匹配。');
-        const b={id:M.id(),time:M.now(),input:v,trialRef:ref,g:{...(prior?.g||w.ProcessLink.shared())},issues:M.signals(q)};
+        const g=M.trialCondition(t);
+        if(g.recipeKey)ref.recipeKey=g.recipeKey;
+        const b={id:M.id(),time:M.now(),input:v,trialRef:ref,g,singleSource:1,issues:M.signals(q)};
         const old=s.batches;
         M.revise(prior,b,q);s.batches=[b,...old||[]];
-        if(!P.save(true)){
-          s.batches=old;if(prior)delete prior.replacedBy;
-          throw Error('保存失败，原判定已保留。请检查空间和工程版本。');
-        }
-        depart();d.close();parent.close();P.life.jumpIssue(b,1,true);
+        d.inert=true;result.textContent='正在保存核对记录…';
+        await P.commitQuality(()=>{
+          if(s.batches[0]===b)s.batches=old;
+          if(prior?.replacedBy===b.id)delete prior.replacedBy;
+        });
+        if(!d.open||P.data()!==doc||w.AccessGate?.unlocked===false)return;
+        depart();d.close();parent?.close();P.life.jumpIssue(b,1,true);
       }catch(e){result.textContent=e.message;}
+      finally{d.inert=false;}
     },true);
     d.showModal();
+  }
+  function recheck(b){
+    const doc=P.data(),t=find(doc,b.trialRef?.uid);
+    if(!t||b.replacedBy||!doc.state.batches.includes(b))return alert('来源或判定已变化，请刷新记录。');
+    single(t,null,()=>{},b.input.metric);
   }
   function quality(t){
     w.AnalysisDesk.open('quality');
@@ -554,12 +582,17 @@ window.BatchBook=(()=>{
         else if(!b.replacedBy&&M.proof(doc,e)==='证据缺失')button(bar(card),'记录缺图处置',()=>{
           const dlg=dialog('缺图处置'),note=input(dlg,'处置说明','textarea',200);
           info(dlg,'请记录缺失原因及替代依据。保留原复核结果与缺失标记，不补造原图。');
-          button(bar(dlg),'保存处置',()=>{
+          button(bar(dlg),'保存处置',async()=>{
+            if(!dlg.open||dlg.inert)return;
             if(!note.value.trim())return alert('请填写处置说明。');
             if(doc!==P.data()||!issue.log.includes(e)||b.replacedBy)return alert('记录已更新，请重新核对。');
             e.photoDisposition={time:M.now(),note:note.value.trim()};
-            if(!P.save(true)){delete e.photoDisposition;return alert('保存失败，请检查工程。');}
-            dlg.close();P.life.jumpIssue(b,issue.i,true);
+            dlg.inert=true;
+            try{
+              await P.commitQuality(()=>{delete e.photoDisposition;});
+              if(dlg.open&&P.data()===doc&&w.AccessGate?.unlocked!==false){dlg.close();P.life.jumpIssue(b,issue.i,true);}
+            }catch(error){alert(error.message);}
+            finally{dlg.inert=false;}
           },true);dlg.showModal();
         });
       }
@@ -701,5 +734,5 @@ window.BatchBook=(()=>{
     }
     return ()=>{for(const fn of undo.reverse())fn();};
   }
-  return {open,handleBack,rank,stage,badgePhrase,classify,afterTrial,photoLabel,repeat,banner,historyCell,pointSource,verifyPoint,trialLink,issueInfo,evidence,comparisons,pairName,summary,detach};
+  return {open,recheck,handleBack,rank,stage,badgePhrase,classify,afterTrial,photoLabel,repeat,banner,historyCell,pointSource,verifyPoint,trialLink,issueInfo,evidence,comparisons,pairName,summary,detach};
 })();

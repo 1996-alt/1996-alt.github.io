@@ -91,10 +91,27 @@ window.FieldTools=(()=>{
       const tools=bar(d);
       const camera=file(d,true),album=file(d,false);
       let selectedTrial;
-      function choosePhoto(picker){
+      let pickerBusy=false;
+      async function choosePhoto(picker){
+        if(pickerBusy)return;
         if(!checkpoint(doc))return;
         if(jpeg&&!confirm('当前预览尚未保存，要重新选择吗？'))return;
-        selectedTrial=filter.value;picker.click();
+        selectedTrial=filter.value;
+        const api=w.CoatingNativeBridge;
+        if(!api?.diagnostics().capabilities.pickImage){picker.click();return;}
+        const n=++seq;
+        pickerBusy=true;
+        try{
+          const result=await api.pickImage({source:picker===camera?'camera':'gallery'});
+          if(!result||!d.open||n!==seq||doc!==P.data())return;
+          const data=result.data;
+          if(typeof data!=='string'||data.length>28*1024*1024)throw Error();
+          const encoded=data.replace(/^data:image\/[a-z]+;base64,/i,'');
+          const bytes=Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0));
+          await loadImage(new Blob([bytes],{type:result.mime||'image/jpeg'}));
+        }catch{
+          if(d.open&&n===seq&&w.AccessGate?.unlocked!==false&&confirm('系统选图未完成，改用浏览器选择图片？'))picker.click();
+        }finally{pickerBusy=false;}
       }
       button(tools,'拍摄缺陷',()=>choosePhoto(camera),true);
       button(tools,'选择照片',()=>choosePhoto(album));
@@ -119,8 +136,10 @@ window.FieldTools=(()=>{
       d.querySelector('header button').onclick=()=>{if(guard())d.close();};
       const editing=on=>{state.dataset.editing=on?'1':'';w.StoragePanel.showAttachmentState(d,doc);};
       const reset=()=>{editing(false);seq++;jpeg='';preview.removeAttribute('src');form.hidden=true;note.value=loc.value=cat.value='';};
-      camera.onchange=album.onchange=async e=>{
-        const f=e.target.files[0];e.target.value='';if(!f)return;
+      camera.onchange=album.onchange=e=>{
+        const f=e.target.files[0];e.target.value='';if(f)loadImage(f);
+      };
+      async function loadImage(f){
         const n=++seq,origin=selectedTrial??filter.value;selectedTrial=undefined;
         try{
           const c=await fromFile(f,1280);
@@ -137,7 +156,7 @@ window.FieldTools=(()=>{
           }
           batch.value=origin;message.textContent='预览约 '+Math.ceil(data.length/1024)+' KB。确认缺陷类型和关联批次后保存。';
         }catch(e){message.textContent=e.message;}
-      };
+      }
       button(actions,'保存照片',()=>{
         try{
           if(!jpeg||!cat.value)throw Error('请先选照片并指定缺陷类型。');
@@ -187,7 +206,9 @@ window.FieldTools=(()=>{
         for(const p of doc.retainedPhotos)button(bar(history),'留存图 · '+trialLabel(p)+' · '+p.type,()=>w.FieldStudio.view(p));
       }
       observer?.disconnect();gallery.replaceChildren();
-      stamp.textContent=doc.meta.name+' · '+list().length+' 张 · 约 '+Math.ceil(list().reduce((n,p)=>n+(p.bytes||p.jpeg.length),0)/1024)+' KB';
+      const occupied=[...list(),...doc.retainedPhotos||[]].reduce((n,p)=>n+(p.bytes||p.jpeg.length),0);
+      stamp.textContent=doc.meta.name+' · '+list().length+' 张 · 最多再加 '+(24-list().length)+' 张 · 含留存图已用 '+Math.ceil(occupied/18000)+'% 编码容量';
+      stamp.classList.toggle('trial-error',occupied>=1440000||list().length>=22);
       const visible=list().filter(x=>!filter.value||x.trial===filter.value);
       let rendered=0;
       function append(){
@@ -286,10 +307,11 @@ window.FieldTools=(()=>{
       stop();const tag=seq;live.disabled=true;stopBtn.hidden=false;
       try{
         const z=await decoder();
-        if(tag!==seq||!d.open)return;
+        if(tag!==seq||!d.open||w.AccessGate?.unlocked===false)return;
         const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
-        if(tag!==seq||!d.open||document.hidden){s.getTracks().forEach(t=>t.stop());return;}
+        if(tag!==seq||!d.open||document.hidden||w.AccessGate?.unlocked===false){s.getTracks().forEach(t=>t.stop());return;}
         stream=s;video.srcObject=s;video.hidden=false;await video.play();
+        if(tag!==seq||!d.open)return;
         note.textContent='将完整标签置于画面中央，保持清晰。';
         const tick=()=>{
           if(!d.open||tag!==seq)return;
@@ -306,20 +328,27 @@ window.FieldTools=(()=>{
     button(controls,'拍摄标签',()=>{stop();if(checkpoint(doc))photo.click();});
     button(controls,'识别图片',()=>{stop();if(checkpoint(doc))upload.click();});
     photo.onchange=upload.onchange=async e=>{
-      const f=e.target.files[0];e.target.value='';if(!f)return;
+      const f=e.target.files[0];e.target.value='';if(!f||w.AccessGate?.unlocked===false)return;
       stop();const tag=seq;
       try{
         const [z,c]=await Promise.all([decoder(),fromFile(f,1800)]);
-        if(tag!==seq||!d.open)return;
+        if(tag!==seq||!d.open||w.AccessGate?.unlocked===false)return;
         const raw=decode(z,c)||decode(z,canvas(c,900));
         if(!raw)throw Error('未读出条码，请对焦重拍或手动输入。');
         search(raw);
       }catch(e){if(tag===seq)note.textContent=e.message;}
     };
-    const hide=()=>{if(document.hidden)stop();};
+    const pause=()=>{
+      const active=!!stream||live.disabled;
+      stop();
+      if(active)note.textContent='扫码已暂停，需要时请重新开启相机。';
+    };
+    const hide=()=>{if(document.hidden)pause();};
+    const unlisten=w.CoatingNativeBridge?.onLifecycle?.(e=>{if(e.type==='lifecycle'&&e.state==='pause')pause();});
+    document.addEventListener('coating:locked',pause);
     document.addEventListener('visibilitychange',hide);
     w.addEventListener('pagehide',stop);
-    d.onclose=()=>{stop();document.removeEventListener('visibilitychange',hide);w.removeEventListener('pagehide',stop);};
+    d.onclose=()=>{stop();unlisten?.();document.removeEventListener('coating:locked',pause);document.removeEventListener('visibilitychange',hide);w.removeEventListener('pagehide',stop);};
     const codes=()=>doc?.materialCodes||[];
     const lookup=()=>search(q.value);
     button(actions,'查询材料',lookup,true);

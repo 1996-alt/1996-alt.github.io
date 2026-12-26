@@ -12,14 +12,20 @@ window.ProjectBackup=(()=>{
       {name:'AES-GCM',length:256},false,[usage]);
   }
   const bundleLimit=24*1024*1024;
-  async function seal(raw,password,batch=false){
+  async function seal(raw,password,batch=false,rescue=false,validate){
     const bytes=encoder.encode(raw);
     if(bytes.length>(batch?bundleLimit:limit))throw Error('文件超过大小限制。');
     const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
     const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:prefix},await key(password,salt,'encrypt'),bytes);
-    const url=URL.createObjectURL(new Blob([prefix,salt,iv,ciphertext],{type:'application/octet-stream'}));
-    const a=document.createElement('a');
-    a.href=url;a.download=(batch?'工程迁移-':'涂布工程-')+new Date().toISOString().slice(0,10)+(batch?'.coatpack':'.coat');a.click();
+    validate();
+    const blob=new Blob([prefix,salt,iv,ciphertext],{type:'application/octet-stream'});
+    const name=(batch?'工程迁移-':rescue?'未存档副本-':'涂布工程-')+new Date().toISOString().slice(0,10)+(batch?'.coatpack':'.coat');
+    const result=await window.CoatingNativeBridge.exportBlob(blob,name,validate);
+    if(result==='saved')return;
+    if(result==='cancelled')throw Error('取消保存');
+    validate();
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
   function request(operation,encode){
@@ -39,16 +45,25 @@ window.ProjectBackup=(()=>{
     const cancel=add(bar,'button','取消'),ok=add(bar,'button',encode?'下载加密副本':'解密并核对');ok.className='primary';
     return new Promise(resolve=>{
       let result;
+      const validate=()=>{
+        if(!d.open||window.AccessGate?.unlocked===false)throw Error('操作已取消。');
+      };
+      const stop=()=>{pass.value='';if(confirm)confirm.value='';result=undefined;d.close();};
+      document.addEventListener('coating:locked',stop);
       cancel.onclick=()=>d.close();
       d.oncancel=e=>{if(ok.disabled)e.preventDefault();};
-      d.onclose=()=>{pass.value='';if(confirm)confirm.value='';d.remove();resolve(result);};
+      d.onclose=()=>{document.removeEventListener('coating:locked',stop);pass.value='';if(confirm)confirm.value='';d.remove();resolve(result);};
       ok.onclick=async()=>{
         note.className='lock-error';
         if(!pass.value||encode&&Array.from(pass.value.trim()).length<12){note.textContent=encode?'口令至少需要 12 个字符。':'请输入口令。';return;}
         if(confirm&&pass.value!==confirm.value){note.textContent='两次口令不一致。';return;}
         ok.disabled=cancel.disabled=true;note.className='';note.textContent='正在本机处理…';
-        try{result=await operation(pass.value);d.close();}
-        catch{note.className='lock-error';note.textContent=encode?'未能导出，请检查文件大小和浏览器支持。':'口令错误或文件损坏。未写入任何数据。';}
+        try{const data=await operation(pass.value,validate);validate();result=data;d.close();}
+        catch(e){
+          note.className='lock-error';
+          note.textContent=!encode?'口令错误或文件损坏。未写入任何数据。':
+            e.message==='取消保存'?'已取消保存，未导出加密副本。':'未能导出，请检查文件大小、权限和可用空间。';
+        }
         finally{ok.disabled=cancel.disabled=false;}
       };
       d.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.isComposing){e.preventDefault();ok.click();}};
@@ -70,5 +85,5 @@ window.ProjectBackup=(()=>{
       return new TextDecoder('utf-8',{fatal:true}).decode(data);
     },false);
   }
-  return {read,download:(raw,batch=false)=>request(password=>seal(raw,password,batch),true)};
+  return {read,download:(raw,batch=false,rescue=false)=>request((password,validate)=>seal(raw,password,batch,rescue,validate),true)};
 })();

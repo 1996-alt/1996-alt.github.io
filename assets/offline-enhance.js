@@ -530,8 +530,10 @@
       });
     }
 
-    $('#expForm').addEventListener('submit', function (e) {
+    let submitting=false;
+    $('#expForm').addEventListener('submit', async function (e) {
       e.preventDefault();
+      if(submitting)return;
       let taskId;
       try{taskId=window.Projects.life.trialTask();}catch(e){message(e.message);return;}
       var trial = {
@@ -562,13 +564,33 @@
       if(taskId&&trial.example){message('示例不能作为正式计划的实测记录。');return;}
       if (!load())return;
       if(taskId&&!field.repeatOf&&records.some(r=>r.taskId===taskId&&r.batch===trial.batch)){message('此计划已有相同批次，请从批次管理点「同批复测」。');return;}
-      try{if(!window.FieldSession.approve(trial,records))return;}
+      try{
+        if(!window.FieldSession.approve(trial,records))return;
+        trial.process=window.ProjectModel.trialCondition(trial,window.ProcessLink.shared());
+      }
       catch(e){message(e.message);return;}
-      const previous=window.TrialStudio.capture();
+      const previous=window.TrialStudio.capture(),prior=records,doc=window.Projects.data();
       resetReadings();
       field=window.FieldSession.next(field);
       if(!save(records.concat(trial))){
         const error=$('#expMessage').textContent;restore(previous);message(error);return;
+      }
+      if(doc&&window.Projects.saving()){
+        const P=window.Projects,submitted=doc.trials,rev=doc.meta.rev;
+        submitting=true;$('#expForm').inert=true;
+        message('正在保存本次试验和附件…');
+        try{
+          await window.AttachmentStore.flush();
+          if(P.data()!==doc)return;
+          if(P.failed()||window.AttachmentStore.status(doc.meta.id).error){
+            if(submitted===doc.trials&&rev===doc.meta.rev){
+              doc.trials=prior;
+              restore(previous);refresh();
+              message('试验未存档，已恢复输入。请先重试保存草稿或导出副本。');
+            }else message('未能确认保存，请保留本页并核对试验记录。');
+            return;
+          }
+        }finally{submitting=false;$('#expForm').inert=false;}
       }
       window.Projects.life.syncTasks();
       window.FieldSession.committed();
@@ -585,7 +607,9 @@
     $('#expHistory').onclick = function () { window.AnalysisDesk.open('history'); };
     $('#expExport').onclick=()=>exportCsv(false);
     $('#expAll').onclick=()=>exportCsv(true);
-    function exportCsv(all) {
+    async function exportCsv(all) {
+      try{window.Projects.verifySaved(await window.Projects.ensureSaved());}
+      catch(e){message('请先保存工程。'+e.message);return;}
       if(all&&!confirm('导出当前工作区全部试验和示例，包括批次和备注。请妥善保管，继续吗？'))return;
       if (!load() || !records.length) return;
       var csv = '时间 (UTC),产品,基材,涂层体系,示例,批次,线速 (m/min),流量 (mL/min),有效宽度 (mm),间隙 (μm),湿厚 (μm),干面密度 (g/m²),缺陷率 (%),判定,备注,路线,计算记录 ID,配方版本,计划编号,试验编号,批次编号,试次,操作类型,来源试次,变更原因\r\n' +

@@ -26,7 +26,14 @@
   const expected = () => custom() || DEFAULT;
   const revision = () => expected().slice(0,16)+'/'+(get('epoch')||'0');
   const grant = () => get('remember')===revision() || get('session',true)===revision();
-  let unlocked = host ? host.unlocked : grant();
+  // 共享设备可按需启用。跨页仅同步活动时间，不记录按键、输入和工程标识。
+  const idleMs=()=>[5,15].includes(+get('idle'))?Number(get('idle'))*60000:0;
+  let idleTimer,lastActivity=Number(get('activity'))||0;
+  function expired(){
+    const limit=idleMs(),last=Math.max(lastActivity,Number(get('activity'))||0);
+    return !!limit&&(!last||Date.now()-last>=limit||last>Date.now()+1000);
+  }
+  let unlocked = host ? host.unlocked : grant()&&!expired();
   window.AccessGate = Object.freeze({get unlocked(){return unlocked;}});
   if (unlocked) root.removeAttribute('data-access-locked');
 
@@ -114,6 +121,24 @@
       await success();
     } finally {busy=false; tick();}
   }
+  function armIdle(){
+    clearTimeout(idleTimer);
+    if(host||!unlocked||!idleMs())return;
+    if(expired()){lock();return;}
+    const last=Math.max(lastActivity,Number(get('activity'))||0);
+    idleTimer=setTimeout(armIdle,Math.max(100,last+idleMs()-Date.now()));
+  }
+  function activity(){
+    if(!unlocked||!idleMs())return;
+    if(!host&&expired()){lock();return;}
+    if(Date.now()-lastActivity<1000)return;
+    lastActivity=Date.now();put('activity',lastActivity);
+  }
+  function preference(){
+    const minutes=byId('accessIdle'),background=byId('accessBackground');
+    if(minutes)minutes.value=String(idleMs()/60000);
+    if(background)background.checked=get('background')==='1';
+  }
   function lock(){
     put('remember',null);put('session',null,true);
     put('epoch',Date.now()+'-'+Math.random());
@@ -124,6 +149,7 @@
     unlocked=next;
     root.toggleAttribute('data-access-locked',!next);
     if(ready) paint();
+    armIdle();
     document.dispatchEvent(new Event(next?'coating:unlocked':'coating:locked'));
   }
   function paint(){
@@ -136,6 +162,7 @@
       return;
     }
     byId('accessSettings')?.reset();
+    for(const input of document.querySelectorAll('dialog:not(#accessGate) input[type=password]'))input.value='';
     if(host || current)return;
     const d=document.createElement('dialog');
     d.id='accessGate'; d.setAttribute('aria-labelledby','accessTitle');
@@ -157,6 +184,7 @@
       const input=byId('accessPassword'),remember=byId('accessRemember').checked;
       const value=input.value;input.value='';
       verify(value,byId('accessHint'),()=>{
+        if(idleMs()){lastActivity=Date.now();put('activity',lastActivity);}
         if(remember && put('remember',revision()))put('session',null,true);
         else put('session',revision(),true);
         setOpen(true);
@@ -170,6 +198,12 @@
     panel.id='accessPanel';panel.className='card';
     panel.innerHTML=`<h2>访问口令与安全</h2><p id="accessMode"></p>
       <p>口令只限制本机页面访问，公开资源仍可下载。工程另行加密导出。</p>
+      <div class="access-policy">
+        <label>空闲自动锁定<select id="accessIdle"><option value="0">关闭</option><option value="5">5 分钟</option><option value="15">15 分钟</option></select></label>
+        <label><input id="accessBackground" type="checkbox">切到后台时锁定所有本站页面</label>
+        <small>共用设备建议开启。切换标签页或打开系统相册也可能触发后台锁定。</small>
+        <span id="accessPolicyStatus" role="status"></span>
+      </div>
       <button id="accessExit" type="button">锁定并退出</button>
       <details><summary>修改本机口令或恢复默认口令</summary>
         <form id="accessSettings">
@@ -183,6 +217,16 @@
       </details>`;
     card.after(panel);
     byId('accessExit').onclick=lock;
+    preference();
+    byId('accessIdle').onchange=byId('accessBackground').onchange=e=>{
+      if(!unlocked)return;
+      const idle=e.target.id==='accessIdle';
+      lastActivity=Date.now();
+      const ok=idle?put('activity',lastActivity)&&put('idle',e.target.value):
+        put('background',e.target.checked?'1':null);
+      preference();armIdle();
+      byId('accessPolicyStatus').textContent=ok?'已应用到本浏览器。':'无法保存，请检查浏览器存储权限。';
+    };
     panel.querySelector('details').ontoggle=e=>{if(!e.target.open)byId('accessSettings').reset();};
     byId('accessSettings').onsubmit=e=>{
       e.preventDefault();
@@ -204,6 +248,11 @@
   }
   function mount(){
     ready=true;
+    if(!host)window.CoatingNativeBridge?.onLifecycle?.(e=>{
+      if(e.type!=='lifecycle')return;
+      if(e.state==='pause'&&unlocked&&get('background')==='1')lock();
+      if(e.state==='resume')armIdle();
+    });
     const admin=document.querySelector('#view-admin .install-card');
     if(admin)settings(admin);
     paint();
@@ -225,6 +274,9 @@
     }
     anchor.after(b);
   }
+  for(const name of ['pointerdown','keydown','input','wheel','touchmove']){
+    document.addEventListener(name,activity,{capture:true,passive:true});
+  }
   if(host){
     // 只读父页面状态。单向通知，不发送凭证、不回发、不导航。
     const sync=()=>setOpen(host.unlocked);
@@ -235,12 +287,20 @@
       window.addEventListener('pageshow',()=>{source.addEventListener(name,sync);sync();});
     }
   }else{
+    if(grant()&&expired())lock();
+    armIdle();
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden&&unlocked&&get('background')==='1')lock();
+      else armIdle();
+    });
     window.addEventListener('storage',e=>{
+      if(e.key===prefix+'idle'||e.key===prefix+'background'){preference();armIdle();return;}
+      if(e.key===prefix+'activity'){lastActivity=Number(get('activity'))||0;return;}
       if(e.key===prefix+'attempts'){temporary=null;tick();}
       else if(e.key===null||['custom','epoch','remember'].includes(e.key?.slice(prefix.length)) && e.key.startsWith(prefix))
-        setOpen(grant());
+        setOpen(grant()&&!expired());
     });
-    window.addEventListener('pageshow',e=>{if(e.persisted)setOpen(grant());});
+    window.addEventListener('pageshow',e=>{if(e.persisted)setOpen(grant()&&!expired());});
   }
   // 装配在方案 A 顶栏生成之后。
   if(document.readyState==='complete') mount();

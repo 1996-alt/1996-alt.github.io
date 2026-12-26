@@ -20,7 +20,7 @@ def exercise(b,url):
  p.goto(url,timeout=70000)
  unlock(p)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.7')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.8.0')
  c.set_offline(True);p.reload()
  def dlg(n):hit(n,'dialog[open]:last-of-type')
  def v(k):return L('#exp'+k).input_value()
@@ -177,7 +177,8 @@ def exercise(b,url):
  assert '证据缺失' in L('dialog[open]').inner_text()
  dlg('核对证据');hit('记录缺图处置')
  p.get_by_label('处置说明',exact=True).fill('SYNTHETIC-CHECK');dlg('保存处置')
- assert p.evaluate('Projects.summary().proofDue===0') and '缺图已说明' in screen()
+ expect(L('.view.active')).to_contain_text('缺图已说明')
+ assert p.evaluate('!Projects.saving()&&!Projects.failed()&&Projects.summary().proofDue===0')
  assert checkDoc()==3
  print('Missing evidence, archive gate and separate disposition passed')
  nav('projects');hit('中止项目');hit('查看归档')
@@ -190,8 +191,13 @@ def exercise(b,url):
  new('LARGE-1643');nav('experiment')
  setfields(Batch='TEST-1643',Speed=25,Flow=1500,Width=1200,Wet=50,Gap=90,Dry=21,Defect=1)
  L('#expStatus').select_option('stable');hit('保存试验')
- p.evaluate('''()=>{const d=Projects.data(),a=d.trials[0];Projects.savePart('trials',[a,...Array.from({length:11},(_,i)=>({...a,repeatOf:a.uid,defect:i*.2,uid:crypto.randomUUID()})),{...a,uid:crypto.randomUUID(),gap:110,mode:'adjust',repeatOf:a.uid,originTrial:a.uid,why:'CHECK'}])}''')
+ p.evaluate('''()=>{const d=Projects.data(),a=d.trials[0];Projects.savePart('trials',[a,...Array.from({length:11},(_,i)=>({...a,repeatOf:a.uid,defect:i*.2,uid:crypto.randomUUID()})),{...a,uid:crypto.randomUUID(),gap:110,process:{...a.process,gap:110},mode:'adjust',repeatOf:a.uid,originTrial:a.uid,why:'CHECK'}])}''')
  assert checkDoc()==13
+ assert p.evaluate("""()=>{
+  const d=JSON.parse(ProjectModel.encode(Projects.data()));
+  d.trials.at(-1).process.gap=90;
+  try{ProjectModel.decode(JSON.stringify(d));return false;}catch(e){return /试次快照不一致/.test(e.message);}
+ }""")
  nav('projects');hit('批次管理');dlg('批次详情')
  assert L('.lot-compact').count()==12 and L('.batch-book').evaluate('d=>d.scrollHeight')<2500
  print('13 readings at 375px',L('.batch-book').evaluate('d=>[d.scrollHeight,d.clientHeight]'))

@@ -147,6 +147,7 @@
         latest = snapshot;
       }
       M.saveContext(desk.getContext());
+      window.AnalysisDesk.routeChanged(false);
       refresh();
     } catch (err) {
       $('calcError').textContent = err.message;
@@ -157,7 +158,11 @@
     }
   }
   $('estimate').onsubmit = calculate;
-  $('estimate').oninput = $('route').oninput = refresh;
+  function changed(){
+    window.AnalysisDesk.routeChanged(!current(M.read()));
+    refresh();
+  }
+  $('estimate').oninput = $('route').oninput = changed;
   document.addEventListener('desk-context',()=>{restoreProject();refresh();});
   document.addEventListener('route-open',refresh);
   document.addEventListener('global-updated',refresh);
@@ -168,7 +173,7 @@
     if(!changes.length){P.edit();return;}
     if(!confirm(changes.map(([k,v])=>M.fields[k][0]+' '+$(k).value+' → '+fmt(v)+' '+M.fields[k][1]).join('\n')+'\n仅更新所列字段，月产能和工时不变。'))return;
     for(const [k,v] of changes)$(k).value=v;
-    demo=!!g.trialDemo||demo&&changes.length<3;refresh();
+    demo=!!g.trialDemo||demo&&changes.length<3;changed();
   };
   $('pushRoute').onclick=()=>{
     try{
@@ -187,6 +192,7 @@
       desk.setContext(latest.context);
       document.dispatchEvent(new Event('desk-context'));
       fill(latest);
+      window.AnalysisDesk.routeChanged(false);
       M.saveContext(desk.getContext());
     }
     refresh();
@@ -201,10 +207,20 @@
     refresh();
     if (!$('toTrial').disabled) window.TrialStudio.open(latest);
   };
-  $('printReport').onclick = () => { refresh(); if (report) window.print(); };
-  $('exportReport').onclick = () => {
-    refresh();
-    if (!report) return;
+  async function readyReport(){
+    try {
+      const saved=await window.Projects.ensureSaved();
+      window.Projects.verifySaved(saved);
+      refresh();
+      return !!report && document.body.dataset.view==='route';
+    } catch(e) {
+      $('reportMessage').textContent='请先完成工程保存。'+e.message;
+      return false;
+    }
+  }
+  $('printReport').onclick = async () => { if (await readyReport()) window.print(); };
+  $('exportReport').onclick = async () => {
+    if (!await readyReport()) return;
     const a = document.createElement('a');
     const blob = new Blob([JSON.stringify({...report, exported_at:new Date().toISOString()}, null, 2)], {type:'application/json'});
     a.href = URL.createObjectURL(blob);

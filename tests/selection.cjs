@@ -55,3 +55,12 @@ assert.ok(!A.reverse({...v,hours:.5}).ok);
 for(const p of [{oven:''},{seconds:0},{yieldRate:101},{hours:-1},{preferred:0},{good:''}])assert.throws(()=>A.reverse({...v,...p}));
 assert.equal(B.validReverse({reverse:{v}},g),null);
 console.log('选型证据、组合反算、可行区间、成本口径、试验分组和关联异常检查通过');
+
+const tagged=(t,name,code,lot)=>({...t,field:{materials:[{kind:'test',name,code,lot}]}});
+const one=tagged(a,'A','M1','1'),two=tagged(b,'A','M1','2');
+assert.equal(judge([one,two]).passed.length,1);
+assert.equal(judge([one,tagged(b,'B','M1','2')]).passed.length,0);
+assert.equal(judge([one,tagged(b,'A','M2','1')]).passed.length,0);
+assert.equal(judge([one,b]).passed.length,0);
+assert.equal(M.sameMaterials(one,two),false);
+console.log('同牌号不同来料批、换料、编码差异与缺失用料分组通过。');

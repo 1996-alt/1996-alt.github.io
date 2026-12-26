@@ -101,6 +101,10 @@
     if(!(f>0&&f<1))throw Error('目标须在两种材料的标称固含之间，且两者均有投料。');
     return [mass*f,mass*(1-f)];
   }
+  // 复验按材料身份分层。同一牌号的来料批号单独列示，不改变同批复测的严格判定。
+  const gradeKey=t=>JSON.stringify((t.field?.materials||[]).map(m=>
+    JSON.stringify([m.kind,m.name,m.cas||'',m.code||''])).sort());
+  const gradeLabel=t=>(t.field?.materials||[]).map(m=>m.name+(m.code?' ['+m.code+']':'')).join('、');
   function judge(records,versions,rows,q,g,checks=new Map()){
     if(!['manual','global'].includes(q.auto)||!['all','current'].includes(q.scope))throw Error('请重新选择评价范围。');
     if(g.trialDemo)throw Error('示例工况不生成正式试验推荐。');
@@ -122,13 +126,13 @@
       if(t.example||t.plan?.example||v?.example||v?.recipe.example){demo++;continue;}
       if(q.scope==='current'&&(!g.formulaId||g.formulaId!==t.formulaId)){other++;continue;}
       if(q.route&&q.route!==t.route){other++;continue;}
-      const identity=JSON.stringify([t.formulaId,t.recipeKey,t.route||'',t.width,t.speed,t.wet,t.gap,t.flow]);
+      const identity=JSON.stringify([M.processKey(t),gradeKey(t)]);
       if(!prices.has(v?.id)){
         const per=v&&v.recipe.price!=null&&d.loss!=null?
           A.compare(v.recipe,{area:d.area||1,yieldRate:d.yieldRate,loss:d.loss,dry}).perArea:null;
         prices.set(v?.id,per);
       }
-      if(!groups.has(identity))groups.set(identity,{id:t.formulaId,route:t.route||'',speed:t.speed,width:t.width,wet:t.wet,gap:t.gap,flow:t.flow,
+      if(!groups.has(identity))groups.set(identity,{materials:gradeLabel(t),id:t.formulaId,route:t.route||'',speed:t.speed,width:t.width,wet:t.wet,gap:t.gap,flow:t.flow,
         per:prices.get(v?.id),issues:new Set(),batches:new Set(),records:[],worst:0,error:0,stable:0});
       const group=groups.get(identity),flags=group.issues;
       const name=t.batch.trim(),key=M.rootId(t)||t,lot=batches.get(key),last=lot.at(-1),review=checks.get(key);
@@ -140,6 +144,7 @@
       if(review?.issues.length)flags.add('关联异常未关闭');
       if(review?.gaps?.length)flags.add('整改证据缺失');
       if(review?.points.length)flags.add('测点待核');
+      if(review?.rechecks?.length)flags.add('单次工况待核');
       if(review?.decision?.result==='stop')flags.add('已终止');
       if(changed.has(key))flags.add('同批条件有变');
       if(t===last){
@@ -182,5 +187,5 @@
     }
     return rec;
   }
-  w.SelectionModel={registry,goals,functions,find,restoreRefs,prepare,balance,judge,validReverse,orderValid};
+  w.SelectionModel={gradeKey,gradeLabel,registry,goals,functions,find,restoreRefs,prepare,balance,judge,validReverse,orderValid};
 })();

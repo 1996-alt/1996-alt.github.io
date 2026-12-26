@@ -26,10 +26,9 @@
   }
 
   function goView(view) {
-    var tab = document.querySelector('#tabs button[data-view="' + view + '"]');
-    if (tab) { tab.click(); return; }
     var side = document.querySelector('#sideNav [data-key="' + view + '"]');
-    if (side) side.click();
+    var tab = side || document.querySelector('#tabs button[data-view="' + view + '"]');
+    if (tab) tab.click();
   }
 
   function currentView() {
@@ -39,6 +38,7 @@
   function closeMore() {
     var more = $('pwaMore');
     if (more) more.classList.remove('open');
+    document.querySelector('[data-pwa="more"]')?.setAttribute('aria-expanded','false');
   }
 
   function syncDock() {
@@ -74,7 +74,11 @@
       b.addEventListener('click', function () {
         if (item[0] === 'more') {
           var more = $('pwaMore');
-          if (more) more.classList.toggle('open');
+          if (more) {
+            const open=more.classList.toggle('open');
+            b.setAttribute('aria-expanded',String(open));
+            if(open) more.querySelector('button')?.focus();
+          }
           return;
         }
         closeMore();
@@ -106,6 +110,13 @@
       grid.appendChild(b);
     });
     document.body.appendChild(more);
+    const moreButton=dock.querySelector('[data-pwa="more"]');
+    moreButton.setAttribute('aria-controls','pwaMore');
+    moreButton.setAttribute('aria-expanded','false');
+    document.addEventListener('keydown',function(e){
+      if(e.key==='Escape'&&more.classList.contains('open')){closeMore();moreButton.focus();}
+    });
+    document.addEventListener('coating:locked',closeMore);
     new MutationObserver(syncDock).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
     document.querySelectorAll('#tabs button[data-view]').forEach(function (tab) {
       tab.addEventListener('click', function () { setTimeout(syncDock, 0); });
@@ -126,7 +137,8 @@
     if (!bar) return;
     var dismissed = false;
     try { dismissed = localStorage.getItem(INSTALL_KEY) === '1'; } catch (e) {}
-    var show = !isStandalone() && !dismissed && isPhone();
+    var show = currentView()==='dashboard' && !isStandalone() && !dismissed && isPhone()
+      && window.AppUpdater?.state()?.mode!=='Android Native';
     bar.classList.toggle('show', show);
     var text = bar.querySelector('p');
     if (text) text.textContent = installCopy();
@@ -155,7 +167,12 @@
         drawInstall();
       }).catch(drawInstall);
     };
-    document.body.appendChild(bar);
+    // 提示占用正常文档空间。切换到表单后移除，不覆盖固定提交栏。
+    var home=$('view-dashboard');
+    if(!home)return;
+    home.after(bar);
+    new MutationObserver(drawInstall).observe(document.body,{attributes:true,attributeFilter:['data-view']});
+    window.addEventListener('coating:update-state',drawInstall);
     drawInstall();
   }
 
@@ -172,7 +189,13 @@
 
   function start() {
     enhanceInputs(document);
-    new MutationObserver(function () { enhanceInputs(document); }).observe(document.documentElement, { childList: true, subtree: true });
+    new MutationObserver(function (changes) {
+      for (var change of changes) for (var node of change.addedNodes) {
+        if (node.nodeType!==1) continue;
+        if (node.matches('input[type="number"]:not([inputmode])')) node.setAttribute('inputmode','decimal');
+        if (node.firstElementChild) enhanceInputs(node);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
     if ($('tabs')) {
       buildDock();
       buildInstall();

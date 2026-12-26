@@ -103,6 +103,13 @@ window.AttachmentStore=(()=>{
     try{sessionStorage.setItem(wcPrefix+projectId,id);}catch{}
     return id;
   }
+  // 标签关闭后尽快释放锁。保留后退缓存中的页面和未完成写入的锁，避免误清理。
+  w.addEventListener?.('pagehide',e=>{
+    if(e.persisted)return;
+    for(const [id,copy] of working)if(!pending.has(id)){
+      leases.get(copy)?.();leases.delete(copy);
+    }
+  });
   async function listBy(index,value){
     return tx('readonly',(t,get,end)=>get(t.objectStore(catalog).index(index).getAll(value),end));
   }
@@ -255,6 +262,7 @@ window.AttachmentStore=(()=>{
     const doc=M().decode(raw);
     if(doc.meta.id!==id)throw conflict();
     const full=portable(raw),old=await readSlot(id);
+    if(old?.staged&&old.base!==base)throw conflict();
     const shared=new Map(),copy=await plan(full,wcId(id),null,shared);
     const project=commit?await plan(full,'',copy.rows,shared):null;
     const files=[...copy.files,...project?.files||[]];
@@ -264,15 +272,21 @@ window.AttachmentStore=(()=>{
       if(storedRaw(id)!==base)throw conflict();
       if(commit&&base!==project.raw)localStorage.setItem(M().prefix+id,project.raw);
     }catch(e){
-      await writeSlot(id,old);
-      await removeRows(files);throw e;
+      // 写副本本身失败时旧记录依然有效，避免二次失败使新文件残留。
+      try{await writeSlot(id,old);}
+      finally{await removeRows(files);}
+      throw e;
     }
     const stored=project?.raw||copy.raw;
     remember(id,full,stored);
     states.set(id,{isolated:true,staged:!commit,error:''});
-    if(Adapter()?.diagnostics?.().native)for(const row of files)try{
-      await Adapter().writeAttachment(path(row),{mime:row.mime,data:row.jpeg,sha256:row.sha256,size:row.size});
-    }catch{}
+    if(Adapter()?.diagnostics?.().native){
+      // 只对已经成功写入附件库的文件建立镜像。一次失败后停止，避免大批等待。
+      for(const row of files){
+        await Adapter().mirrorAttachment(path(row),{mime:row.mime,data:row.jpeg,sha256:row.sha256,size:row.size});
+        if(Adapter().diagnostics().mirror.last==='fallback')break;
+      }
+    }
     // 旧版可能仍用某个工作副本作为主引用。保留仍在用的编号。
     const keep=project?new Set():refs(JSON.parse(base));
     const expired=[...copy.expired,...project?.expired||[]].filter(r=>!keep.has(r.id));
@@ -284,17 +298,21 @@ window.AttachmentStore=(()=>{
     const job={raw,base,commit};
     const task=enqueue(async()=>{
       const expected=prev&&prev.commit?await prev.task:base;
+      job.base=expected;
       if(!expected&&!commit)throw conflict();
       if(expected&&JSON.parse(expected).meta.rev>JSON.parse(raw).meta.rev)throw conflict();
       return publish(id,raw,expected,commit);
     });
     job.task=task;
     pending.set(id,job);changed({id});
-    task.catch(e=>{
-      states.set(id,{base,error:e.name==='QuotaExceededError'?'附件空间不足，请立即导出副本。':e.message});
-    }).finally(()=>{
+    // 与任务同时结算状态。flush 返回时，最后一笔必须已有明确的成功或失败结果。
+    const done=()=>{
       if(pending.get(id)===job)pending.delete(id);
       changed({id});
+    };
+    task.then(done,e=>{
+      states.set(id,{...states.get(id),base:job.base,error:e.name==='QuotaExceededError'?'附件空间不足，请立即导出副本。':e.message});
+      done();
     });
     return task;
   }
@@ -305,7 +323,7 @@ window.AttachmentStore=(()=>{
     await ready();await flush();
     const main=storedRaw(id);
     if(!main)throw Error('未找到项目。');
-    if(!needsHydration(main)&&!photos(JSON.parse(main)).length)return main;
+    if(!needsHydration(main)&&!photos(JSON.parse(main)).length&&!states.get(id)?.staged)return main;
     return enqueue(async()=>{
       const draft=await readSlot(id);
       if(draft?.staged&&draft.base!==main)throw conflict();
@@ -316,8 +334,19 @@ window.AttachmentStore=(()=>{
   }
   async function commit(id){
     await flush();
+    const base=storedRaw(id);
     const full=await hydrate(id);
-    return persist(id,full);
+    if(storedRaw(id)!==base)throw conflict();
+    const doc=JSON.parse(full);
+    const meta=JSON.parse(base)?.meta;
+    if(!meta||M().locked(meta))throw conflict();
+    if(states.get(id)?.staged&&doc.meta.rev===meta.rev){
+      doc.meta.rev++;doc.meta.updated=now();
+    }
+    const raw=JSON.stringify(doc);
+    const writing=persist(id,raw,{base});
+    w.ProjectStore?.sync(raw,id,false,writing);
+    return writing;
   }
   async function discard(id){
     return enqueue(async()=>{

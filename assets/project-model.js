@@ -57,6 +57,48 @@
     if(missing.length)errors.push(missing.join('、')+'未核实');
     return errors.join('，');
   }
+  // 单次核对按试验实测值建档。仅在提交现场记录时读取辅助物性，不把订单或理论供液当作实测条件。
+  const auxiliary=['solid','rho','dryRho','visc','length','target'];
+  function trialCondition(t,recorded=t.process||{}){
+    const g={basis:'film',amount:t.wet,speed:t.speed,width:t.width,gap:t.gap,flow:t.flow};
+    if(t.formulaId!=null)g.formulaId=t.formulaId;
+    if(t.recipeKey)g.recipeKey=t.recipeKey;
+    for(const k of auxiliary)if(recorded[k]!=null&&recorded[k]!=='')g[k]=Number(recorded[k]);
+    if(recorded.mix?.length)g.mix=recorded.mix.map(([id,n])=>[id,n]);
+    return g;
+  }
+  function sameCondition(g,expected){
+    return Object.keys(g).length===Object.keys(expected).length&&Object.keys(expected).every(k=>
+      Object.hasOwn(g,k)&&(k==='mix'?JSON.stringify(g[k])===JSON.stringify(expected[k]):g[k]===expected[k]));
+  }
+  function trialDifference(t,g){
+    const d=P.derive(g),diff=[];
+    const compare=(name,actual,other,unit)=>{
+      if(Number.isFinite(other)&&Math.abs(actual-other)>1e-6*Math.max(1,Math.abs(other)))
+        diff.push(name+' '+actual+' / '+Number(other.toPrecision(8))+' '+unit);
+    };
+    compare('线速',t.speed,d.speed,'m/min');
+    compare('幅宽',t.width,d.width,'mm');
+    compare('湿膜',t.wet,d.film,'μm');
+    if((t.formulaId??null)!==(g.formulaId??null)||(t.recipeKey||'')!==(g.recipeKey||''))diff.push('配方版本不同');
+    if(g.trialDemo)diff.push('示例工况');
+    return diff.join(' · ');
+  }
+  function singleIssue(b,t){
+    if(!t)return '原试次已清空';
+    const r=b.trialRef;
+    if(t.uid!==r.uid||t.time!==r.time||t.batch!==r.batch||t.example||t.plan?.example||
+      (t.formulaId??null)!==(r.formulaId??null)||(t.route||'')!==(r.route||'')||
+      Object.keys(w.DecisionModel.dimensions).some(k=>t[k]!==r[k]))return '原试次与关联读数或条件不一致';
+    if(b.singleSource===1){
+      if(!sameCondition(b.g,trialCondition(t)))return '判定工况与试次快照不一致';
+    }else{
+      const diff=trialDifference(t,b.g);
+      if(diff)return '旧判定工况有差异（实测 / 旧值） · '+diff;
+    }
+    return '';
+  }
+  const singleLabel=b=>b.input.single?b.trialRef:b.g;
   const special=plan=>['visc','peel'].includes(plan.response);
   const methodKey=m=>JSON.stringify([m.temp,String(m.test||'').normalize('NFKC').trim().replace(/\s+/g,' ')]);
   function methodIssue(x){
@@ -306,7 +348,7 @@
   }
   const missing=(doc,issue)=>!!doc&&issue.log.some(e=>proof(doc,e)==='证据缺失');
   function lotChecks(s,trials,doc){
-    const designs=new Map(),checks=new Map(),byTrial=new Map();
+    const designs=new Map(),checks=new Map(),byTrial=new Map(),byId=new Map();
     for(const r of s.runs.values())for(const x of [r.doe,...r.pastDesigns||[]])if(x)designs.set(x.id,x);
     const decisions=new Map((s.lotDecisions||[]).map(d=>[d.uid,d]));
     for(const [k,rows] of lots(trials)){
@@ -315,9 +357,9 @@
       const reason=decision?'':last.status==='retest'?'待复测':last.status==='unstable'?'失稳待处理':
         last.repeatOf&&repeatKind(root,last)==='change'?'历史换料待核':'';
       const note=doc?.lotNotes?.find(n=>n.id===k),task=s.tasks?.find(t=>t.id===root.taskId);
-      const item={reason,decision,issues:[],gaps:[],root,last,points:[],owner:note?.owner||task?.owner,due:note?.due||task?.due};
+      const item={reason,decision,issues:[],gaps:[],rechecks:[],root,last,points:[],owner:note?.owner||task?.owner,due:note?.due||task?.due};
       checks.set(k,item);
-      for(const t of rows)byTrial.set(t.uid,item);
+      for(const t of rows){byTrial.set(t.uid,item);byId.set(t.uid,t);}
     }
     for(const x of designs.values())for(const pt of x.points){
       const m=pt.log.at(-1);
@@ -326,10 +368,16 @@
       if(pt.draft?.trialId)pending.add(byTrial.get(pt.draft.trialId));
       for(const group of pending)group?.points.push(pt.id);
     }
-    for(const b of activeBatches(s))for(const issue of b.issues){
-      const group=byTrial.get(issueSource(b,issue,designs));
-      if(unresolved(issue))group?.issues.push(issue);
-      if(missing(doc,issue))group?.gaps.push(issue);
+    for(const b of activeBatches(s)){
+      if(b.input.single){
+        const t=byId.get(b.trialRef.uid);
+        if(t&&singleIssue(b,t))byTrial.get(t.uid).rechecks.push(b);
+      }
+      for(const issue of b.issues){
+        const group=byTrial.get(issueSource(b,issue,designs));
+        if(unresolved(issue))group?.issues.push(issue);
+        if(missing(doc,issue))group?.gaps.push(issue);
+      }
     }
     return checks;
   }
@@ -453,7 +501,13 @@
       check(v&&record.recipeKey===w.CoatingFlow.recipePatch(v.recipe).recipeKey,'配方版本或原料引用不匹配。');
     };
     verifyFormula(s.g);
-    for(const t of trials){verifyFormula(t);fieldData(t.field,false);}
+    for(const t of trials){
+      verifyFormula(t);fieldData(t.field,false);
+      if(t.process!=null){
+        condition(t.process);
+        check(sameCondition(t.process,trialCondition(t)),'实测工况与试次快照不一致。');
+      }
+    }
     if(s.comparison&&!s.plans.length)s.comparison=null;
     if(s.comparison)s.comparison={basis:s.basis,plans:s.plans,output:s.plans.map(p=>A.compare(p.recipe,s.basis))};
     if(s.optimized){
@@ -592,6 +646,10 @@
       const origin=trialMap.get(b.trialRef.uid);
       check(origin?!origin.example&&origin.batch===b.input.batch&&origin.time===b.trialRef.time&&
         origin[b.input.metric==='film'?'wet':b.input.metric]===+b.input.text:b.detached===true,'单次核对来源缺失。');
+      if(b.singleSource!=null){
+        check(b.singleSource===1&&(!origin||!singleIssue(b,origin))&&
+          sameCondition(b.g,trialCondition(b.trialRef,b.g)),'单次核对工况与原试次不符。');
+      }
     }
     for(const b of s.batches||[])for(const issue of b.issues)for(const e of issue.log){
       const src=issueSource(b,issue,designSources);
@@ -654,8 +712,13 @@
       if(b.sampleId)check(uid(b.sampleId)&&Number.isSafeInteger(b.edition)&&b.edition>=1);
       if(b.prior){
         const prev=byId.get(b.prior);
+        const one=!!b.input.single;
+        const sameTrial=one&&prev.input.single&&b.trialRef.uid===prev.trialRef.uid&&b.trialRef.time===prev.trialRef.time;
+        // 旧版可能把当时的全局参数写入判定。只允许同一试次在首次改用实测快照时修正工况。
+        const corrected=sameTrial&&b.singleSource===1&&prev.singleSource==null;
         check(b.sampleId===(prev.sampleId||prev.id)&&b.edition===(prev.edition||1)+1&&
-          b.input.metric===prev.input.metric&&b.design===prev.design&&A.key(meta.context,b.g)===A.key(meta.context,prev.g));
+          b.input.metric===prev.input.metric&&b.design===prev.design&&one===!!prev.input.single&&(!one||sameTrial)&&
+          (corrected||A.key(meta.context,b.g)===A.key(meta.context,prev.g)));
       }
       if(b.change){
         const prior=new Set((byId.get(b.prior)?.issues||[]).map(x=>x.i));
@@ -744,7 +807,7 @@
         if(!unresolved(t)&&!gap)continue;
         const last=t.log.at(-1),group=linked.get(t);
         rows.push({kind:unresolved(t)?'issue':'proof',gap,id:b.id,i:t.i,title:(group?.root.batch||b.input.batch||'批次 '+b.id.slice(0,8))+' · #'+t.i,
-          g:b.g,owner:last?.owner||group?.owner,due:last?.due||group?.due,demo:!!b.demo,metric:b.input.metric,
+          g:singleLabel(b),owner:last?.owner||group?.owner,due:last?.due||group?.due,demo:!!b.demo,metric:b.input.metric,
           note:[last?.status||'待处理',gap&&'证据缺失',...t.flags,changed.has(b.design)&&'先重算'].filter(Boolean).join(' · ')});
       }
     }
@@ -767,7 +830,9 @@
     }
     const affected=[];
     for(const [id,item] of groups){
-      if(item.reason||item.issues.length||item.points.length||item.gaps.length)affected.push(id);
+      if(item.reason||item.issues.length||item.points.length||item.gaps.length||item.rechecks.length)affected.push(id);
+      for(const b of item.rechecks)rows.push({kind:'quality',single:true,id:b.id,g:b.trialRef,metric:b.input.metric,
+        title:b.input.batch,owner:item.owner,due:item.due,note:'单次核对工况不一致，请按原试次复核'});
       if(item.reason&&!item.issues.length)
         rows.push({kind:'lot',id,title:item.root.batch+' · '+id.slice(0,6),note:item.reason,g:item.last,owner:item.owner,due:item.due});
     }
@@ -787,5 +852,5 @@
       stale:rows.filter(t=>t.kind==='quality').length,actions:rows.length,
       out:issues.filter(t=>t.flags.includes('超规格')).length};
   }
-  w.ProjectModel={picture,proof,missing,quality,lots,average,lotChecks,issueSource,settings,processKey,sameMaterials,modes,repeatKind,rootId,sameLot,pairs,matchReading,trialMetric,fieldData,checkField,schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,agenda,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
+  w.ProjectModel={trialCondition,trialDifference,singleIssue,singleLabel,picture,proof,missing,quality,lots,average,lotChecks,issueSource,settings,processKey,sameMaterials,modes,repeatKind,rootId,sameLot,pairs,matchReading,trialMetric,fieldData,checkField,schema,prefix,legacy,previous,locked,template,retain,activeBatches,unresolved,revise,agenda,progress,processOnly,trialCheck,special,methodIssue,pointResults,designIssue,stages,id,now,encode,decode,validateMeta,newDesign,actualKeys,measurement,recordPoint,pointValues,signals,review};
 })();

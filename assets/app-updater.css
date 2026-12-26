@@ -36,3 +36,11 @@
   #versionPanel button { min-height: 44px; padding: 8px 10px; }
 }
 @media print { #updateBanner, #versionPanel { display: none !important; } }
+
+/* 把更新提示排在页眉前面，录入和设备操作始终可见。 */
+body:not(.cockpit-page) > #updateBanner {
+  position:static;transform:none;max-width:100%;width:auto;border-radius:0;justify-content:center;
+  padding-inline:8px;box-shadow:none;
+}
+#versionPanel #discardTemporary {color:var(--ui-danger);border:1px solid currentColor;border-radius:8px;background:transparent}
+#integrityStatus {font-size:13px}

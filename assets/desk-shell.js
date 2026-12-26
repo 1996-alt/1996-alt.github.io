@@ -115,7 +115,7 @@
     if (error) return status('存储异常', true);
     const matches = snapshot && model.sameContext(snapshot.context, getContext());
     const has=Object.keys(window.ProcessLink.shared()).length>1;
-    status((matches?'路线已存':'路线未存')+' · '+(has?'工况暂存':'工况未填'),false);
+    status((matches?'路线已存':'路线未存')+' · '+(has?'工况暂存':'工况未填'),!matches||!has);
   }
   function showStatus(){
     const {add}=window.MaterialLibrary,dlg=add(document.body,'dialog',null,'pl-dialog');
@@ -124,14 +124,15 @@
     if(projects.live()){
       const m=projects.live();
       add(dlg,'p',m.name+' · '+m.stage+' · '+m.id.slice(0,8));
-      add(dlg,'p','最近保存 '+new Date(m.updated).toLocaleString('zh-CN')+' · 第 '+m.rev+' 版');
+      const stored=JSON.parse(localStorage.getItem(ProjectModel.prefix+m.id))?.meta;
+      if(stored)add(dlg,'p','本机存档 '+new Date(stored.updated).toLocaleString('zh-CN')+' · 第 '+stored.rev+' 版');
       const info=add(dlg,'p');info.dataset.projectStatus='';projects.status();
     }else add(dlg,'p','临时工作区。建档后自动保存当前工程。');
     add(dlg,'button','工程项目').onclick=()=>{dlg.close();window.AnalysisDesk.open('projects');};
     add(dlg,'p',error||(snapshot&&model.sameContext(snapshot.context,getContext())?'路线已保存 · '+new Date(snapshot.generated_at).toLocaleString('zh-CN'):'本机最近的路线快照不属于当前条件或尚未保存。'));
     try{
       const data=window.DecisionModel.trials(model.trialRows(),getContext(),model);
-      add(dlg,'p','本机已保存试验 '+data.matched.length+' 条'+(data.matched.length?' · 最近 '+new Date(data.matched.at(-1).time).toLocaleString('zh-CN'):''));
+      add(dlg,'p','当前试验 '+data.matched.length+' 条'+(data.matched.length?' · 最近 '+new Date(data.matched.at(-1).time).toLocaleString('zh-CN'):''));
     }catch{add(dlg,'p','试验记录暂不可读。');}
     add(dlg,'button','关闭').onclick=()=>dlg.close();
     dlg.onclose=()=>dlg.remove();dlg.showModal();
@@ -140,8 +141,11 @@
   byId('dataStatus').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();showStatus();}};
   setContext(model.context());
   reflect();
-  keys.forEach(k => byId(k).addEventListener('change', () => {
-    if(projects.live()&&!projects.leave(getContext())){setContext(projects.live().context);return;}
+  keys.forEach(k => byId(k).addEventListener('change', async() => {
+    if(projects.live()&&!await projects.leave(getContext())){
+      if(projects.live())setContext(projects.live().context);
+      return;
+    }
     const saved = model.saveContext(getContext());
     reflect();
     document.dispatchEvent(new Event('desk-context'));

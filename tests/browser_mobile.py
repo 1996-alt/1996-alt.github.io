@@ -30,7 +30,7 @@ def exercise(b,url,local):
  p.goto(url,wait_until='domcontentloaded',timeout=70000)
  unlock(p)
  p.wait_for_function('navigator.serviceWorker.controller && document.querySelector("#packInfo.ready")',timeout=100000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.7')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.8.0')
  cache=p.evaluate('caches.keys()')
  assert len(cache)==1,cache
  dock=lambda k:p.evaluate('key=>document.querySelector("#sideNav [data-key=\\""+key+"\\"]").click()',k)

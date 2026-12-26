@@ -59,3 +59,21 @@ html.cockpit-page[data-theme="light"] .ct-metric .v.amber {color:#a16207}
 html.cockpit-page[data-theme="light"] .ct-metric .v.purple {color:#6d28d9}
 html.cockpit-page[data-theme="light"] .ct-metric .v.red {color:#b91c1c}
 html.cockpit-page[data-theme="light"] .ct-metric .v.plain {color:var(--ui-text)}
+
+#accessPanel .access-policy {
+  display:grid; gap:10px; margin:16px 0; padding:14px; max-width:540px;
+  border:1px solid var(--ui-border); background:var(--ui-surface-2); border-radius:12px;
+}
+#accessPanel .access-policy label {display:flex;gap:12px;align-items:center;min-height:36px;cursor:pointer}
+#accessIdle {margin-left:auto;color:var(--ui-text);background:var(--ui-surface);border:1px solid var(--ui-border-2);padding:8px 12px;border-radius:8px}
+#accessBackground {width:19px;height:19px;min-height:0;margin:0;accent-color:var(--ui-primary)}
+#accessPanel .access-policy small {color:var(--ui-text-2);line-height:1.6}
+#accessPolicyStatus {color:var(--ui-primary)}
+#accessPolicyStatus:empty {display:none}
+@media(max-width:850px){
+  .ws-actions .ws-icon-btn,#accessPanel .access-policy label {min-height:44px;min-width:44px}
+  #accessPanel button {min-height:44px}
+  .ws-actions #wsNewTaskMobile {min-height:44px}
+  .ws-actions #wsNewTaskMobile svg {display:inline}
+  .ws-actions #wsNewTaskMobile span {display:none}
+}

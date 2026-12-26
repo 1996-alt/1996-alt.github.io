@@ -63,7 +63,9 @@ window.StoragePanel=(()=>{
     else $('sideNav').querySelector('[data-key=admin]').click();
   }
   async function pin(id){
+    const saved=id===w.Projects.scope()?await w.Projects.ensureSaved({verifyFiles:true}):null;
     const raw=w.AttachmentStore?await w.AttachmentStore.hydrate(id):localStorage.getItem(M.prefix+id);
+    if(saved)w.Projects.verifySaved(saved);
     if(!await S.sync(raw,id,true))throw Error(S.status()||'保留失败，请核对项目。');
     return JSON.parse(raw).meta.rev;
   }
@@ -106,6 +108,7 @@ window.StoragePanel=(()=>{
   async function exportSelected(groups){
     if(!selected.size)throw Error('请先勾选要迁移的工程。');
     const rows=[];
+    const saved=selected.has(w.Projects.scope())?await w.Projects.ensureSaved({verifyFiles:true}):null;
     const latest=new Map((await S.all()).map(r=>[r.id,r.rev]));
     for(const id of selected){
       const head=groups.get(id)?.at(-1);
@@ -118,6 +121,7 @@ window.StoragePanel=(()=>{
     }
     const raw=S.bundle(rows);
     if(await confirmDialog('导出加密迁移包',['仅包含选中工程的最新版本，共 '+rows.length+' 项。历史备份和独立记录不随包迁移。',...rows.map(r=>r.name+' · 第 '+r.rev+' 版')],'设置迁移口令')){
+      if(saved)w.Projects.verifySaved(saved);
       await w.ProjectBackup.download(raw,true);
     }
   }
@@ -129,8 +133,14 @@ window.StoragePanel=(()=>{
       checkAppUpdate:'检查应用更新',applyWebUpdate:'更新网页资源',openApkUpdate:'打开安装包'};
     const available=Object.keys(labels).filter(k=>caps[k]).length;
     add(box,'p','存储引擎 · '+(lookup[engine.engine]||'未知')+(engine.native?' · '+engine.detail:''));
+    if(engine.native){
+      const m=engine.mirror||{};
+      const label={verified:'最近一次已读回核对',pending:'正在写入',fallback:'最近一次原生写入或核对失败'};
+      add(box,'p','附件主存储 · Web IndexedDB。原生镜像 · '+(label[m.last]||'本页尚未验证')+
+        (m.failed?'。本页有 '+m.failed+' 次镜像未确认，请保留网页数据并另存加密备份。':''),m.failed?'db-warning':'');
+    }
     const details=add(box,'details',null,'db-capabilities');
-    add(details,'summary','原生能力矩阵 · 已接入 '+available+' / '+Object.keys(labels).length+' 项');
+    add(details,'summary','原生能力矩阵 · 已检测到 '+available+' / '+Object.keys(labels).length+' 项');
     add(details,'p','仅检测宿主接口，不请求设备权限。网页功能仍按浏览器能力提供。');
     const grid=add(details,'dl');
     for(const [k,name] of Object.entries(labels)){
@@ -193,7 +203,8 @@ window.StoragePanel=(()=>{
     const stamp=++generation;
     if(!panel)return;
     try{
-      if(!w.Projects.save()||w.Projects.failed())info='当前项目有未保存内容。以下为已保存的版本，请先回工程页核对。';
+      try{await w.Projects.ensureSaved();}
+      catch{info='当前项目有未保存内容。以下为已保存的版本，请先回工程页核对。';}
       await w.AttachmentStore?.ready?.();
       await w.AttachmentStore?.flush?.();
       await S.flush();
@@ -402,7 +413,7 @@ window.StoragePanel=(()=>{
       if(isAdmin()&&(!e.key||e.key.startsWith(M.prefix)))say('其他窗口更新了工程，请重新核对。',true);
     });
   }
-  return {initialize,open,showAttachmentState,pin:async id=>{
+  return {initialize,open,busy:()=>working,showAttachmentState,pin:async id=>{
     try{const n=await pin(id);alert('已保留第 '+n+' 版，可在备份历史中恢复。');}
     catch(e){alert(S.message(e));}
   }};

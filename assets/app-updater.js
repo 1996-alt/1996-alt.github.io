@@ -1,4 +1,4 @@
-// 一个顶层页面只维护一个更新通道。缓存切换由用户触发，其他窗口仅提示。
+// 用户确认后，由待激活的 SW 向每个顶层页面申请切换许可。
 (()=>{
   'use strict';
   if(typeof document==='undefined'||window.top!==window||window.AppUpdater)return;
@@ -11,7 +11,7 @@
   const observed=new WeakSet();
   let reg,starting,checking,verifying,manifest,android,busy=false;
   let ready=false,problem='',update='',note='',dismissed=false,switched=false;
-  let lastCheck=0,lastManual=0;
+  let lastCheck=0,lastManual=0,verifiedAt=0,hold,reloading=false;
   function mode(){
     const engine=native?.diagnostics();
     if(engine?.bridge||engine?.capacitor)return 'Android Native';
@@ -34,12 +34,12 @@
     android?.updateAvailable===true||Number.isSafeInteger(android?.currentVersionCode)&&
     (android.androidVersionCode>android.currentVersionCode||
       manifest?.androidVersionCode>android.currentVersionCode&&manifest.apkUrl&&manifest.apkSha256));
-  const state=()=>({mode:mode(),waiting:waiting(),changing:!!checking||busy,ready,problem,update});
+  const state=()=>({mode:mode(),waiting:waiting(),changing:!!checking||busy||!!hold,reloading,ready,problem,update});
   function layout(){
     const banner=document.createElement('div');
     banner.id='updateBanner';banner.hidden=true;banner.setAttribute('role','status');
     banner.innerHTML='<button type="button" id="applyUpdate">发现新版本，点击立即更新</button><button type="button" id="laterUpdate" aria-label="稍后更新">×</button>';
-    document.body.append(banner);
+    document.body.prepend(banner);
     $('applyUpdate').onclick=()=>apply();
     $('laterUpdate').onclick=()=>{dismissed=true;draw();};
     const card=document.querySelector('#view-admin .install-card');
@@ -48,16 +48,18 @@
     panel.id='versionPanel';panel.className='card';panel.setAttribute('aria-labelledby','versionHeading');
     panel.innerHTML='<h2 id="versionHeading">版本与联网更新</h2>'+
       '<div class="release-summary"><span>当前版本 <b id="currentVersion"></b></span><span>运行模式 <b id="runtimeMode"></b></span><span>网络状态 <b id="networkState"></b></span></div>'+
-      '<p id="updateStatus" role="status"></p><div class="pl-bar">'+
+      '<p id="updateStatus" role="status"></p><p id="integrityStatus" class="pl-muted"></p><div class="pl-bar">'+
       '<button type="button" id="versionCheck" class="pl-primary">立即检查更新</button>'+
+      '<button type="button" id="verifyPack">校验离线包</button>'+
       '<button type="button" id="forcePack">强制刷新离线缓存</button>'+
       '<button type="button" id="applyWeb" hidden>立即更新网页</button>'+
       '<button type="button" id="applyApk" hidden>打开安卓更新</button></div>'+
       '<details><summary>更新日志</summary><div id="releaseNotes"></div></details>'+
-      '<p class="pl-muted">刷新仅核验并替换公开离线文件。切换版本前请保存当前输入。</p>';
+      '<p class="pl-muted">仅校验及修复公开文件，保留工程和附件。切换前会核对所有打开的工作台和驾驶舱。</p>';
     card.after(panel);
     $('updateApp').onclick=$('versionCheck').onclick=()=>check(true);
     $('forcePack').onclick=refreshCache;
+    $('verifyPack').onclick=async()=>{note='';update='';await verify();};
     $('applyWeb').onclick=()=>apply(false);
     $('applyApk').onclick=()=>apply(true);
     $('currentVersion').textContent='V'+local+' · '+version.date;
@@ -86,6 +88,9 @@
       $('networkState').textContent=online?'在线':'离线';
       $('versionCheck').disabled=!!checking||busy||!online;
       $('forcePack').disabled=!!checking||busy||!online||!sw;
+      $('verifyPack').disabled=!!checking||busy||!!verifying||!reg?.active;
+      $('integrityStatus').textContent=verifying?'正在逐项校验离线文件…':ready?
+        '离线文件校验通过 · '+new Date(verifiedAt).toLocaleTimeString('zh-CN'):problem||'准备离线文件中…';
       $('applyWeb').hidden=!web;
       $('applyApk').hidden=!apk;
       $('applyWeb').disabled=busy;
@@ -101,18 +106,27 @@
     try{
       return await new Promise(resolve=>{
         const timer=setTimeout(()=>resolve(false),timeout);
-        ch.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data===true);};
+        ch.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data);};
         worker.postMessage(action,[ch.port2]);
       });
     }catch{return false;}
     finally{ch.port1.close();}
   }
+  function booted(){
+    // 只有主工作台已加载核心功能时才允许回收上一份静态包。
+    return !!($('calcForm')&&w.CALCS?.length&&w.AccessGate&&w.Projects?.ensureSaved&&
+      w.ProjectStore&&w.AttachmentStore&&w.FieldSession);
+  }
   async function verify(){
     if(verifying)return verifying;
-    if(reg?.active?.state!=='activated')return;
-    verifying=message(reg.active,'check-pack',7000).then(ok=>{
-      ready=ok;problem=ok?'':'离线文件不完整，请联网后点检查更新';draw();
-    }).finally(()=>{verifying=null;});
+    if(reg?.active?.state!=='activated'||hold||reloading)return;
+    const worker=reg.active;
+    verifying=message(worker,{action:'check-pack',version:booted()?version.v:''},20000).then(ok=>{
+      if(worker!==reg.active)return;
+      ready=ok===true;verifiedAt=ready?Date.now():0;
+      problem=ready?'':'离线文件不完整或校验失败，请联网后点检查更新';
+    }).finally(()=>{verifying=null;draw();});
+    draw();
     return verifying;
   }
   function watch(worker){
@@ -140,7 +154,9 @@
       let controller=sw.controller;
       sw.addEventListener('controllerchange',()=>{
         if(controller&&sw.controller!==controller){switched=true;dismissed=false;}
-        controller=sw.controller;verify();draw();
+        controller=sw.controller;
+        if(hold&&controller===hold.worker){finishUpdate();return;}
+        verify();draw();
       });
       reg.addEventListener('updatefound',()=>{
         update=reg.active?'正在获取新版':'';
@@ -173,7 +189,13 @@
       if(ok||inProgress.state!=='redundant')return;
     }
     if(!reg.installing&&!reg.waiting&&(reg.active||manual))await reg.update().catch(()=>{});
-    if(!manual||reg.installing||reg.waiting)return;
+    if(!manual||reg.installing)return;
+    if(reg.waiting){
+      update='正在校验新版…';draw();
+      if(!await message(reg.waiting,'check-pack',20000)&&reg.waiting){
+        if(!await message(reg.waiting,'repair-pack',90000))note='新版离线文件不完整，请联网重试';
+      }
+    }
     await verify();
     if(reg.active&&!ready){
       update='正在修复离线包…';draw();
@@ -189,13 +211,15 @@
     checking=Promise.all([release(),native?.checkAppUpdate?.(),updateWorker(manual)])
       .then(([ok,result])=>{
         android=result;
-        if(manual)update=reg?.installing?'正在准备离线包':webUpdate()||apkUpdate()?'':ok?'已是最新版本':'暂时无法联网核对，保留本机版本。';
+        if(manual)update=reg?.installing?'正在准备离线包':webUpdate()||apkUpdate()?'':ok?problem||'已是最新版本':'暂时无法联网核对，保留本机版本。';
       }).catch(()=>{if(manual)update='暂时无法检查更新，请稍后重试。';})
       .finally(()=>{checking=null;draw();});
     draw();return checking;
   }
+  let refreshing=false;
   async function refreshCache(){
-    if(busy||checking||!navigator.onLine)return;
+    if(busy||checking||hold||!navigator.onLine)return;
+    refreshing=true;
     busy=true;note='';update='正在重新下载并校验公开离线文件…';draw();
     try{
       await connect();
@@ -204,7 +228,7 @@
       }
       const done=await message(reg.active,'refresh-pack',120000);
       await verify();update=done&&ready?'离线缓存已刷新，工程数据已保留。':'刷新未完成，保留可用缓存。';
-    }finally{busy=false;draw();}
+    }finally{refreshing=false;busy=false;draw();}
   }
   function until(worker,done,timeout){
     return new Promise(resolve=>{
@@ -214,16 +238,75 @@
       worker.addEventListener('statechange',change);change();
     });
   }
-  async function saved(){
+  const blocked={
+    timeout:'其他窗口未响应，请逐一核对后重试',
+    busy:'请先完成各窗口的编辑或导入导出',
+    locked:'请先解锁其他窗口并核对输入',
+    cockpit:'驾驶舱有未保存输入，请先保存或重置',
+    temporary:'临时驾驶舱请先导出快照并重置',
+    workspace:'临时工作区有改动，请保存路线、建档或到「我的」确认放弃',
+    conflict:'驾驶舱存档已变更，请核对其他窗口',
+    project:'请先核对工程保存状态和版本',
+    damaged:'新版离线包校验失败，请联网重试'
+  };
+  function reason(){
+    if(w.AccessGate?.unlocked===false)return 'locked';
+    if(refreshing||w.StoragePanel?.busy?.()||w.Projects?.changing?.()||
+        document.querySelector('dialog[open], [aria-busy="true"]'))return 'busy';
+    if(w.AnalysisDesk?.unsavedTemporary?.())return 'workspace';
+    const frame=$('t3dCockpit')?.contentWindow;
+    return w.CockpitUpdateBlock?.()||frame?.CockpitUpdateBlock?.()||'';
+  }
+  async function prepare(){
+    const problem=reason();
+    if(problem)return problem;
     const p=w.Projects;
-    if(!p?.scope?.())return !p?.changing?.();
-    if(p.changing()||!p.save())return false;
-    w.FieldSession?.remember();
-    await p.flush();
-    return !p.failed()&&!p.dirty()&&!p.changing()&&!w.AttachmentStore?.status?.(p.scope())?.error;
+    try{
+      const snapshot=await p?.ensureSaved({verifyFiles:true});
+      await w.FieldSession?.ensureDraft?.();
+      await p?.flush();
+      p?.verifySaved(snapshot);
+      w.FieldSession?.remember();
+      return reason();
+    }catch{return 'project';}
+  }
+  // 通过检查的页面短暂冻结输入，防止第二页保存期间又产生新编辑。未获全票即释放。
+  function releasePage(){
+    if(!hold)return;
+    clearTimeout(hold.timer);document.body.inert=hold.inert;hold=null;draw();
+  }
+  function reload(){
+    if(reloading)return;
+    reloading=true;location.reload();
+  }
+  async function finishUpdate(){
+    if(!hold||hold.finishing||reloading)return;
+    hold.finishing=true;
+    const current=hold;
+    const cause=await prepare();
+    if(hold!==current)return;
+    if(!cause){reload();return;}
+    note='页面状态有变，请核对并保存';releasePage();
+  }
+  async function coordinate(e){
+    const data=e.data;
+    if(!data?.id||e.source?.scriptURL!==new URL('sw.js',base).href)return;
+    if(data.type==='cancel-update'&&data.id===hold?.id){releasePage();return;}
+    if(data.type!=='prepare-update'||!e.ports[0])return;
+    const respond=reason=>e.ports[0].postMessage(reason||'ready');
+    if(hold||reg?.waiting!==e.source){respond('busy');return;}
+    const lock={worker:e.source,id:data.id,inert:document.body.inert};
+    hold=lock;
+    lock.timer=setTimeout(releasePage,15000);
+    try{
+      const cause=await prepare();
+      if(hold!==lock)return;
+      if(cause){releasePage();respond(cause);return;}
+      document.body.inert=true;respond('');
+    }catch{releasePage();respond('busy');}
   }
   async function apply(apk=!webUpdate()&&!!apkUpdate()){
-    if(busy)return;
+    if(busy||hold||reloading)return;
     busy=true;note='';update='正在准备更新…';draw();
     try{
       await checking;
@@ -231,7 +314,8 @@
         await updateWorker(false);
         if(reg?.installing)await until(reg.installing,s=>s==='installed'||s==='activated',100000);
       }
-      if(!await saved()){note='请先完成工程保存';return;}
+      const cause=await prepare();
+      if(cause){note=blocked[cause];return;}
       if(apk){
         if(!await native?.openApkUpdate?.())note='请联网后重试安卓更新';
         return;
@@ -239,11 +323,18 @@
       if(await native?.applyWebUpdate?.())return;
       if(waiting()){
         const worker=reg.waiting;
-        worker.postMessage('skip-waiting');
+        update='正在核对离线包与各窗口保存状态…';draw();
+        let result=await message(worker,'activate-pack',35000);
+        if(result==='damaged'&&navigator.onLine){
+          update='正在修复新版离线文件…';draw();
+          if(await message(worker,'repair-pack',90000))result=await message(worker,'activate-pack',35000);
+        }
+        if(result!==true){note=blocked[result]||'暂未切换，请核对其他窗口';return;}
         if(!await until(worker,s=>s==='activated',20000)){note='离线包未切换';return;}
+        await finishUpdate();return;
       }else if(sw&&sw.controller&&!switched){note='新版离线包尚未就绪';return;}
-      if(!await saved()){note='请先完成工程保存';return;}
-      location.reload();
+      if(await prepare()){note='请先完成工程保存';return;}
+      reload();
     }catch{note='暂未切换，请保存后重试';}
     finally{busy=false;update='';draw();}
   }
@@ -254,11 +345,12 @@
       try{sessionStorage.setItem('coating.pwa.update.reloaded','1');}catch{}
     }
     layout();draw();
+    sw?.addEventListener('message',coordinate);
     connect();check();
     w.addEventListener('online',()=>{draw();check();});
     setInterval(()=>{if(!document.hidden)check();},30*60*1000);
     w.addEventListener('offline',()=>{lastCheck=0;draw();});
-    w.addEventListener('pageshow',()=>{verify();check();});
+    w.addEventListener('pageshow',()=>{if(!reloading){verify();check();}});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden){verify();check();}});
     matchMedia('(display-mode: standalone)').addEventListener?.('change',draw);
   }

@@ -83,7 +83,7 @@ window.FieldPDF=(()=>{
       c.fillStyle='#fff';c.fillRect(0,0,width,height);
       c.fillStyle=blue;c.fillRect(left,60,10,38);
       put('涂布工艺助手    /    工程分析',left+26,90,27,blue,true);
-      put('V16.4.4     ·     '+job.id,right-310,88,23,muted);
+      put('V'+w.APP_VERSION.v.split('-').at(-1)+'     ·     '+job.id,right-310,88,23,muted);
       c.fillStyle='#d7e5ef';c.fillRect(left,118,right-left,2);
       y=183;
     }
@@ -245,7 +245,12 @@ window.FieldPDF=(()=>{
       go.disabled=box.disabled=title.disabled=scope.disabled=layout.disabled=true;
       for(const a of d.querySelectorAll('a[download]'))a.remove();
       try{
-        if(P.data()!==doc||document.body.dataset.view!=='analysis'||!P.save()||P.failed())throw Error('工程已切换或未保存，请重新核对。');
+        if(P.data()!==doc||document.body.dataset.view!=='analysis')throw Error('工程已切换，请重新核对。');
+        note.textContent='正在确认工程存档和附件…';
+        const saved=await P.ensureSaved({verifyFiles:true});
+        P.verifySaved(saved);
+        if(!d.open||document.body.dataset.view!=='analysis')return;
+        if(doc&&(doc.photos||[]).length!==photos.length||doc?.photos&&doc.photos!==photos)throw Error('照片已变更，请重新打开报告。');
         w.AnalysisDesk.render('analysis');
         const article=document.querySelector('#view-analysis .ax-report');
         const paired=box.checked&&scope.value.startsWith('pair');
@@ -265,10 +270,22 @@ window.FieldPDF=(()=>{
           }):[]
         };
         const blob=await create(job,n=>{note.textContent='已排版 '+n+' 页';});
-        if(!d.open||P.data()!==doc)return;
-        const a=add(d,'a');a.href=URL.createObjectURL(blob);a.download='工程分析-'+job.id+'-'+new Date().toISOString().slice(0,10)+'.pdf';a.click();
+        if(!d.open||document.body.dataset.view!=='analysis')return;
+        P.verifySaved(saved);
+        const name='工程分析-'+job.id+'-'+new Date().toISOString().slice(0,10)+'.pdf';
+        const validate=()=>{
+          if(!d.open||document.body.dataset.view!=='analysis')throw Error('报告已关闭。');
+          P.verifySaved(saved);
+        };
+        const result=await w.CoatingNativeBridge.exportBlob(blob,name,validate);
+        if(result!=='web'){
+          note.textContent=result==='saved'?'已通过系统保存 PDF。':'已取消保存。';return;
+        }
+        validate();
+        const a=add(d,'a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
         setTimeout(()=>URL.revokeObjectURL(a.href),60000);
         note.textContent+=' · 已生成文件。';a.textContent='再次保存 PDF';
+        a.onclick=e=>{try{P.verifySaved(saved);}catch(error){e.preventDefault();note.textContent='请重新生成。'+error.message;}};
       }catch(e){note.textContent='无法生成。'+e.message;}
       finally{go.disabled=title.disabled=scope.disabled=layout.disabled=false;box.disabled=noImages;}
     },true);

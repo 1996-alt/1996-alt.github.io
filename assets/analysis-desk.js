@@ -442,12 +442,21 @@
     const s=run(),state=space(),g=P.shared(),ctx=context(),d=P.derive(g);
     const actions=bar(host);
     button(actions,'下载 PDF 报告',()=>w.FieldPDF.open(),true).classList.add('field-pdf');
-    button(actions,'打印 / 存为 PDF',()=>w.print());
+    const exportReport=async fn=>{
+      try{
+        const saved=await w.Projects.ensureSaved({verifyFiles:true});
+        w.Projects.verifySaved(saved);
+        if(!actions.isConnected||document.body.dataset.view!=='analysis')return;
+        render('analysis');
+        fn(host.querySelector('.ax-report'));
+      }catch(e){alert('请先完成工程保存。'+e.message);}
+    };
+    button(actions,'打印 / 存为 PDF',()=>exportReport(()=>w.print()));
     const article=add(host,'article',null,'ax-report');
-    button(actions,'下载文本报告',()=>{
+    button(actions,'下载文本报告',()=>exportReport(article=>{
       const blob=new Blob(['\ufeff'+article.innerText+'\n\n'+Array.from(article.querySelectorAll('a')).map(a=>a.textContent+' '+a.href).join('\n')],{type:'text/plain;charset=utf-8'});
       const a=add(actions,'a');a.href=URL.createObjectURL(blob);a.download='涂布工艺分析报告.txt';a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-    });
+    }));
     button(actions,'刷新报告',()=>render('analysis'));
     w.Projects.issueExport(actions);
     const title=panel(article,'涂布工艺分析报告');
@@ -580,14 +589,52 @@
   function initialize(){
     w.Projects.initialize();
     let current=space();
-    let changed=false;
+    // 临时工作区按产品条件分开跟踪。切去其他页、甚至打开工程，未建档的改动仍需保护。
+    const pending=new Set(),filed=new WeakSet(),routes=new Set();
+    let standaloneTrial=false,unfiledTool=false;
+    const hasWork=()=>unfiledTool||routes.size>0||pending.size>0||Array.from(spaces.entries()).some(([id,x])=>
+      id.startsWith('[')&&!filed.has(x)&&(x.plans.length||[...x.runs.values()].some(s=>
+        s.doe||[...s.samples?.values()||[]].some(v=>v.qdraft?.text))));
+    const clearForUpdate=()=>{
+      for(const [id,x] of spaces)if(id.startsWith('['))filed.add(x);
+      pending.clear();routes.clear();unfiledTool=false;
+    };
+    const resetPrompt=()=>{if(!hasWork())byId('discardTemporary')?.remove();};
+    w.AnalysisDesk.temporaryFiled=s=>{pending.delete(s);filed.add(s);resetPrompt();};
+    // 独立路线快照和工艺换算不随临时工作区建档，不得提前清除更新保护。
+    w.AnalysisDesk.routeChanged=dirty=>{
+      if(w.Projects.live())return;
+      if(dirty)routes.add(current);else {routes.delete(current);resetPrompt();}
+    };
+    w.AnalysisDesk.unsavedTemporary=()=>{
+      if(!hasWork()){byId('discardTemporary')?.remove();return false;}
+      const panel=byId('versionPanel');
+      if(panel&&!byId('discardTemporary')){
+        const action=button(panel,'允许更新时放弃临时改动',()=>{
+          if(!confirm('同意下次刷新时放弃本页各产品条件下未保存的临时计算、配方、路线和仿真输入？已存工程和独立试验不受影响。'))return;
+          clearForUpdate();action.remove();
+          byId('updateStatus').textContent='已确认放弃现有临时改动，请重新点击更新。';
+        });
+        action.id='discardTemporary';
+      }
+      return true;
+    };
+    const markTemporary=()=>{
+      if(w.Projects.live())return;
+      pending.add(current);
+      filed.delete(current);
+    };
     document.addEventListener('input',e=>{
-      if(!w.Projects.live()&&e.target.closest('#calcForm,.ax-view:not(#view-projects),#estimate,#expForm'))changed=true;
+      if(w.Projects.live())return;
+      if(e.target.closest('#expForm'))standaloneTrial=true;
+      else if(e.target.closest('#view-r1desk,#view-twin'))unfiledTool=true;
+      else if(e.target.closest('#calcForm,.ax-view:not(#view-projects)'))markTemporary();
     });
-    document.addEventListener('global-updated',()=>{if(!w.Projects.live())changed=true;});
+    document.addEventListener('global-updated',markTemporary);
     w.addEventListener('beforeunload',e=>{
-      if(w.Projects.live()){if(w.Projects.save())return;}
-      else if(!changed&&!Array.from(spaces.entries()).filter(([k])=>k.startsWith('[')).map(([,v])=>v).some(x=>x.plans.length||[...x.runs.values()].some(s=>s.doe||[...s.samples?.values()||[]].some(x=>x.qdraft?.text))))return;
+      if(w.Projects.live()){
+        if(w.Projects.save()&&!w.Projects.saving()&&!w.Projects.failed()&&!w.AttachmentStore?.status(w.Projects.scope()).staged&&!hasWork())return;
+      }else if(!hasWork()&&(!standaloneTrial||w.AppUpdater?.state().reloading))return;
       e.preventDefault();e.returnValue=true;
     });
     document.addEventListener('desk-context',()=>{

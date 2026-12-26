@@ -33,7 +33,17 @@ window.FieldSession=(()=>{
   });
   const saveRow=exp('Save').parentElement;
   saveRow.classList.add('trial-submit');
-  const draftButton=button(saveRow,'保存草稿',()=>{persist(true);});
+  const draftButton=button(saveRow,'保存草稿',async()=>{
+    if(!P.live()){persist(true);return;}
+    draftButton.disabled=true;
+    const doc=P.data();
+    try{
+      exp('Message').textContent='正在保存草稿…';
+      const saved=await P.ensureSaved({force:true});P.verifySaved(saved);
+      exp('Message').textContent='草稿已保存到本机工程。';
+    }catch(e){if(doc===P.data())exp('Message').textContent='草稿保存未确认，请保留本页。'+e.message;}
+    finally{draftButton.disabled=false;draw();}
+  });
   saveRow.prepend(draftButton);
   const report=exp('Report');saveRow.after(report);report.classList.add('trial-route');
   for(const k of keys)exp(k).closest('label').classList.add('trial-condition');
@@ -44,7 +54,7 @@ window.FieldSession=(()=>{
     const error=P.live()?P.failed():!!storageIssue;
     const demo=T.example()||field().demo||w.ProcessLink.shared().trialDemo;
     state.textContent=(demo?'示例 · ':'')+(error?'未保存，请检查':P.live()?
-      (P.dirty()?'暂存中…':'已存本机'):tabSaved?'本标签页暂存':'独立草稿');
+      (P.saving()?'正在写入…':P.dirty()?'暂存中…':'已存本机'):tabSaved?'本标签页暂存':'独立草稿');
     state.classList.toggle('trial-error',error);
     attachmentHint.hidden=!P.live();
     if(!attachmentHint.hidden)w.StoragePanel.showAttachmentState(attachmentHint,P.data());
@@ -97,18 +107,21 @@ window.FieldSession=(()=>{
       storageIssue='';tabSaved=!!meaningful(d);
     }catch{tabSaved=false;storageIssue='无法暂存，请先建档或检查可用空间。';}
   }
+  function ensureDraft(){
+    if(P.live())return;
+    storeTab();
+    if(storageIssue)throw Error(storageIssue);
+  }
   function remember(){
     if(!P.live()||!meaningful(P.data().state.trialDraft))return;
     checkpoint();
     try{localStorage.setItem(lastKey,P.scope());}catch{}
   }
   function persist(manual=false){
-    if(P.live()){if(manual)P.mark();P.save();}else storeTab();
+    if(P.live())P.save();else storeTab();
     draw();
     if(manual){
-      const failure=P.failed()||storageIssue;
-      exp('Message').textContent=failure?'草稿保存失败，请保留本页。':P.live()?'草稿已保存到本机工程。':'草稿已暂存，关闭标签页前请保存为工程。';
-      if(!failure){state.textContent=P.live()?'草稿已保存':'已暂存本页';}
+      exp('Message').textContent=storageIssue?'草稿保存失败，请保留本页。':'草稿已暂存，关闭标签页前请保存为工程。';
     }
     return !(P.failed()||storageIssue);
   }
@@ -199,6 +212,7 @@ window.FieldSession=(()=>{
   const checkpointKey='coating.field.resume.164';
   function checkpoint(){
     try{
+      if(P.saving())return;
       if(!P.live()||P.failed()||P.changing()||P.dirty()||!meaningful(T.capture())||
          !(screen()==='experiment'||returnTo&&['calc','chem'].includes(screen())))sessionStorage.removeItem(checkpointKey);
       else sessionStorage.setItem(checkpointKey,JSON.stringify({id:P.scope(),rev:P.live().rev}));
@@ -481,5 +495,5 @@ window.FieldSession=(()=>{
   }
   draw();
   queueMicrotask(async()=>{await recover();viewChanged();});
-  return {materialReview,calculation,available,focus,status,remember,standalone,changed,restored,committed,approve,next,replace,attach,inspect,result,stale,handleBack};
+  return {materialReview,calculation,available,focus,status,remember,ensureDraft,standalone,changed,restored,committed,approve,next,replace,attach,inspect,result,stale,handleBack};
 })();

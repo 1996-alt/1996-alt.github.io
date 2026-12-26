@@ -100,7 +100,10 @@ window.createEngineeringViews=function(ui){
     }
   }
   function download(h,title,rows){
-    button(h,title.includes('逐点记录')?'下载逐点记录 CSV':'下载试验表 CSV',()=>{
+    button(h,title.includes('逐点记录')?'下载逐点记录 CSV':'下载试验表 CSV',async()=>{
+      try{w.Projects.verifySaved(await w.Projects.ensureSaved());}
+      catch(e){alert('请先保存工程。'+e.message);return;}
+      if(!h.isConnected)return;
       const file=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
       const a=add(h,'a');a.download=title+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+file],{type:'text/csv;charset=utf-8'}));a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     });
@@ -354,6 +357,8 @@ window.createEngineeringViews=function(ui){
     if(s.doe?.plan.rows.some(x=>x.flags.length))issues.push('已生成的试验包含约束提示。');
     let trialCount;
     try{trialCount=historyRows().length;}catch{trialCount=null;}
+    // 首页指标从同次计算的数值生成，避免从其他卡片提取同名文字或重复单位。
+    hero.dataset.metrics=JSON.stringify([d.speed,d.film,d.dry,project.pending,trialCount]);
     if(!s.samples?.size&&!project.designs&&!project.pending&&!P.summary(g)&&!d.area&&!s.energyDraft&&!records.length&&!s.doe&&!st.plans.length&&trialCount===0&&!s.energyError){
       const start=panel(host,'从哪里开始');
       txt(start,'已有订单可先填全局参数。首次体验可预览虚构工况，保存后在同一页切换分析工具。');
