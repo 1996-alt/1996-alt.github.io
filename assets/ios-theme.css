@@ -90,10 +90,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .calc-nav, .chem-nav { padding: 14px; }
 .calc-nav button.active, .chem-nav button.active { background: var(--accent-soft); color: var(--accent-d); }
 .calc-main, .card { padding: 20px; }
-.field input, .field select, .fld input, .fld select, .calc-nav-search input,
+.field input, .field select, .field textarea, .fld input, .fld select, .calc-nav-search input, .calc-nav-search select,
 .exp-label input, .exp-label select, .exp-label textarea, .insp-toolbar input, .insp-toolbar select,
 input, select, textarea { border-color: var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
-.field input:focus, .field select:focus, .fld input:focus, .fld select:focus,
+.field input:focus, .field select:focus, .field textarea:focus, .fld input:focus, .fld select:focus,
 .calc-nav-search input:focus, .exp-label input:focus, .exp-label select:focus,
 .exp-label textarea:focus, input:focus, select:focus, textarea:focus {
   border-color: var(--accent);

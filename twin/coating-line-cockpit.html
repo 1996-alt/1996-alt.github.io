@@ -2223,7 +2223,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
     slot: '狭缝模头 · 流量与压降',
     slotwetpump: '狭缝泵速 · 湿膜厚度',
     tension: '张力 · 锥度 · 转矩',
-    glueuse: '胶厚 · 每平米胶用量'
+    glueuse: '胶厚 · 每平米胶用量',
+    comma: '逗号刮刀 / 线棒 · 间隙与膜厚核算',
+    microgravure: '逆向微凹版 · 速比与转移校核'
   };
   var CK_WHITELIST = {
     ck_from: 1, ck_wet_rho: 1, ck_dry_rho: 1, ck_width: 1, ck_solids: 1, ck_dry: 1, ck_pumpcc: 1,
@@ -2449,7 +2451,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoatingKer
     escText(banner,'p','勾选带入，未选项保留。线速按驾驶舱目标产能反推，湿厚按固含和密度重算。');
     const hints={pump:'泵速含回流余量，不代替设备转速上限。净流量不含回流。',slot:'黏度从 mPa·s 换算至 Pa·s。模唇间隙和长度不代替垫片厚度与槽长。',
       slotwetpump:'幅宽从 m 换算至 mm。仅连续涂布支持返回试验。',tension:'初始总张力可供发送张力参考，请核对工位。工具线速仅供对照。',
-      coat:'干膜厚度取干涂布量与干膜密度的换算值。',glueuse:'质量固含取本次配比加权值，湿厚不含生产损耗。'};
+      coat:'干膜厚度取干涂布量与干膜密度的换算值。',glueuse:'质量固含取本次配比加权值，湿厚不含生产损耗。',
+      comma:'干膜厚度取间隙、转移系数、固含与密度的换算值。',microgravure:'干膜厚度取网穴容积、转移率与速比的换算值。黏度从 mPa·s 换算至 Pa·s。'};
     escText(banner,'p',hints[id]);
     if(inputChanged)escText(banner,'p','驾驶舱有未保存改动，请逐项确认后再覆盖。').dataset.warn='';
     const grid=escText(banner,'div','','ck-grid'),head=escText(grid,'div','','ck-row');

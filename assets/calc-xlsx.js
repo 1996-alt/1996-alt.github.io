@@ -23,6 +23,10 @@ window.CalcExcel=(()=>{
       if(s.length>300||/[\r\n]/.test(s))throw Error('请填写不超过 300 字的单行文本');
       return s;
     }
+    if(f.type==='textarea'){
+      if(s.length>4000)throw Error('请填写不超过 4000 字的文本');
+      return s;
+    }
     if(f.type==='select'){
       const options=f.options.filter(([k,v])=>s===String(k)||s===text(v));
       if(options.length!==1)throw Error('请按模板选择或填写对应选项');
@@ -49,7 +53,7 @@ window.CalcExcel=(()=>{
       const k=f.k;
       if(!enabled[i]){
         if(!missing[i]&&importing)ignored++;
-        if(importing)v[k]=f.type==='select'?String(f.def):f.type==='text'?'':NaN;
+        if(importing)v[k]=f.type==='select'?String(f.def):(f.type==='text'||f.type==='textarea')?'':NaN;
       }else{
         if(missing[i]&&f.type!=='text'&&!f.options?.some(([key])=>key===''))fail(i,'请填写'+(f.unit?'（'+f.unit+'）':''));
         if(!f.type){
@@ -91,6 +95,7 @@ window.CalcExcel=(()=>{
         }
         for(const col of keys)choices[col+(i+4)]=options;
       }else if(f.type==='text')hints.push('单行文本，带前导零请用文本格式');
+      else if(f.type==='textarea')hints.push('可粘贴逗号、空格或换行分隔的测点');
       else{
         if(f.min!=null)hints.push('≥ '+f.min);
         if(f.max!=null)hints.push('≤ '+f.max);

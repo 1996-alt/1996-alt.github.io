@@ -9,7 +9,9 @@
     slot: '狭缝模头 · 流量与压降',
     slotwetpump: '狭缝泵速 · 湿膜厚度',
     tension: '张力 · 锥度 · 转矩',
-    glueuse: '胶厚 · 每平米胶用量'
+    glueuse: '胶厚 · 每平米胶用量',
+    comma: '逗号刮刀 / 线棒 · 间隙与膜厚核算',
+    microgravure: '逆向微凹版 · 速比与转移校核'
   };
 
   function $(id) { return document.getElementById(id); }
@@ -45,6 +47,10 @@
     }else if(id==='glueuse'){
       Object.assign(out,{dry:v.thick,solids:raw.solids,wet_rho:v.rhoWet,dry_rho:v.rhoDry,wet:raw.wet});
       if(v.width>0)out.width=v.width;
+    }else if(id==='comma'){
+      Object.assign(out,{solids:v.solid,wet_rho:v.rho,dry_rho:v.dryRho,dry:raw.dry,wet:raw.wet});
+    }else if(id==='microgravure'){
+      Object.assign(out,{solids:v.solid,wet_rho:v.rho,dry_rho:v.dryRho,dry:raw.dry,wet:raw.wet,visc:raw.visc,speed:v.speed});
     }
     if(!Object.keys(out).length||Object.values(out).some(x=>!Number.isFinite(x)||x<=0))
       throw Error('参数不足，请重新计算。');
