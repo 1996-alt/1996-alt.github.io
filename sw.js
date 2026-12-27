@@ -31,7 +31,7 @@ const FILES={
   "assets/calculators-lab.min.js": "270b8a22603ed1a340a0951d018d6ce16f4506dc289d458778e904daf61983b2",
   "assets/calculators-pro.min.js": "8af31b5c2c73ea019486fe221cd7ac29d615ac666250ad82178700ae2a2179b8",
   "assets/calculators-vhb.js": "8c28b62459fdb2e1eb488f00c8cd698341203e458b2c25df8c035e286ee543e2",
-  "assets/calculators.min.js": "83561ddd45a1cde46849f92eda8dd789e22fe212989e74dd33ec37373e2de486",
+  "assets/calculators.min.js": "2174e6f4723231c6af62e2fd062bfdf55c27c86ad1e303e1853442656f7177e2",
   "assets/chemicals.min.js": "9afc39721699af1638f5c42b91bf2fa8f33fc05cb4ab948f6d192bacc142146e",
   "assets/coating-chemicals.js": "f3fb816ec020e34766ae2f179499a409a328d2c84ef23402a57d45133d1df252",
   "assets/coating-flow.js": "b050206927df083e0c498d073cc07448ceab06c15d28dccd1f14b6f1f4d185aa",
@@ -40,6 +40,10 @@ const FILES={
   "assets/coating-grades.js": "2a13db57a8d68edff3d5dd9c5753dc1c4027c73fbf96c2aa1df411f8ab35e61c",
   "assets/coating-path.svg": "310560cd167ee821e2f569035df756f5fe338224d205fa6c702995d2adaa0af9",
   "assets/coating-solvents.js": "c0dca0a38f2a057d6195a87ec28a0d91a263d253461d4e9361cb711f56849ce6",
+  "assets/solvent-expansion.js": "76951d1513d374255969fbeb34ea96c47fc18c1e686c2cd09863e06c09421103",
+  "assets/monomer-expansion.js": "3160a078f86f2e6083bb94c3f2230c5d0daeffb15bcc8d4768e58708cda1e4e2",
+  "assets/film-expansion.js": "c4f474230d2333b5f24323e490084818400bf0f0498713e0dfccefa44e714c1e",
+  "assets/material-expansion.js": "628e285d73a1ccc06ec32634e45eaaebbe44ffd0422519b8530babefaecf3663",
   "assets/coating-specialties.js": "0bad341edb0b2fe2135d8d47e0931f3ecd5208c7e13e1ab5bebe9884f7502b4e",
   "assets/decision-model.js": "bae00e233b4377598e6f3a102a3fa83c4f231e1149b7ff9ad9b6e8383c81b13c",
   "assets/decision-views.js": "32eb1bf72516a92d3048daf86930140f9b86f2469db0932648d7d8267acb66e0",
@@ -63,7 +67,7 @@ const FILES={
   "assets/grades-d.js": "5810f9f365cfa18cdc3ca67a7dbbf807e3a3347a3e239fd7bc47cccfd8ebd7d4",
   "assets/ios-theme.css": "6c15325dba30bd8ffb3c09f64ea699a32dc0f7c192ab1509801797f613fb44c9",
   "assets/knowledge.min.js": "281460c69c29c8206cfc1105ac8540ee0bbe7942ae8d24110d2e85f385e3b2a4",
-  "assets/material-library.js": "dcf5f873f3ccd154234b441bd493f7d4d762cf2dac67de218317dadfd2dbcf21",
+  "assets/material-library.js": "e59c648f250b17b9384fd1718b76cfdd3c9613712f87d51e3a304c7d8ccf1498",
   "assets/material-tools.js": "c48bc62b2a6cdbff71200e55a5f3ee3fa4c9e158424c18baf8029195f7bfc66d",
   "assets/materials.css": "d7c7b6bc4fc55d812d4fc9b48a0072528ce3f6052e7ebc292fa8af7235cdf9a9",
   "assets/mobile-app.js": "1432aba9d7c03abb3d7706fb099c767651986bec4756ce211b1d664c03afc830",
@@ -99,7 +103,7 @@ const FILES={
   "assets/solvent-extended.js": "b1b1b64ba9d9aeca59eebbaad62e6c707ce94f86f6700df6d162e1d8dabdef17",
   "assets/solvent-identity.js": "b64127947b17303ebdeed061a3cb325cb26d99f28f75d4b2cde6519a034e4915",
   "assets/solvent-physical.js": "15bd169a3643a8ae7e96a1e8f3ff21f9304bf083ce41455db0fde4e59177958c",
-  "assets/solvent-props.min.js": "d56290cb67430d944b2cb5b57acba18be7eb8a685c27e4273a46f685363511d3",
+  "assets/solvent-props.min.js": "083449e6948a277809bdecea77dc7451a612a0055412db4b44ed73e6deffcd5b",
   "assets/solvent-thermal.js": "a4bc77644d04c7834c62b25a7de84898ae0f348ad7ea4e09c9c98d4d24f5636e",
   "assets/style.min.css": "bb34a1f81ac066e45003b43e784f72c9c0444e2b7a82ef60570e04282fbc70bf",
   "assets/twin/twin-core.js": "59d58f2308fa4a236e74b0fe2eff2a04199366e7605d8dfbe20ce5aeba783e69",
@@ -107,7 +111,7 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "f2d352f0e58e159e0b6213bf18f055a44abf18dd1f988401dabe0a73902734f6",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "9a13369b3cbaa007b7b686aa60f4c4dfdce1671bcd327fbce08568002ee0641a",
+  "assets/version.min.js": "d426cc812c1ef822c15c9266a4f4a4cf1192150d7cc62e8c5539beb3d0a8cec5",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
   "assets/workspace.css": "cfd5e7f4bab3de09a8b56cd7708e014d99a9e6f8490208b48c97937caa4f0938",
   "assets/workspace-ui.js": "d9061a95c07e8a26791a38c92ebcdfe9854e8900f522d2c0d528423ae8c536ff",
@@ -115,13 +119,13 @@ const FILES={
   "assets/waterborne.js": "a661a561ac60efb8f16921f6b6f9d01b43bb73d3437c95bcdc344e3470c7d272",
   "assets/calc-xlsx.js": "156722947c0e1a5479034497df65f2bba4d1ca80d09f718eba3ac761fdb5cc37",
   "assets/xlsx-lite.min.js": "4654d5b87eff93c1ffe99a0dcd3cf41e486330de9dda5a419fca39a34364a350",
-  "charts/solvent-lel.html": "c2fe3e529509ef4967fbf3b4d2e54a96996e463bbeb1a388a52b986a01268c62",
-  "index.html": "8bc1507ed8e6cb7fda91771a7e00fdb11f09ed81f4f66520af1de7cb1aa038db",
+  "charts/solvent-lel.html": "1ed22d0f046cf15cb27fafd385e0142a89802e76c391c8e631549fce258b7ca6",
+  "index.html": "8a4abca27da5795eaa774d9c30850d164c08b8db3447e9ce3ea037b176d31f82",
   "integrated.html": "0f7f170e1e4dda9ed4a396bc635cbb6d7c71b29bcea0e0d8d08cff8963013857",
   "twin/coating-line-cockpit.html": "961f5873b06157ba4690c41e9ddc7796bdbec86c2daf8a152dffd7363038d31a"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'60cb7216cb7f6023be58';
+const CACHE=PREFIX+'ed0337c8b174d95a181b';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');

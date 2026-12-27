@@ -11,11 +11,11 @@ function run(id,overrides){
 function near(x,y){assert.ok(Math.abs(x-y)<1e-5,x+' ≠ '+y);}
 const uv=['光引发剂','活性稀释剂','UV树脂'].flatMap((q,i)=>{
   const records=find(q);
-  assert.equal(records.length,[50,34,83][i]);
+  assert.equal(records.length,[50,48,83][i]);
   return records;
 });
 const links=choices.filter(c=>uv.includes(c.r));
-assert.equal(links.length,491);
+assert.equal(links.length,542);
 for(const r of uv){
   assert.equal(find(r.name)[0],r);
   const options=links.filter(c=>c.r===r);

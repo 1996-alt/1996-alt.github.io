@@ -14,7 +14,7 @@ function pick(name,id,basis,row){
 }
 const close=(x,y)=>assert.ok(Math.abs(x-y)<1e-6*Math.max(Math.abs(y),1),x+' vs '+y);
 const bounds=(name,basis,v)=>run('bounds',{...pick(name,'bounds',basis),...v});
-assert.equal(find('填料').length,75);
+assert.equal(find('填料').length,76);
 assert.equal(find('增黏树脂').length,16);
 assert.equal(find('64536-06-7')[0].name,'YS Resin TO125');
 assert.equal(find('64265-57-2')[0].name,'PZ-28');

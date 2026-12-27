@@ -55,7 +55,7 @@ close(mix.power,a.power*.4+.0162*.6*(1.9175*(77.1-25)+363));
 const four=run({zones:'4',share1:0,share2:50,share3:10});
 close(four.zones[3].share,40);
 assert.equal(four.zones[0].limit,null);
-for(const s of w.SOLVENTS){
+for(const s of w.SOLVENTS.filter(s=>s.dry)){
   const single=run(patch('capacity',{mix:[[s.id,1]]}));
   close(single.power,.0162*(s.cp*(s.bp-25)+s.hv));
   assert.equal(single.sources[0],s);
@@ -63,7 +63,7 @@ for(const s of w.SOLVENTS){
 for(const x of [{s1:'x'},{zones:'0'},{solid:100},{width:0},{wet:NaN},{parts:'2',s2:'water'},{tin:105},{zones:'3',share1:80,share2:30},{parts:'2',p2:0},{kw1:-1},{speed:1e308}])assert.throws(()=>run(x));
 const rows=w.MaterialLibrary.rows;
 const screen=q=>P.screen(rows,q).hits;
-assert.equal(screen({}).length,673);
+assert.equal(screen({}).length,800);
 assert.ok(screen({goal:'压敏胶',water:'水性压敏胶',minSolid:45,maxSolid:60}).length>0);
 assert.ok(screen({tool:'pump'}).every(h=>w.MaterialTools.choices.some(c=>c.tool==='pump'&&c.r===h.r)));
 assert.throws(()=>screen({minVis:1000,maxVis:99}));
@@ -74,4 +74,4 @@ const hits=P.screen(sample,{...q,strict:'overlap'});
 assert.equal(hits.hits.length,2);assert.equal(hits.missing,1);
 assert.equal(hits.hits[0].r,sample[1]);
 assert.ok(tools.dryfit.calc(defaults('dryfit')).requiredTime>81);
-console.log('通过三种涂布量口径、'+Object.keys(P.maps).length+' 个工具映射、材料区间筛选、40 种溶剂和分区热量与停留时间校核。');
+console.log('通过三种涂布量口径、'+Object.keys(P.maps).length+' 个工具映射、材料区间筛选、'+w.SOLVENTS.length+' 种溶剂和分区热量与停留时间校核。');

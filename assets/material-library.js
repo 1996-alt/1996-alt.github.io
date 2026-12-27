@@ -6,7 +6,8 @@
     limit:m.limit,source:m.props.mw[2],url:m.props.mw[3]
   }));
   const films = window.FILM_REFS.map((m,i)=>({
-    ...m,kind:'膜材',name:window.CHEM_FILM_TYPES[i].t,alias:m.grade,cas:'',properties:m.build+'。'+m.total+'。'
+    ...m,kind:'膜材',name:window.CHEM_FILM_TYPES[i].t,alias:m.grade,cas:'',properties:m.build+'。'+m.total+'。',
+    kv:m.kv
   }));
   const indexed=window.CHEM_PRODUCTS.filter(r=>r.kind);
   for(const p of indexed){

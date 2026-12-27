@@ -110,11 +110,13 @@ assert.ok(ctx.CoatingKernel.solve(checkLine).stations.every(x=>Number.isFinite(x
 const env={window:require('./load-materials.cjs')()};
 const w=env.window, lib=w.MaterialLibrary;
 assert.equal(new Set(w.CALCS.map(t=>t.id)).size,68);
-assert.equal(w.CHEM_PRODUCTS.length,610);
-assert.equal(lib.rows.length,673);
+assert.equal(w.CHEM_PRODUCTS.length,653);
+assert.equal(lib.rows.length,800);
 const solvents=lib.rows.filter(item=>item.kind==='溶剂');
-assert.equal(solvents.length,40);
-assert.equal(new Set(solvents.map(m=>m.cas)).size,40);
+assert.equal(solvents.length,65);
+assert.equal(new Set(solvents.map(m=>m.cas)).size,65);
+assert.equal(w.SOLVENTS.slice(0,40).map(s=>s.id).join(','),'tol,xyl,ea,bac,mek,ace,ipa,etoh,meoh,hex,cyc,pma,nmp,water,s107982,s34590948,s5131668,s29911282,s111762,s112345,s2807309,s6881943,s106365,s590012,s88917220,s770354,s763699,npa,s71363,s78831,s71238,s108101,s110190,s142825,s109999,s68122,s57556,s1569013,s29911271,s25498491');
+assert.equal(w.CHEM_FILM_TYPES.length,w.FILM_REFS.length);
 for(const m of lib.rows.filter(r=>!['原料','膜材'].includes(r.kind))) {
   assert.ok(m.name && m.use && m.limit && m.properties && m.source && m.url.startsWith('https://'));
   if(m.kind==='溶剂') assert.ok(m.cas);
