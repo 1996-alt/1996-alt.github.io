@@ -249,7 +249,7 @@
 
     let kin;
     if (p.model === 'kamal') {
-      need(!(p.A1 === 0 && (a0 === 0 || aLab === 0)), 'Kamal 模型在 k1 = 0 且初始转化率为 0 时无法起步，请给出非零 A1 或非零预固化度。');
+      need(!(p.A1 === 0 && (a0 === 0 || aLab === 0)), 'Kamal 模型在 k1 = 0 且初始转化率为 0 时无法起步，请给出非零 A1 或非零在线烘箱预固化度。');
       const base = { m: p.m, n: p.nKamal, A1: p.A1, A2: p.A2, E1: p.E1, E2: p.E2 };
       const scale = calibrateKamal(p.Tlab, p.tLabS, aLab, aT, base);
       kin = Object.assign({ model: 'kamal', scale }, base);
@@ -444,10 +444,10 @@
     const actions = [];
     if (s.closed) {
       notes.push('窗口闭合：最冷点达标时间已超过外层耐受上限。');
-      actions.push('降低收卷外径', '增大循环风速与对流系数 h', '开启卷芯双向通热风', '适度降低熟化室温度以放宽外层耐受窗口', '提高进室前总预固化度 α0');
+      actions.push('降低收卷外径', '增大循环风速与对流系数 h', '开启卷芯双向通热风', '适度降低熟化室温度以放宽外层耐受窗口', '提高在线烘箱预固化度 α0');
     } else if (s.narrow) {
       notes.push('窗口过窄：可行宽度不足最冷点达标时间的 15%。');
-      actions.push('降低收卷外径', '增大强风循环 h', '开启卷芯双向通热风', '适度降低熟化室温度', '提高进室前总预固化度 α0');
+      actions.push('降低收卷外径', '增大强风循环 h', '开启卷芯双向通热风', '适度降低熟化室温度', '提高在线烘箱预固化度 α0');
     }
     if (s.recOver) notes.push('1.15×tmin 已超过 tmax，建议设定时间被限制在上限。');
     if (v.dAir > 0 && s.kr < 0.08) notes.push('层间气隙使有效径向导热偏低，最冷点热穿透滞后会明显增大。');
@@ -463,12 +463,12 @@
 
   const rollcure = {
     id: 'rollcure',
-    name: '卷材热固化 · 熟化时间窗口',
+    name: '热固化 · 卷材二次熟化时间窗口',
     group: '干燥排风',
     sign: '◎',
     isNew: true,
-    keywords: 'rollcure 卷材 熟化 热固化 时间窗口 径向 热穿透 卷芯 冷点 Kamal Arrhenius UV 预固化 熟化室 圆柱 导热 气隙 PET',
-    desc: '由实验室片材固化温度与时间反推收卷后圆柱卷材的熟化窗口。计入径向热穿透、层间气隙、可选离型膜和全径向最冷点，给出外层/中层/最冷点转化率及可行熟化时间。对流系数可参考自然对流 8、强循环风扇 18、高风速烘箱 35 W/(m²·K)。本模块为 1D 宽幅中段估算，未计入固化放热与出室余热继续熟化，仅供工艺机理估算与试验窗口设计参考，不作为生产直接放行或跳过温场实测依据。',
+    keywords: 'rollcure 卷材 二次熟化 热固化 时间窗口 径向 热穿透 卷芯 冷点 Kamal Arrhenius 熟化室 圆柱 导热 气隙 PET',
+    desc: '专用于热固化体系收卷后的二次熟化。由实验室片材热固化温度与时间，结合圆柱卷径向热穿透、层间气隙、可选离型膜和全径向最冷点，给出二次熟化时间窗口。热固化实验室温度和时间到产线烘箱线速与温度，请使用「热固化 · 实验室→产线烘箱线速与温度设定」。UV 光固化请使用「UV 固化 · 实验室能量→产线线速与能量」工具。本模块为 1D 宽幅中段估算，未计入固化放热与出室余热继续熟化，仅供工艺机理估算与试验窗口设计参考，不作为生产直接放行或跳过温场实测依据。',
     fields: [
       num('ri', '卷芯外半径 Ri', 'mm', 45, 5, 400),
       num('ro', '收卷外半径 Ro', 'mm', 175, 10, 800),
@@ -496,8 +496,7 @@
       sel('tUnit', '实验室时间单位', 'h', [['h', '小时 h'], ['min', '分钟 min']]),
       num('alphaT', '目标转化率 αtarget', '%', 90, 5, 99.5),
       num('alphaLab', '实验室起始转化率', '%', 0, 0, 90),
-      num('alpha0', '进室前总预固化度 α0（含烘箱热历史+UV预固化）', '%', 0, 0, 90),
-      num('uvDose', 'UV 能量密度（记录）', 'mJ/cm²', 0, 0, 5000),
+      num('alpha0', '在线烘箱预固化度 α0（%，热固化进熟化室前）', '%', 0, 0, 90),
       num('ea', '表观活化能 Ea', 'kJ/mol', 55, 10, 200, { when: v => v.model === 'n' }),
       num('nOrder', '反应级数 n', '', 1.0, 0.5, 2.5, { when: v => v.model === 'n' }),
       num('kamalM', 'Kamal 指数 m', '', 0.16, 0.01, 2, { when: v => v.model === 'kamal' }),
@@ -516,7 +515,7 @@
       checked(rollcure, v);
       need(Number.isInteger(v.nodes), '径向节点数须为整数。');
       need(v.ro > v.ri + 1, '收卷外半径须至少比卷芯半径大 1 mm。');
-      need(v.alphaT > v.alpha0, '目标转化率须大于产线初始转化率。');
+      need(v.alphaT > v.alpha0, '目标转化率须大于在线烘箱预固化度。');
       need(v.alphaT > v.alphaLab, '目标转化率须大于实验室起始转化率。');
       need(v.tOven - v.dToven > 0, '冷点烘温 Toven−ΔT 必须高于 0 °C。');
       const s = solveRollCure(readModel(v));
@@ -546,7 +545,6 @@
       ];
       if (v.model === 'n') rows.splice(5, 0, R('反算指前因子 A', F(s.kin.A, 4), '1/s'));
       else rows.splice(5, 0, R('Kamal 实验室标定比例', F(s.kin.scale, 4), ''));
-      if (v.uvDose > 0) rows.push(R('记录的 UV 能量密度', F(v.uvDose, 1), 'mJ/cm²'));
       const formula = [
         'kr： (δfilm+δadh+δliner+δair)/kr = δfilm/kfilm + δadh/kadh + δliner/kliner + δair/kair',
         'ρ cp ∂T/∂t = (1/r) ∂/∂r (r kr ∂T/∂r)',
@@ -725,8 +723,132 @@
     nOrderIntegral, isoTime
   };
 
+  const SUB_TEMP = { pet: 150, bopp: 110, pi: 250, other: null };
+
+  function arrheniusFactor(eaKJ, tFromC, tToC) {
+    return Math.exp((eaKJ * 1000 / R_GAS) * (1 / kelvin(tToC) - 1 / kelvin(tFromC)));
+  }
+
+  const thermline = {
+    id: 'thermline',
+    name: '热固化 · 实验室→产线烘箱线速与温度设定',
+    group: '干燥排风',
+    sign: '⇄',
+    isNew: true,
+    keywords: 'thermline 热固化 实验室 产线 烘箱 线速 温度设定 Arrhenius 停留时间 在线固化 二次熟化',
+    desc: '把实验室烘箱片材热固化的温度和时间，按 Arrhenius 折算为涂布产线烘箱的线速设定和温度设定。热固化收卷后的卷材二次熟化请使用「热固化 · 卷材二次熟化时间窗口」。本工具只处理热固化在线烘箱，不用于 UV 光固化。',
+    fields: [
+      num('tLabC', '实验室烘箱温度 Tlab', '°C', 90, 20, 200),
+      num('tLab', '实验室固化/烘干时间 tlab', '', 3, 0.05, 600),
+      sel('tUnit', '实验室时间单位', 'min', [['min', '分钟 min'], ['s', '秒 s']]),
+      num('ea', '表观活化能 Ea', 'kJ/mol', 55, 10, 200),
+      num('loven', '烘箱有效总长 Loven', 'm', 30, 1, 200),
+      num('fRamp', '升温滞后/无效段占比', '%', 15, 0, 60),
+      num('safety', '安全工艺余量系数 S', '', 1.15, 1, 2),
+      num('tLine', '产线烘箱温度设定 Tline', '°C', 110, 20, 220),
+      num('vTarget', '目标产线线速 vtarget', 'm/min', 25, 0.5, 400),
+      num('alphaT', '实验室达标转化率', '%', 90, 50, 99.5),
+      sel('sub', '基材耐温口径', 'pet', [['pet', 'PET，常见上限 150 °C'], ['bopp', 'BOPP，常见上限 110 °C'], ['pi', 'PI，常见上限 250 °C'], ['other', '其他/未指定']])
+    ],
+    calc(v) {
+      checked(thermline, v);
+      const tLabMin = v.tUnit === 's' ? v.tLab / 60 : v.tLab;
+      const Leff = v.loven * (1 - v.fRamp / 100);
+      need(Leff > 0, '扣除升温段后的有效烘箱长度必须大于 0。');
+      const factor = arrheniusFactor(v.ea, v.tLabC, v.tLine);
+      const tReq = tLabMin * factor * v.safety;
+      const vMax = Leff / tReq;
+      const tDwell = Leff / vMax;
+      const tEff = Leff / v.vTarget;
+      const ratio = tEff / (tLabMin * v.safety);
+      need(ratio > 0, '有效停留时间无效。');
+      const tReqK = 1 / (1 / kelvin(v.tLabC) + (R_GAS / (v.ea * 1000)) * Math.log(ratio));
+      const tReqC = tReqK - 273.15;
+      const kRel = Math.exp((v.ea * 1000 / R_GAS) * (1 / kelvin(v.tLabC) - 1 / kelvin(v.tLine)));
+      const aTarget = v.alphaT / 100;
+      const alphaLine = 1 - Math.exp(Math.log(1 - aTarget) * (tEff / tLabMin) * kRel);
+      finiteAll([tLabMin, Leff, factor, tReq, vMax, tDwell, tEff, tReqC, alphaLine]);
+      const notes = [];
+      notes.push('表观活化能常见区间：热固胶约 45–75 kJ/mol，水性体系约 40–70 kJ/mol，环氧约 50–80 kJ/mol，须用同配方实测复核。');
+      if (alphaLine < 0.90) notes.push('在线烘箱仅完成部分固化，收卷后需进入「热固化 · 卷材二次熟化时间窗口」并可带入此预固化度 α0。');
+      const limit = SUB_TEMP[v.sub];
+      if (limit != null && tReqC > limit) notes.push('反推烘箱温度超过该基材常见耐温，建议降低目标线速，或保持较低烘箱温度并改走收卷后二次熟化。');
+      if (limit != null && v.tLine > limit) notes.push('当前产线烘箱温度设定超过该基材常见耐温，请核对薄膜热变形。');
+      notes.push('升温段按无效长度扣除。结果仅供工艺窗口估算，不能代替在线温度与固化度实测。');
+      return {
+        rows: [
+          R('有效烘箱长度 Leff', F(Leff, 2), 'm', true),
+          R('Arrhenius 时间倍率', F(factor, 4), ''),
+          R('产线所需有效停留时间 treq', F(tReq, 3), 'min', true),
+          R('方向 A · 最大允许线速 vmax', F(vMax, 2), 'm/min', true),
+          R('方向 A · 实际总停留时间', F(v.loven / vMax, 3), 'min'),
+          R('方向 B · 有效停留时间 teff', F(tEff, 3), 'min'),
+          R('方向 B · 所需最低烘箱温度 Treq', F(tReqC, 2), '°C', true),
+          R('当前设定在线等效固化度 αline', F(Math.max(0, Math.min(0.999, alphaLine)) * 100, 2), '%', true),
+          R('建议带入二次熟化的 α0', F(Math.max(0, Math.min(0.999, alphaLine)) * 100, 2), '%')
+        ],
+        formula: 'Leff = Loven × (1 − framp)\ntreq = tlab × exp[(Ea/R)(1/Tline − 1/Tlab)] × S\nvmax = Leff / treq\n方向 B 由 teff = Leff / vtarget 反解 Treq\nαline 按 n=1 由实验室达标时间标定',
+        note: notes.join('')
+      };
+    }
+  };
+
+  const uvline = {
+    id: 'uvline',
+    name: 'UV 固化 · 实验室能量→产线线速与能量',
+    group: '干燥排风',
+    sign: '☀',
+    isNew: true,
+    keywords: 'uvline UV 固化 实验室 能量密度 线速 灯组 功率 汞灯 LED 365 395 氧阻聚',
+    desc: '把实验室 UV 固化达标能量密度转化为涂布流水线的线速、能量密度和灯组功率。UV 固化为在线瞬时固化，无需卷材二次熟化。热固化请使用热固化产线反推或卷材二次熟化工具。',
+    fields: [
+      num('dLab', '实验室达标能量密度 Dlab', 'mJ/cm²', 400, 10, 5000),
+      num('iLab', '实验室峰值光强 Ilab', 'mW/cm²', 600, 10, 5000),
+      sel('lampLab', '实验室灯型/波段', 'hg365', [['hg365', '汞灯 365 nm'], ['led365', 'LED 365 nm'], ['led395', 'LED 395 nm']]),
+      num('nLamp', '产线开启 UV 灯组数 Nlamp', '组', 2, 1, 12, { step: 1 }),
+      num('vCal', '标定线速 vcal', 'm/min', 10, 0.5, 200),
+      num('dCal', '单灯 100% 功率标定能量密度 Dcal', 'mJ/cm²', 500, 10, 5000),
+      num('power', '单灯当前功率开度 P', '%', 80, 1, 100),
+      sel('lampLine', '产线灯型/波段', 'hg365', [['hg365', '汞灯 365 nm'], ['led365', 'LED 365 nm'], ['led395', 'LED 395 nm']]),
+      num('safety', '工艺安全余量系数 S', '', 1.20, 1, 2),
+      num('vTarget', '目标产线线速 vtarget', 'm/min', 20, 0.5, 400)
+    ],
+    calc(v) {
+      checked(uvline, v);
+      need(Number.isInteger(v.nLamp), '灯组数须为整数。');
+      const dReq = v.dLab * v.safety;
+      const vMax = v.nLamp * v.dCal * (v.power / 100) * v.vCal / dReq;
+      const dActual = v.nLamp * v.dCal * (v.power / 100) * (v.vCal / v.vTarget);
+      const achieve = dActual / dReq * 100;
+      const pReq = dReq * v.vTarget / (v.nLamp * v.dCal * v.vCal) * 100;
+      const nMin = Math.ceil(dReq * v.vTarget / (v.dCal * (v.power / 100) * v.vCal) - 1e-12);
+      const iEst = v.iLab * (v.power / 100);
+      finiteAll([dReq, vMax, dActual, achieve, pReq, nMin, iEst]);
+      const notes = ['UV 固化为在线瞬时固化，无需卷材二次熟化。'];
+      if (pReq > 100) notes.push('当前灯组数在目标线速下能量不足，需增加开灯组数至 ' + nMin + ' 或降速至 ' + F(vMax, 2) + ' m/min。');
+      if (v.lampLab !== v.lampLine) notes.push('波段不同，能量值不可 1:1 直接等效，须复核光引发剂吸收光谱。');
+      if (v.power < 40 || iEst < v.iLab) notes.push('警惕氧阻聚/表面发粘风险，优先提高单灯功率并减少开灯数或配合氮气保护。');
+      if (dActual > 1200 || dReq > 1200) notes.push('总能量偏高，需关注薄膜热变形与冷却辊降温。');
+      notes.push('标定能量按线速反比、功率开度和灯组数线性叠加。结果须用产线实测能量复核。');
+      return {
+        rows: [
+          R('产线所需目标能量密度 Dreq', F(dReq, 1), 'mJ/cm²', true),
+          R('当前配置最大允许线速 vmax', F(vMax, 2), 'm/min', true),
+          R('目标线速下实际能量密度 Dactual', F(dActual, 1), 'mJ/cm²', true),
+          R('能量达成率', F(achieve, 1), '%', true),
+          R('目标线速所需功率开度 Preq', F(pReq, 1), '%', true),
+          R('当前功率下最少开灯组数 Nmin', String(nMin), '组', true),
+          R('按功率折算的估算光强', F(iEst, 1), 'mW/cm²')
+        ],
+        formula: 'Dreq = Dlab × S\nvmax = Nlamp × Dcal × (P%/100) × vcal / Dreq\nDactual = Nlamp × Dcal × (P%/100) × (vcal / vtarget)\nPreq% = Dreq × vtarget / (Nlamp × Dcal × vcal) × 100\nNmin = ceil(Dreq × vtarget / (Dcal × (P%/100) × vcal))',
+        note: notes.join('')
+      };
+    }
+  };
+
   if (!window.CALCS) window.CALCS = [];
-  window.CALCS.push(rollcure);
+  window.CALCS.push(rollcure, thermline, uvline);
+  window.CureLine = { thermline, uvline };
   const preferred = ['材料', '涂布头', '干燥排风', '卷绕', '安全环保', '产线', '化学品', '锂电', '工具'];
   const groups = preferred.filter(g => window.CALCS.some(c => c.group === g));
   window.CALCS.forEach(c => { if (groups.indexOf(c.group) < 0) groups.push(c.group); });

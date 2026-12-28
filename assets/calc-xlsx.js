@@ -1,5 +1,5 @@
 // 计算表只交换当前工具的字段和值。分组是本页临时对比，存档只记录表单中选中的一组。
-// 模板按 window.CALCS 字段生成，覆盖含卷材熟化窗口 rollcure 在内的全部计算工具。
+// 模板按 window.CALCS 字段生成，覆盖 rollcure、thermline、uvline 在内的全部计算工具。
 window.CalcExcel=(()=>{
   'use strict';
   const w=window,X=w.XlsxLite,keys=['C','D','E'],tag='涂布工艺助手 · 参数表 1';

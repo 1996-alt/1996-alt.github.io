@@ -36,21 +36,21 @@ def exercise(browser, url, width, mode):
     page.add_init_script(f"localStorage.setItem('coating_theme_mode','{mode}')")
     page.goto(url + 'index.html?view=calc', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
-    page.wait_for_function('window.CALCS && window.CALCS.length===69')
-    assert page.evaluate('APP_VERSION.v').endswith('public-16.10.1')
+    page.wait_for_function('window.CALCS && window.CALCS.length===71')
+    assert page.evaluate('APP_VERSION.v').endswith('public-16.11.0')
     assert page.evaluate('document.documentElement.dataset.theme') == mode
     if width < 800:
         page.get_by_role('button', name='切换计算工具').click()
-    assert page.locator('#calcNav button').count() == 69
+    assert page.locator('#calcNav button').count() == 71
     for word in ['rollcure', '卷材', '热穿透', '熟化时间窗口', '卷芯']:
         page.locator('#calcSearch').fill(word)
         assert page.locator('#calcNav button').count() >= 1, word
     page.locator('#calcSearch').fill('')
     page.locator('#calcGroupFilter').select_option('干燥排风')
-    assert page.locator('#calcNav button').filter(has_text='卷材热固化').count() >= 1
+    assert page.locator('#calcNav button').filter(has_text='二次熟化').count() >= 1
     page.locator('#calcGroupFilter').select_option('')
     page.goto(url + 'index.html?view=calc&calc=rollcure', wait_until='domcontentloaded')
-    expect(page.locator('#calcTitle')).to_contain_text('卷材热固化')
+    expect(page.locator('#calcTitle')).to_contain_text('二次熟化')
     expect(page.locator('#calcResult')).to_contain_text('最冷点（卷芯/内部冷点）达标时刻 tcold')
     expect(page.locator('#calcResult')).to_contain_text('窗口判定')
     assert page.locator('#calcResult svg').count() == 2

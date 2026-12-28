@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const w = require('./load-materials.cjs')();
 const tools = Object.fromEntries(w.CALCS.map(c => [c.id, c]));
 const ids = ['airlub', 'wrinkle', 'rollerbend', 'inkvol', 'revroll', 'chillroll', 'irdry', 'permeability', 'calender', 'multilayer'];
-assert.equal(w.CALCS.length, 69);
-assert.equal(new Set(w.CALCS.map(c => c.id)).size, 69);
+assert.equal(w.CALCS.length, 71);
+assert.equal(new Set(w.CALCS.map(c => c.id)).size, 71);
 for (const id of ids) assert.ok(tools[id], id);
 
 const defaults = id => Object.fromEntries(tools[id].fields.map(f => [f.k, f.def]));
