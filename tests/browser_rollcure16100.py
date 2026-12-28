@@ -37,7 +37,7 @@ def exercise(browser, url, width, mode):
     page.goto(url + 'index.html?view=calc', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && window.CALCS.length===69')
-    assert page.evaluate('APP_VERSION.v').endswith('public-16.10.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-16.10.1')
     assert page.evaluate('document.documentElement.dataset.theme') == mode
     if width < 800:
         page.get_by_role('button', name='切换计算工具').click()
@@ -51,7 +51,7 @@ def exercise(browser, url, width, mode):
     page.locator('#calcGroupFilter').select_option('')
     page.goto(url + 'index.html?view=calc&calc=rollcure', wait_until='domcontentloaded')
     expect(page.locator('#calcTitle')).to_contain_text('卷材热固化')
-    expect(page.locator('#calcResult')).to_contain_text('卷芯（冷点）达标时刻 tcore')
+    expect(page.locator('#calcResult')).to_contain_text('最冷点（卷芯/内部冷点）达标时刻 tcold')
     expect(page.locator('#calcResult')).to_contain_text('窗口判定')
     assert page.locator('#calcResult svg').count() == 2
     assert page.locator('#calcResult .rollcure-banner').count() == 1

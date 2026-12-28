@@ -42,12 +42,16 @@
     return t;
   }
 
-  function effectiveKr(dFilm, kFilm, dAdh, kAdh, dAir, kAir) {
+  function effectiveKr(dFilm, kFilm, dAdh, kAdh, dAir, kAir, dLiner, kLiner) {
     const df = dFilm * 1e-6, da = dAdh * 1e-6, dg = dAir * 1e-6;
-    const thick = df + da + dg;
-    need(thick > 0, '膜厚、胶厚与气隙厚度之和必须大于 0。');
+    const dl = (dLiner || 0) * 1e-6;
+    const thick = df + da + dg + dl;
+    need(thick > 0, '膜厚、干胶厚、气隙与离型膜厚度之和必须大于 0。');
     need(kFilm > 0 && kAdh > 0 && kAir > 0, '导热系数必须大于 0。');
-    return thick / (df / kFilm + da / kAdh + dg / kAir);
+    if (dl > 0) need(kLiner > 0, '离型膜导热系数必须大于 0。');
+    let resist = df / kFilm + da / kAdh + dg / kAir;
+    if (dl > 0) resist += dl / kLiner;
+    return thick / resist;
   }
 
   function tdma(a, b, c, d) {
@@ -222,12 +226,13 @@
       model: 'n', n: 1, Ea: 55, m: KAMAL_LIT.m, nKamal: KAMAL_LIT.n,
       A1: KAMAL_LIT.A1, A2: KAMAL_LIT.A2, E1: KAMAL_LIT.E1, E2: KAMAL_LIT.E2,
       alpha0: 0, alphaLab: 0, alphaTarget: 0.9, tMaxS: null, tMaxLabS: null, tMaxRefC: null,
+      dLiner: 0, kLiner: 0.15, EaDeg: 80, dToven: 0,
       sampleCount: 160
     }, raw);
 
     need(p.Ro > p.Ri && p.Ri > 0, '卷外半径必须大于卷芯半径。');
     need(Number.isInteger(p.N) && p.N >= 25, '径向节点数须为不小于 25 的整数。');
-    const kr = p.kr != null ? p.kr : effectiveKr(p.dFilm, p.kFilm, p.dAdh, p.kAdh, p.dAir, p.kAir);
+    const kr = p.kr != null ? p.kr : effectiveKr(p.dFilm, p.kFilm, p.dAdh, p.kAdh, p.dAir, p.kAir, p.dLiner, p.kLiner);
     const alphaTh = kr / (p.rho * p.cp);
     const Bi = p.h * (p.Ro - p.Ri) / kr;
     finiteAll([kr, alphaTh, Bi]);
@@ -235,9 +240,16 @@
     const a0 = p.alpha0, aLab = p.alphaLab == null ? 0 : p.alphaLab, aT = p.alphaTarget;
     need(aT > a0 && aT < 0.999 && a0 >= 0, '目标转化率须大于初始转化率且小于 99.9%。');
     need(aT > aLab && aLab >= 0, '目标转化率须大于实验室起始转化率。');
+    const dToven = p.dToven || 0;
+    need(dToven >= 0, '烘房温差裕度不能为负。');
+    const TovenCold = p.Toven - dToven;
+    const TovenHot = p.Toven + dToven;
+    kelvin(TovenCold);
+    kelvin(TovenHot);
 
     let kin;
     if (p.model === 'kamal') {
+      need(!(p.A1 === 0 && (a0 === 0 || aLab === 0)), 'Kamal 模型在 k1 = 0 且初始转化率为 0 时无法起步，请给出非零 A1 或非零预固化度。');
       const base = { m: p.m, n: p.nKamal, A1: p.A1, A2: p.A2, E1: p.E1, E2: p.E2 };
       const scale = calibrateKamal(p.Tlab, p.tLabS, aLab, aT, base);
       kin = Object.assign({ model: 'kamal', scale }, base);
@@ -246,21 +258,23 @@
       kin = { model: 'n', A, EaJ: p.Ea * 1000, n: p.n };
     }
 
-    const tIso = isoTime(kin, p.Toven, a0, aT);
+    const tIso = isoTime(kin, TovenCold, a0, aT);
+    const eaDeg = (p.EaDeg == null ? 80 : p.EaDeg) * 1000;
     let tMax = p.tMaxS;
     if (p.tMaxLabS != null) {
-      const ea = p.model === 'kamal' ? p.E2 * 1000 : p.Ea * 1000;
-      tMax = p.tMaxLabS * Math.exp((ea / R_GAS) * (1 / kelvin(p.Toven) - 1 / kelvin(p.tMaxRefC)));
+      tMax = p.tMaxLabS * Math.exp((eaDeg / R_GAS) * (1 / kelvin(TovenHot) - 1 / kelvin(p.tMaxRefC)));
+    } else if (dToven > 0) {
+      tMax = p.tMaxS * Math.exp((eaDeg / R_GAS) * (1 / kelvin(TovenHot) - 1 / kelvin(p.Toven)));
     }
     need(tMax > 0, '外层耐受上限时间必须大于 0。');
 
     const heat = makeHeatState({
       Ri: p.Ri, Ro: p.Ro, N: p.N, kr, rho: p.rho, cp: p.cp,
       h: p.h, coreConv: p.coreConv, hCore: p.hCore,
-      Tinit: p.Tinit, Toven: p.Toven, TcoreAir: p.TcoreAir
+      Tinit: p.Tinit, Toven: TovenCold, TcoreAir: p.TcoreAir == null ? TovenCold : p.TcoreAir
     });
 
-    const dTspan = p.Toven - p.Tinit;
+    const dTspan = TovenCold - p.Tinit;
     const thermalOn = Math.abs(dTspan) > 1e-9;
     const iCore = 0, iOuter = p.N - 1, iMid = Math.round((p.N - 1) / 2);
     const alpha = new Float64Array(p.N).fill(a0);
@@ -277,16 +291,33 @@
     let t = 0, step = 0;
     let t90 = thermalOn ? null : 0, t95 = thermalOn ? null : 0;
     let tOuter = a0 >= aT ? 0 : null, tMid = a0 >= aT ? 0 : null, tCore = a0 >= aT ? 0 : null;
+    let tCold = a0 >= aT ? 0 : null;
     let dAlphaMax = 0;
-    let alphaOuterAtMin = a0;
-    const hist = [{ t: 0, Tcore: p.Tinit, Tmid: p.Tinit, Touter: p.Tinit, aCore: a0, aMid: a0, aOuter: a0 }];
+    let alphaOuterAtMin = a0, alphaColdAtMin = a0, iColdAtMin = iCore;
+    const hist = [{
+      t: 0, Tcore: p.Tinit, Tmid: p.Tinit, Touter: p.Tinit, Tcold: p.Tinit,
+      aCore: a0, aMid: a0, aOuter: a0, aCold: a0
+    }];
     const Tprev = new Float64Array(p.N);
+    const aPrevAll = new Float64Array(p.N);
 
-    const coreRise = () => thermalOn ? (heat.T[iCore] - p.Tinit) / dTspan : 1;
+    const minRise = T => {
+      if (!thermalOn) return 1;
+      let m = (T[0] - p.Tinit) / dTspan;
+      for (let i = 1; i < p.N; i++) m = Math.min(m, (T[i] - p.Tinit) / dTspan);
+      return m;
+    };
+    const minAlpha = a => {
+      let m = a[0], idx = 0;
+      for (let i = 1; i < p.N; i++) if (a[i] < m) { m = a[i]; idx = i; }
+      return { m, idx };
+    };
 
     while (t < tCap) {
       Tprev.set(heat.T);
+      aPrevAll.set(alpha);
       const aPrevCore = alpha[iCore], aPrevMid = alpha[iMid], aPrevOuter = alpha[iOuter];
+      const coldPrev = minAlpha(alpha);
       const tPrev = t;
       const theta = step < 2 ? 1 : 0.5;
       stepHeat(heat, dt, theta);
@@ -294,61 +325,61 @@
       step += 1;
       for (let i = 0; i < p.N; i++) alpha[i] = rk4Alpha(alpha[i], Tprev[i], heat.T[i], dt, kin);
 
-      let aMin = alpha[0], aMax = alpha[0];
-      for (let i = 1; i < p.N; i++) {
-        if (alpha[i] < aMin) aMin = alpha[i];
-        if (alpha[i] > aMax) aMax = alpha[i];
-      }
-      dAlphaMax = Math.max(dAlphaMax, aMax - aMin);
+      const coldNow = minAlpha(alpha);
+      let aMax = alpha[0];
+      for (let i = 1; i < p.N; i++) if (alpha[i] > aMax) aMax = alpha[i];
+      dAlphaMax = Math.max(dAlphaMax, aMax - coldNow.m);
 
-      const rise = coreRise();
-      if (t90 == null && rise >= 0.90) {
-        const prevRise = (Tprev[iCore] - p.Tinit) / dTspan;
-        t90 = interpTime(tPrev, t, prevRise, rise, 0.90);
-      }
-      if (t95 == null && rise >= 0.95) {
-        const prevRise = (Tprev[iCore] - p.Tinit) / dTspan;
-        t95 = interpTime(tPrev, t, prevRise, rise, 0.95);
-      }
+      const rise = minRise(heat.T);
+      if (t90 == null && rise >= 0.90) t90 = interpTime(tPrev, t, minRise(Tprev), rise, 0.90);
+      if (t95 == null && rise >= 0.95) t95 = interpTime(tPrev, t, minRise(Tprev), rise, 0.95);
       if (tOuter == null && alpha[iOuter] >= aT) tOuter = interpTime(tPrev, t, aPrevOuter, alpha[iOuter], aT);
       if (tMid == null && alpha[iMid] >= aT) tMid = interpTime(tPrev, t, aPrevMid, alpha[iMid], aT);
-      if (tCore == null && alpha[iCore] >= aT) {
-        tCore = interpTime(tPrev, t, aPrevCore, alpha[iCore], aT);
-        alphaOuterAtMin = aPrevOuter + (alpha[iOuter] - aPrevOuter) * ((tCore - tPrev) / dt);
+      if (tCore == null && alpha[iCore] >= aT) tCore = interpTime(tPrev, t, aPrevCore, alpha[iCore], aT);
+      if (tCold == null && coldNow.m >= aT) {
+        tCold = interpTime(tPrev, t, coldPrev.m, coldNow.m, aT);
+        const frac = dt > 0 ? (tCold - tPrev) / dt : 1;
+        alphaOuterAtMin = aPrevOuter + (alpha[iOuter] - aPrevOuter) * frac;
+        alphaColdAtMin = coldPrev.m + (coldNow.m - coldPrev.m) * frac;
+        iColdAtMin = coldNow.idx;
       }
 
+      let iColdT = 0, tMinNode = heat.T[0];
+      for (let i = 1; i < p.N; i++) if (heat.T[i] < tMinNode) { tMinNode = heat.T[i]; iColdT = i; }
       if (step === 1 || t >= tCap || (hist.length < p.sampleCount && (step % Math.max(1, Math.round((tCap / dt) / p.sampleCount)) === 0))) {
         hist.push({
-          t, Tcore: heat.T[iCore], Tmid: heat.T[iMid], Touter: heat.T[iOuter],
-          aCore: alpha[iCore], aMid: alpha[iMid], aOuter: alpha[iOuter]
+          t, Tcore: heat.T[iCore], Tmid: heat.T[iMid], Touter: heat.T[iOuter], Tcold: heat.T[iColdT],
+          aCore: alpha[iCore], aMid: alpha[iMid], aOuter: alpha[iOuter], aCold: coldNow.m
         });
       }
 
       const thermalDone = t95 != null;
-      const cureDone = tCore != null;
-      if (thermalDone && cureDone && t >= Math.max(tCore, tMax) * 1.02) break;
+      const cureDone = tCold != null;
+      if (thermalDone && cureDone && t >= Math.max(tCold, tMax) * 1.02) break;
     }
 
-    if (tCore == null) throw new Error('在计算时限内卷芯未达到目标转化率，请提高熟化温度、缩短卷厚或核对实验室基准。');
-    if (tOuter == null) tOuter = tCore;
-    if (tMid == null) tMid = tCore;
+    if (tCold == null) throw new Error('在计算时限内最冷点未达到目标转化率，请提高熟化温度、缩短卷厚或核对实验室基准。');
+    if (tCore == null) tCore = tCold;
+    if (tOuter == null) tOuter = tCold;
+    if (tMid == null) tMid = tCold;
     if (t90 == null) t90 = tCap;
     if (t95 == null) t95 = tCap;
 
-    const tMin = tCore;
+    const tMin = tCold;
     const width = tMax - tMin;
     let tRec = 1.15 * tMin;
     const recOver = tRec > tMax;
     if (recOver) tRec = tMax;
     const closed = tMin > tMax;
     const narrow = !closed && width < 0.15 * tMin;
-    const lag = tCore - tIso;
-    finiteAll([tIso, tOuter, tMid, tCore, lag, dAlphaMax, tMin, tMax, width, tRec, t90, t95, alphaOuterAtMin]);
+    const lag = tCold - tIso;
+    const dAlphaCold = alphaOuterAtMin - alphaColdAtMin;
+    finiteAll([tIso, tOuter, tMid, tCore, tCold, lag, dAlphaMax, tMin, tMax, width, tRec, t90, t95, alphaOuterAtMin, dAlphaCold]);
 
     return {
-      kr, alphaTh, Bi, t90, t95, kin, tIso, tOuter, tMid, tCore, lag, dAlphaMax,
-      tMin, tMax, width, tRec, recOver, closed, narrow, alphaOuterAtMin,
-      margin: tMax - tMin, hist, Toven: p.Toven, alphaTarget: aT, iMid, N: p.N
+      kr, alphaTh, Bi, t90, t95, kin, tIso, tOuter, tMid, tCore, tCold, lag, dAlphaMax, dAlphaCold,
+      tMin, tMax, width, tRec, recOver, closed, narrow, alphaOuterAtMin, alphaColdAtMin, iColdAtMin,
+      margin: tMax - tMin, hist, Toven: p.Toven, TovenCold, TovenHot, dToven, alphaTarget: aT, iMid, N: p.N
     };
   }
 
@@ -373,6 +404,8 @@
       kAdh: v.kAdh,
       dAir: v.dAir,
       kAir: v.kAir,
+      dLiner: v.dLiner,
+      kLiner: v.dLiner > 0 ? v.kLiner : 0.15,
       rho: v.rho,
       cp: v.cp,
       h: v.h,
@@ -380,6 +413,8 @@
       hCore: v.core === 'conv' ? v.hCore : 0,
       Tinit: v.tInit,
       Toven: v.tOven,
+      dToven: v.dToven,
+      EaDeg: v.eaDeg,
       Tlab: v.tLabC,
       tLabS,
       alpha0: a0,
@@ -408,17 +443,21 @@
     const notes = [];
     const actions = [];
     if (s.closed) {
-      notes.push('窗口闭合：卷芯达标时间已超过外层耐受上限。');
-      actions.push('降低收卷外径', '增大循环风速与对流系数 h', '开启卷芯双向通热风', '适度降低熟化室温度以放宽外层耐受窗口', '提高 UV 预固化度 α0');
+      notes.push('窗口闭合：最冷点达标时间已超过外层耐受上限。');
+      actions.push('降低收卷外径', '增大循环风速与对流系数 h', '开启卷芯双向通热风', '适度降低熟化室温度以放宽外层耐受窗口', '提高进室前总预固化度 α0');
     } else if (s.narrow) {
-      notes.push('窗口过窄：可行宽度不足卷芯达标时间的 15%。');
-      actions.push('降低收卷外径', '增大强风循环 h', '开启卷芯双向通热风', '适度降低熟化室温度', '提高 UV 预固化度 α0');
+      notes.push('窗口过窄：可行宽度不足最冷点达标时间的 15%。');
+      actions.push('降低收卷外径', '增大强风循环 h', '开启卷芯双向通热风', '适度降低熟化室温度', '提高进室前总预固化度 α0');
     }
     if (s.recOver) notes.push('1.15×tmin 已超过 tmax，建议设定时间被限制在上限。');
-    if (v.dAir > 0 && s.kr < 0.08) notes.push('层间气隙使有效径向导热偏低，卷芯热穿透滞后会明显增大。');
+    if (v.dAir > 0 && s.kr < 0.08) notes.push('层间气隙使有效径向导热偏低，最冷点热穿透滞后会明显增大。');
     if (s.Bi < 0.2) notes.push('毕渥数较小，卷材整体升温受表面对流限制。');
+    if (s.Bi > 5) notes.push('内部导热主导，继续提高循环风速收益有限，建议减卷径或开启卷芯通热风。');
+    if (s.dAlphaCold > 0.15) notes.push('达标时刻内外层转化率差 Δα = αouter − αcold 大于 0.15，存在分层或头尾剥离力波动风险。');
+    if (v.dToven > 0) notes.push('已按烘房冷点 Toven−ΔT 核算 tmin、按热点 Toven+ΔT 核算 tmax，温场不均匀会压缩可行窗口。');
     if (v.tOven >= 80) notes.push('熟化室温度较高，需同时核对外层黄变、溢胶和基材耐热。');
-    notes.push('本模块为公开工程估算，径向导热采用串联热阻与一维圆柱差分，动力学由实验室片材数据标定，不能代替剥离力、凝胶率或残留单体检测。');
+    notes.push('本模块采用 1D 宽幅中段假设，未计入固化放热，也未计入出室冷却阶段卷芯余热继续熟化。');
+    notes.push('仅供工艺机理估算与试验窗口设计参考，不作为生产直接放行或跳过温场实测依据。');
     return { notes, actions };
   }
 
@@ -429,7 +468,7 @@
     sign: '◎',
     isNew: true,
     keywords: 'rollcure 卷材 熟化 热固化 时间窗口 径向 热穿透 卷芯 冷点 Kamal Arrhenius UV 预固化 熟化室 圆柱 导热 气隙 PET',
-    desc: '由实验室片材固化温度与时间反推收卷后圆柱卷材的熟化窗口。计入径向热穿透、层间气隙和卷芯冷点，给出外层/中层/卷芯转化率及可行熟化时间。对流系数可参考自然对流 8、强循环风扇 18、高风速烘箱 35 W/(m²·K)。',
+    desc: '由实验室片材固化温度与时间反推收卷后圆柱卷材的熟化窗口。计入径向热穿透、层间气隙、可选离型膜和全径向最冷点，给出外层/中层/最冷点转化率及可行熟化时间。对流系数可参考自然对流 8、强循环风扇 18、高风速烘箱 35 W/(m²·K)。本模块为 1D 宽幅中段估算，未计入固化放热与出室余热继续熟化，仅供工艺机理估算与试验窗口设计参考，不作为生产直接放行或跳过温场实测依据。',
     fields: [
       num('ri', '卷芯外半径 Ri', 'mm', 45, 5, 400),
       num('ro', '收卷外半径 Ro', 'mm', 175, 10, 800),
@@ -437,14 +476,17 @@
       sel('sub', '基材导热预设', 'pet', [['pet', 'PET 0.15 W/(m·K)'], ['bopp', 'BOPP 0.125'], ['pi', 'PI 0.20'], ['al', '铝箔 200'], ['custom', '自定义']]),
       num('kFilm', '基材导热系数 kfilm', 'W/(m·K)', 0.15, 0.02, 400, { when: v => v.sub === 'custom' }),
       num('dFilm', '基材厚度 δfilm', 'μm', 50, 1, 500),
-      num('dAdh', '胶层厚度 δadh', 'μm', 25, 0, 300),
-      num('kAdh', '胶层导热系数 kadh', 'W/(m·K)', 0.20, 0.02, 5),
+      num('dAdh', '干胶层厚度（μm）', 'μm', 25, 0, 300),
+      num('kAdh', '干胶层导热系数 kadh', 'W/(m·K)', 0.20, 0.02, 5),
+      num('dLiner', '离型膜/保护膜厚度', 'μm', 0, 0, 300),
+      num('kLiner', '离型膜导热系数', 'W/(m·K)', 0.15, 0.02, 5, { when: v => v.dLiner > 0 }),
       num('dAir', '层间气隙等效厚度 δair', 'μm', 1.5, 0, 30),
       num('kAir', '空气导热系数 kair', 'W/(m·K)', 0.026, 0.01, 0.08),
       num('rho', '卷材综合密度 ρ', 'kg/m³', 1250, 200, 9000),
       num('cp', '综合比热容 cp', 'J/(kg·K)', 1200, 200, 4000),
       num('tInit', '入室初始温度 Tinit', '°C', 25, -20, 120),
       num('tOven', '熟化室温度 Toven', '°C', 50, 0, 180),
+      num('dToven', '烘房冷热点温差裕度 ±ΔT', '°C', 0, 0, 15),
       num('h', '外表面对流系数 h', 'W/(m²·K)', 15, 1, 200),
       sel('core', '卷芯边界', 'adiabat', [['adiabat', '卷芯绝热（纸芯/塑料芯）'], ['conv', '卷芯双向通热风']]),
       num('hCore', '卷芯内表面对流系数 hcore', 'W/(m²·K)', 12, 1, 200, { when: v => v.core === 'conv' }),
@@ -454,7 +496,7 @@
       sel('tUnit', '实验室时间单位', 'h', [['h', '小时 h'], ['min', '分钟 min']]),
       num('alphaT', '目标转化率 αtarget', '%', 90, 5, 99.5),
       num('alphaLab', '实验室起始转化率', '%', 0, 0, 90),
-      num('alpha0', '产线初始转化率 α0（含 UV 预固化）', '%', 0, 0, 90),
+      num('alpha0', '进室前总预固化度 α0（含烘箱热历史+UV预固化）', '%', 0, 0, 90),
       num('uvDose', 'UV 能量密度（记录）', 'mJ/cm²', 0, 0, 5000),
       num('ea', '表观活化能 Ea', 'kJ/mol', 55, 10, 200, { when: v => v.model === 'n' }),
       num('nOrder', '反应级数 n', '', 1.0, 0.5, 2.5, { when: v => v.model === 'n' }),
@@ -467,7 +509,8 @@
       sel('tmaxMode', '外层耐受上限口径', 'oven', [['oven', '当前熟化室温度下的耐受时长'], ['lab', '基准温度耐受时长，按 Arrhenius 折算']]),
       num('tMax', '外层耐热/过熟化上限时间 tmax', 'h', 48, 0.05, 720, { when: v => v.tmaxMode === 'oven' }),
       num('tMaxLab', '基准温度下外层耐受时长', 'h', 48, 0.05, 720, { when: v => v.tmaxMode === 'lab' }),
-      num('tMaxRef', '耐受时长对应基准温度', '°C', 50, 0, 180, { when: v => v.tmaxMode === 'lab' })
+      num('tMaxRef', '耐受时长对应基准温度', '°C', 50, 0, 180, { when: v => v.tmaxMode === 'lab' }),
+      num('eaDeg', '外层耐热老化活化能 Ea_deg', 'kJ/mol', 80, 10, 250)
     ],
     calc(v) {
       checked(rollcure, v);
@@ -475,6 +518,7 @@
       need(v.ro > v.ri + 1, '收卷外半径须至少比卷芯半径大 1 mm。');
       need(v.alphaT > v.alpha0, '目标转化率须大于产线初始转化率。');
       need(v.alphaT > v.alphaLab, '目标转化率须大于实验室起始转化率。');
+      need(v.tOven - v.dToven > 0, '冷点烘温 Toven−ΔT 必须高于 0 °C。');
       const s = solveRollCure(readModel(v));
       const warn = warningsOf(s, v);
       const status = s.closed ? '窗口闭合' : (s.narrow ? '窗口过窄' : '窗口可行');
@@ -482,14 +526,16 @@
         R('有效径向导热系数 kr', F(s.kr, 4), 'W/(m·K)', true),
         R('有效热扩散率 αth', F(s.alphaTh, 8), 'm²/s'),
         R('毕渥数 Bi', F(s.Bi, 3), ''),
-        R('卷芯升温至 90% 温差 t90%', F(hours(s.t90), 2), 'h'),
-        R('卷芯升温至 95% 温差 t95%', F(hours(s.t95), 2), 'h', true),
+        R('最冷点升温至 90% 温差 t90%', F(hours(s.t90), 2), 'h'),
+        R('最冷点升温至 95% 温差 t95%', F(hours(s.t95), 2), 'h', true),
         R('理想片材等温熟化时间 tiso', F(hours(s.tIso), 2), 'h'),
         R('卷外层达标时刻 touter', F(hours(s.tOuter), 2), 'h'),
         R('卷中层达标时刻 tmid', F(hours(s.tMid), 2), 'h'),
-        R('卷芯（冷点）达标时刻 tcore', F(hours(s.tCore), 2), 'h', true),
-        R('卷芯热穿透滞后 Δtlag', F(hours(s.lag), 2), 'h', true),
+        R('卷芯内表面达标时刻 tcore', F(hours(s.tCore), 2), 'h'),
+        R('最冷点（卷芯/内部冷点）达标时刻 tcold', F(hours(s.tCold), 2), 'h', true),
+        R('最冷点热穿透滞后 Δtlag', F(hours(s.lag), 2), 'h', true),
         R('同刻最大转化率差 Δαmax', F(s.dAlphaMax * 100, 2), '%'),
+        R('达标时内外转化率差 Δα', F(s.dAlphaCold * 100, 2), '%'),
         R('窗口下限 tmin', F(hours(s.tMin), 2), 'h', true),
         R('窗口上限 tmax', F(hours(s.tMax), 2), 'h', true),
         R('窗口宽度 W', F(hours(s.width), 2), 'h', true),
@@ -502,21 +548,22 @@
       else rows.splice(5, 0, R('Kamal 实验室标定比例', F(s.kin.scale, 4), ''));
       if (v.uvDose > 0) rows.push(R('记录的 UV 能量密度', F(v.uvDose, 1), 'mJ/cm²'));
       const formula = [
-        'kr： (δfilm+δadh+δair)/kr = δfilm/kfilm + δadh/kadh + δair/kair',
+        'kr： (δfilm+δadh+δliner+δair)/kr = δfilm/kfilm + δadh/kadh + δliner/kliner + δair/kair',
         'ρ cp ∂T/∂t = (1/r) ∂/∂r (r kr ∂T/∂r)',
         '外表面： −kr ∂T/∂r |Ro = h (T(Ro)−Toven)；卷芯绝热或内表面对流',
         'Bi = h (Ro−Ri)/kr ， αth = kr/(ρ cp)',
         v.model === 'n'
           ? 'dα/dt = A exp(−Ea/RT) (1−α)^n ；A 由实验室 (Tlab, tlab, αlab→αtarget) 反算，产线从 α0 起算'
           : 'dα/dt = (k1 + k2 α^m)(1−α)^n ；公开文献参数再按实验室达标时间标定比例',
-        'tmin = tcore ， trec = 1.15 × tmin 且不超过 tmax ， W = tmax − tmin'
+        'tmin = tcold = 全径向最小转化率达标时刻；绝热芯时 tcold = tcore',
+        'trec = 1.15 × tmin 且不超过 tmax ， W = tmax − tmin；ΔT>0 时 tmin 用 Toven−ΔT，tmax 用 Toven+ΔT 与 Ea_deg'
       ].join('\n');
       const note = warn.notes.concat(warn.actions.length ? ['可执行对策：' + warn.actions.join('；') + '。'] : []).join('');
       return {
         rows, formula, note,
         rollcure: {
-          hist: s.hist, tMin: s.tMin, tMax: s.tMax, tIso: s.tIso, tCore: s.tCore,
-          closed: s.closed, narrow: s.narrow, alphaTarget: s.alphaTarget, Toven: s.Toven,
+          hist: s.hist, tMin: s.tMin, tMax: s.tMax, tIso: s.tIso, tCore: s.tCore, tCold: s.tCold,
+          closed: s.closed, narrow: s.narrow, alphaTarget: s.alphaTarget, Toven: s.TovenCold,
           actions: warn.actions, status
         }
       };
@@ -530,9 +577,9 @@
       const banner = document.createElement('div');
       banner.className = 'rollcure-banner ' + (pack.closed ? 'is-closed' : pack.narrow ? 'is-narrow' : 'is-ok');
       banner.textContent = pack.closed
-        ? '窗口闭合：卷芯冷点达标时间超过外层耐受上限。' + (pack.actions.length ? ' 对策：' + pack.actions.join('；') + '。' : '')
+        ? '窗口闭合：最冷点（卷芯/内部冷点）达标时间超过外层耐受上限。' + (pack.actions.length ? ' 对策：' + pack.actions.join('；') + '。' : '')
         : pack.narrow
-          ? '窗口过窄：可行宽度不足卷芯达标时间的 15%。' + (pack.actions.length ? ' 对策：' + pack.actions.join('；') + '。' : '')
+          ? '窗口过窄：可行宽度不足最冷点达标时间的 15%。' + (pack.actions.length ? ' 对策：' + pack.actions.join('；') + '。' : '')
           : '可行熟化时间窗口已标出。建议设定时间取 1.15×tmin，并核对外层耐热余量。';
       wrap.appendChild(banner);
       wrap.appendChild(chartBlock('径向温度穿透', '时间 / h', '温度 / °C', pack, 'temp'));
@@ -572,8 +619,8 @@
     const legend = document.createElement('div');
     legend.className = 'rollcure-legend';
     const items = kind === 'temp'
-      ? [['#d97706', '外层'], ['#2563eb', '中层'], ['#0f766e', '卷芯'], ['#94a3b8', '熟化室设定']]
-      : [['#d97706', '外层'], ['#2563eb', '中层'], ['#0f766e', '卷芯'], ['#64748b', '目标转化率'], [pack.closed ? '#dc2626' : '#16a34a', pack.closed ? '窗口闭合' : '可行窗口']];
+      ? [['#d97706', '外层'], ['#2563eb', '中层'], ['#0f766e', '卷芯'], ['#7c3aed', '最冷点（卷芯/内部冷点）'], ['#94a3b8', '熟化室设定']]
+      : [['#d97706', '外层'], ['#2563eb', '中层'], ['#0f766e', '卷芯'], ['#7c3aed', '最冷点（卷芯/内部冷点）'], ['#64748b', '目标转化率'], [pack.closed ? '#dc2626' : '#16a34a', pack.closed ? '窗口闭合' : '可行窗口']];
     items.forEach(([color, label]) => {
       const span = document.createElement('span');
       span.innerHTML = '<i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:' + color + ';margin-right:5px"></i>' + label;
@@ -596,8 +643,8 @@
     const tMaxH = Math.max(hours(hist[hist.length - 1].t), hours(pack.tMax), hours(pack.tMin), 0.1);
     let yMin, yMax;
     if (kind === 'temp') {
-      yMin = Math.min(...hist.map(p => Math.min(p.Tcore, p.Tmid, p.Touter, pack.Toven)));
-      yMax = Math.max(...hist.map(p => Math.max(p.Tcore, p.Tmid, p.Touter, pack.Toven)));
+      yMin = Math.min(...hist.map(p => Math.min(p.Tcore, p.Tmid, p.Touter, p.Tcold, pack.Toven)));
+      yMax = Math.max(...hist.map(p => Math.max(p.Tcore, p.Tmid, p.Touter, p.Tcold, pack.Toven)));
     } else {
       yMin = 0;
       yMax = 100;
@@ -652,11 +699,13 @@
       poly(hist.map(p => [xOf(hours(p.t)), yOf(p.Touter)]), '#d97706');
       poly(hist.map(p => [xOf(hours(p.t)), yOf(p.Tmid)]), '#2563eb');
       poly(hist.map(p => [xOf(hours(p.t)), yOf(p.Tcore)]), '#0f766e');
+      poly(hist.map(p => [xOf(hours(p.t)), yOf(p.Tcold)]), '#7c3aed', '4 3');
       poly([[xOf(0), yOf(pack.Toven)], [xOf(tMaxH), yOf(pack.Toven)]], '#94a3b8', '5 4');
     } else {
       poly(hist.map(p => [xOf(hours(p.t)), yOf(p.aOuter * 100)]), '#d97706');
       poly(hist.map(p => [xOf(hours(p.t)), yOf(p.aMid * 100)]), '#2563eb');
       poly(hist.map(p => [xOf(hours(p.t)), yOf(p.aCore * 100)]), '#0f766e');
+      poly(hist.map(p => [xOf(hours(p.t)), yOf(p.aCold * 100)]), '#7c3aed', '4 3');
       const yt = yOf(pack.alphaTarget * 100);
       poly([[xOf(0), yt], [xOf(tMaxH), yt]], '#64748b', '5 4');
     }
