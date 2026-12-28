@@ -402,7 +402,6 @@ html[data-theme="dark"] .local-settings,
 html[data-theme="dark"] .field-dialog,
 html[data-theme="dark"] .pl-dialog,
 html[data-theme="dark"] #mobileDock,
-html[data-theme="dark"] #pwaDock,
 html[data-theme="dark"] #pwaMore .sheet {
   background: var(--ui-surface) !important;
   color: var(--ui-text) !important;
@@ -461,14 +460,30 @@ html[data-theme="dark"] .desk-logo, html[data-theme="dark"] .hero h1 { color: va
   #openRail { background: var(--ui-primary-soft); color: var(--ui-primary); }
 }
 @media (max-width: 768px) {
-  #pwaDock, #mobileDock {
+  #mobileDock {
     background: var(--ui-surface) !important;
     border-top: 1px solid var(--ui-border) !important;
     box-shadow: 0 -4px 16px rgba(15, 23, 42, .06);
   }
-  #pwaDock button, #mobileDock button { color: var(--ui-muted) !important; }
-  #pwaDock button[aria-current], #mobileDock button[aria-current] { color: var(--ui-primary) !important; }
+  #mobileDock button { color: var(--ui-muted) !important; }
+  #mobileDock button[aria-current] { color: var(--ui-primary) !important; }
   #mobileDock button[aria-current]::before { background: var(--ui-primary-soft) !important; }
+  #pwaDock {
+    background: #fff !important;
+    border: 1px solid rgba(15, 23, 42, .10) !important;
+    border-top: 1px solid rgba(15, 23, 42, .10) !important;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, .14), 0 2px 6px rgba(15, 23, 42, .06) !important;
+  }
+  #pwaDock button { color: #111827 !important; }
+  #pwaDock button[aria-current] { color: #fff !important; background: #111827 !important; }
+  html[data-theme="dark"] #pwaDock {
+    background: #111827 !important;
+    border-color: rgba(255, 255, 255, .12) !important;
+    border-top-color: rgba(255, 255, 255, .12) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .38) !important;
+  }
+  html[data-theme="dark"] #pwaDock button { color: #e5e7eb !important; }
+  html[data-theme="dark"] #pwaDock button[aria-current] { color: #111827 !important; background: #f8fafc !important; }
   .phone-shortcuts button { color: var(--ui-text); }
   .phone-shortcuts svg { background: var(--ui-primary-soft) !important; color: var(--ui-primary) !important; }
   #pwaInstall, #pwaUpdate { background: var(--ui-text); color: var(--ui-surface); }
@@ -612,8 +627,8 @@ html[data-theme=dark] #expForm .trial-submit button:first-child {background:var(
   #expForm .trial-submit button:disabled {opacity:.62}
   #expForm .trial-banner {border:1px solid var(--ui-border)}
   #expForm .trial-banner span {max-width:48%;overflow-wrap:anywhere}
-  #pwaDock button[aria-current] svg {background:var(--ui-primary-soft);border-radius:8px;box-shadow:0 0 0 4px var(--ui-primary-soft)}
-  #pwaDock button {gap:5px}
+  #pwaDock button[aria-current] svg {background:transparent;border-radius:0;box-shadow:none}
+  #pwaDock svg {width:20px;height:20px}
   #pwaMore .sheet {background:var(--ui-surface);color:var(--ui-text)}
   #pwaMore button {border-color:var(--ui-border);color:var(--ui-text);background:var(--ui-surface-2)}
   #pwaInstall.show {background:var(--ui-primary-soft);color:var(--ui-text-2);border:1px solid var(--ui-border)}
@@ -677,11 +692,16 @@ html[data-theme="dark"] #view-slot :is(.sl-state.ok,.sl-alarm.ok) {background:va
   body.menu-open {overflow:hidden;overscroll-behavior:none}
   .report-trace .pl-grid {grid-template-columns:minmax(0,1fr)!important}
   .report-trace .pl-bar button {min-height:44px}
-  :is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button {transition:background-color .15s,transform .12s}
-  :is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button:active {transform:scale(.97)}
+  :is(#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button {transition:background-color .15s,transform .12s}
+  :is(#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button:active {transform:scale(.97)}
+  #pwaDock button {
+    -webkit-tap-highlight-color:transparent;
+    transition:background-color 300ms cubic-bezier(0.22,1,0.36,1), color 220ms cubic-bezier(0.22,1,0.36,1), padding 300ms cubic-bezier(0.22,1,0.36,1), gap 300ms cubic-bezier(0.22,1,0.36,1), transform 100ms cubic-bezier(0.22,1,0.36,1);
+  }
+  #pwaDock button:active {transform:scale(0.96)}
 }
 @media screen and (max-width:850px) and (prefers-reduced-motion:reduce){
-  #rail,#shade,#shade[hidden],:is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button {transition:none!important}
+  #rail,#shade,#shade[hidden],:is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button, #pwaDock .dock-label, #pwaMore, #pwaMore .sheet, .view.active {transition:none!important;animation:none!important}
   :is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button:active {transform:none}
 }
 

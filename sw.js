@@ -14,8 +14,8 @@ const FILES={
   "assets/icons/icon-512.png": "d858eb9414b3d39a8c6c2b7060137ef310504378012d899e6bf24346cf2cbb97",
   "assets/icons/icon-maskable-512.png": "fc916ef0f109c34fad4240d93db521042870977e09e4a097519fb21ef9cef234",
   "assets/icons/apple-touch-icon-180.png": "89e6ece1eff67d60b59f035dd8f283d28193a9dcba3ec193e98e62bae618f1cb",
-  "assets/mobile-pwa.css": "585dba7de9c3fa9d4eed0c2e659ca5add2e7b5bfc80ac51ded7196dede2db949",
-  "assets/mobile-pwa.js": "9b84d9dfad769c68c5009b5d4f3b3bd3f632d097cb5b532e2786e57cd7ba3b1f",
+  "assets/mobile-pwa.css": "1d8e25826c408bf53f1d2c8fc2bf6d4480dfdfa78a702b7afe5054166a4fbb74",
+  "assets/mobile-pwa.js": "abf9cf9c4f34526716a77a0ede092815d9eb1892c1d1178fd378e53bfd32c66b",
   "assets/amine-refs.js": "a7fa484c83c77849b83c1d14b4614a88a5760bf5e2b1071f970bf5250cb586e4",
   "assets/analysis-desk.js": "abe451b2bc9ca4b4494f4b106ca888a9405db815050349b9a6ae6b717ac06da5",
   "assets/analysis-model.js": "27aec48a94048f8222a2c47bdfaddf97d88d257ff7d8906483c7a141afe9e5d1",
@@ -112,21 +112,21 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "f2d352f0e58e159e0b6213bf18f055a44abf18dd1f988401dabe0a73902734f6",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "33c2c7b44f01aa0693e628cb82f919eaa125344d55c704dcc8b1ed24456ec581",
+  "assets/version.min.js": "be43d04267c97810a60ecbdded1ae003494f362a74639f2600167f021cae033c",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
-  "assets/workspace.css": "cfd5e7f4bab3de09a8b56cd7708e014d99a9e6f8490208b48c97937caa4f0938",
+  "assets/workspace.css": "6df0b56c36348b1ad66de277647fdf98ed30b61afdc9d1817bbd96e336ead085",
   "assets/workspace-ui.js": "d9061a95c07e8a26791a38c92ebcdfe9854e8900f522d2c0d528423ae8c536ff",
   "assets/vhb.css": "f97a4b86d4f1ef161718644a4f6dcdff1f795ce07aa5930ed42830d8830ec34a",
   "assets/waterborne.js": "a661a561ac60efb8f16921f6b6f9d01b43bb73d3437c95bcdc344e3470c7d272",
   "assets/calc-xlsx.js": "dcd5d08c5991852ca478440a1a869ed754c52a5835932da9912637eacaebefb1",
   "assets/xlsx-lite.min.js": "4654d5b87eff93c1ffe99a0dcd3cf41e486330de9dda5a419fca39a34364a350",
   "charts/solvent-lel.html": "1ed22d0f046cf15cb27fafd385e0142a89802e76c391c8e631549fce258b7ca6",
-  "index.html": "45bff19b3626e02a1c6285264b35248c6e349b76194eb792145c7164b2e730de",
-  "integrated.html": "0f7f170e1e4dda9ed4a396bc635cbb6d7c71b29bcea0e0d8d08cff8963013857",
-  "twin/coating-line-cockpit.html": "961f5873b06157ba4690c41e9ddc7796bdbec86c2daf8a152dffd7363038d31a"
+  "index.html": "934a33a03c87b1ee366380357cd25ef63d19fc2d27c2ff4fb583318d3b24d167",
+  "integrated.html": "fcaff2f17216cb4f4781c8c4e4315f64f1646c7a178f69a36fbe07e82767a3ff",
+  "twin/coating-line-cockpit.html": "8250e7e84e7e632fd6c321680c0ebc63b3c5bf461a6b26737bbcc7daeabcce57"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'dcb3f6c4a6a96c97aada';
+const CACHE=PREFIX+'73395d79a522b2a9693d';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');

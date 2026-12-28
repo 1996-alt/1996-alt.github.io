@@ -13,6 +13,10 @@
     return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   }
   function isPhone() { return matchMedia('(max-width: 768px)').matches; }
+  function reduceMotion() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function scrollTopSmooth() {
+    window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+  }
   function icon(d) {
     return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
   }
@@ -70,7 +74,9 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.setAttribute('data-pwa', item[0]);
-      b.innerHTML = icon(item[2]) + '<span>' + item[1] + '</span>';
+      b.setAttribute('aria-label', item[1]);
+      b.setAttribute('title', item[1]);
+      b.innerHTML = icon(item[2]) + '<span class="dock-label"><span>' + item[1] + '</span></span>';
       b.addEventListener('click', function () {
         if (item[0] === 'more') {
           var more = $('pwaMore');
@@ -81,7 +87,12 @@
           }
           return;
         }
+        var same = currentView() === item[0];
         closeMore();
+        if (same) {
+          scrollTopSmooth();
+          return;
+        }
         goView(item[0]);
       });
       dock.appendChild(b);
