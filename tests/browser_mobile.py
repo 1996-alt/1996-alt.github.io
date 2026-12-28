@@ -30,7 +30,7 @@ def exercise(b,url,local):
  p.goto(url,wait_until='domcontentloaded',timeout=70000)
  unlock(p)
  p.wait_for_function('navigator.serviceWorker.controller && document.querySelector("#packInfo.ready")',timeout=100000)
- assert p.evaluate('APP_VERSION.v').endswith('public-16.9.0')
+ assert p.evaluate('APP_VERSION.v').endswith('public-16.10.0')
  cache=p.evaluate('caches.keys()')
  assert len(cache)==1,cache
  dock=lambda k:p.evaluate('key=>document.querySelector("#sideNav [data-key=\\""+key+"\\"]").click()',k)
@@ -58,7 +58,7 @@ def exercise(b,url,local):
  assert p.evaluate("fetch('./sw.js',{cache:'no-store'}).then(()=>false).catch(()=>true)")
  dock('dashboard');p.wait_for_selector('#mobileStatus.ready')
  dock('chem');L('#chemQ').fill('108-88-3');expect(L('#chemCount')).to_contain_text('1 条')
- dock('calc');hit('切换计算工具');assert L('#calcNav button').count()==68
+ dock('calc');hit('切换计算工具');assert L('#calcNav button').count()==69
  L('#calcSearch').fill('配方综合计算')
  L('#calcNav button').first.click()
  assert not L('#calcNav').is_visible() and L('#calcField-w1').is_visible()

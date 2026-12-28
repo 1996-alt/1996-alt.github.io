@@ -137,7 +137,7 @@ class Calculator:
 
 def round_trip(app):
     tools = app.p.evaluate("CALCS.map(c=>({id:c.id,keys:c.fields.map(f=>f.k),legacy:!!c.io}))")
-    assert len(tools) == len({t['id'] for t in tools}) == 68
+    assert len(tools) == len({t['id'] for t in tools}) == 69
     assert {t['id'] for t in tools if t['legacy']} == {'glue', 'glueuse', 'oven'}
     total = 0
     for t in tools:

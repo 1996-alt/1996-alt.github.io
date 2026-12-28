@@ -48,12 +48,12 @@ def exercise(browser, url, width, mode):
     page.add_init_script(f"localStorage.setItem('coating_theme_mode','{mode}')")
     page.goto(url + 'index.html?view=calc', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
-    page.wait_for_function('window.CALCS && window.CALCS.length===68')
-    assert page.evaluate('APP_VERSION.v').endswith('public-16.9.0')
+    page.wait_for_function('window.CALCS && window.CALCS.length===69')
+    assert page.evaluate('APP_VERSION.v').endswith('public-16.10.0')
     assert page.evaluate('document.documentElement.dataset.theme') == mode
     if width < 800:
         page.get_by_role('button', name='切换计算工具').click()
-    assert page.locator('#calcNav button').count() == 68
+    assert page.locator('#calcNav button').count() == 69
     page.locator('#calcGroupFilter').select_option('涂布头')
     assert page.locator('#calcNav button').count() >= 8
     page.locator('#calcGroupFilter').select_option('')

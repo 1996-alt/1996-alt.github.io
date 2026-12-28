@@ -20,10 +20,10 @@ class Local(http.server.SimpleHTTPRequestHandler):
         if not self.release or path not in ('/version.json','/assets/version.min.js','/sw.js'):
             return super().do_GET()
         old = Path('assets/version.min.js').read_text(encoding='utf8').encode()
-        new = old.replace(b'16.9.0', b'16.10')
+        new = old.replace(b'16.10.0', b'16.11')
         if path == '/version.json':
             doc = json.loads(Path('version.json').read_bytes())
-            doc.update(webVersion='2026.12.27-public-16.10',versionName='16.10',changelog=['Synthetic update'])
+            doc.update(webVersion='2026.12.28-public-16.11',versionName='16.11',changelog=['Synthetic update'])
             body = json.dumps(doc).encode()
         elif path == '/sw.js':
             digest = lambda data: hashlib.sha256(data).hexdigest().encode()
@@ -95,11 +95,11 @@ def exercise(browser, url):
     L('#versionCheck').click()
     expect(L('#updateBanner')).to_be_visible(timeout=60000)
     expect(L('#releaseNotes')).to_contain_text('Synthetic update')
-    assert p.evaluate("APP_VERSION.v.endsWith('16.9.0')")
+    assert p.evaluate("APP_VERSION.v.endsWith('16.10.0')")
     with p.expect_navigation(timeout=90000):
         L('#applyUpdate').click()
     p.wait_for_function("document.querySelector('#packInfo.ready')&&!AppUpdater.state().changing",timeout=90000)
-    assert p.evaluate("APP_VERSION.v.endsWith('16.10')"),p.evaluate('APP_VERSION.v')
+    assert p.evaluate("APP_VERSION.v.endsWith('16.11')"),p.evaluate('APP_VERSION.v')
     expect(L('#updateBanner')).to_be_hidden()
     assert p.evaluate("AccessGate.unlocked")
     assert p.evaluate("caches.keys().then(keys=>keys.length===1&&keys[0].includes('-test-'))"),p.evaluate("caches.keys()")
@@ -107,7 +107,7 @@ def exercise(browser, url):
     p.add_init_script("Object.defineProperty(navigator,'standalone',{value:true,configurable:true})")
     p.reload()
     p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=45000)
-    assert p.evaluate("APP_VERSION.v.endsWith('16.10')")
+    assert p.evaluate("APP_VERSION.v.endsWith('16.11')")
     assert p.evaluate("!navigator.onLine")
     expect(L('#networkState')).to_have_text('离线')
     expect(L('#runtimeMode')).to_have_text('PWA')
