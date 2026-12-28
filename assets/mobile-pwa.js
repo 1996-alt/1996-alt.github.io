@@ -70,7 +70,9 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.setAttribute('data-pwa', item[0]);
-      b.innerHTML = icon(item[2]) + '<span>' + item[1] + '</span>';
+      b.setAttribute('aria-label', item[1]);
+      b.setAttribute('title', item[1]);
+      b.innerHTML = icon(item[2]) + '<span class="dock-label">' + item[1] + '</span>';
       b.addEventListener('click', function () {
         if (item[0] === 'more') {
           var more = $('pwaMore');
