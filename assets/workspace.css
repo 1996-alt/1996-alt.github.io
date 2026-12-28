@@ -693,11 +693,15 @@ html[data-theme="dark"] #view-slot :is(.sl-state.ok,.sl-alarm.ok) {background:va
   .report-trace .pl-grid {grid-template-columns:minmax(0,1fr)!important}
   .report-trace .pl-bar button {min-height:44px}
   :is(#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button {transition:background-color .15s,transform .12s}
-  :is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button:active {transform:scale(.97)}
-  #pwaDock button {transition:background-color 260ms cubic-bezier(.22,.85,.3,1), color 220ms ease, padding 260ms cubic-bezier(.22,.85,.3,1), gap 260ms cubic-bezier(.22,.85,.3,1), transform .12s}
+  :is(#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button:active {transform:scale(.97)}
+  #pwaDock button {
+    -webkit-tap-highlight-color:transparent;
+    transition:background-color 300ms cubic-bezier(0.22,1,0.36,1), color 220ms cubic-bezier(0.22,1,0.36,1), padding 300ms cubic-bezier(0.22,1,0.36,1), gap 300ms cubic-bezier(0.22,1,0.36,1), transform 100ms cubic-bezier(0.22,1,0.36,1);
+  }
+  #pwaDock button:active {transform:scale(0.96)}
 }
 @media screen and (max-width:850px) and (prefers-reduced-motion:reduce){
-  #rail,#shade,#shade[hidden],:is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button, #pwaDock .dock-label {transition:none!important}
+  #rail,#shade,#shade[hidden],:is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button, #pwaDock .dock-label, #pwaMore, #pwaMore .sheet, .view.active {transition:none!important;animation:none!important}
   :is(#pwaDock,#mobileDock,.phone-shortcuts,#fieldHome,.trial-submit,.ws-bar) button:active {transform:none}
 }
 

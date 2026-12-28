@@ -6,6 +6,8 @@
   --pwa-dock-ink: #111827;
   --pwa-dock-bar: #ffffff;
   --pwa-dock-line: rgba(15, 23, 42, .10);
+  --pwa-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pwa-dock-ms: 300ms;
 }
 html,body{max-width:100%;}
 html{overflow-x:hidden;}
@@ -17,6 +19,7 @@ button,a,[role="button"],input,select,textarea,summary{touch-action:manipulation
 #pwaDock button,#pwaMore button,#pwaInstall button,#pwaUpdate button{
   touch-action:manipulation;
   min-height:44px;
+  -webkit-tap-highlight-color:transparent;
 }
 
 @media screen and (max-width:768px){
@@ -107,7 +110,14 @@ button,a,[role="button"],input,select,textarea,summary{touch-action:manipulation
     height:44px;
     overflow:hidden;
     white-space:nowrap;
-    transition:background-color 260ms cubic-bezier(.22,.85,.3,1), color 220ms ease, padding 260ms cubic-bezier(.22,.85,.3,1), gap 260ms cubic-bezier(.22,.85,.3,1);
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+    transition:
+      background-color var(--pwa-dock-ms) var(--pwa-ease),
+      color 220ms var(--pwa-ease),
+      padding var(--pwa-dock-ms) var(--pwa-ease),
+      gap var(--pwa-dock-ms) var(--pwa-ease),
+      transform 100ms var(--pwa-ease);
   }
   #pwaDock button[aria-current]{
     background:var(--pwa-dock-ink);
@@ -115,11 +125,13 @@ button,a,[role="button"],input,select,textarea,summary{touch-action:manipulation
     gap:6px;
     padding:0 13px 0 11px;
   }
+  #pwaDock button:active{transform:scale(0.96);}
   #pwaDock svg{
     width:20px !important;
     height:20px !important;
     flex:none;
     stroke-width:1.85;
+    transition:color 220ms var(--pwa-ease), stroke 220ms var(--pwa-ease);
   }
   #pwaDock .dock-label{
     display:inline-block;
@@ -127,34 +139,55 @@ button,a,[role="button"],input,select,textarea,summary{touch-action:manipulation
     opacity:0;
     overflow:hidden;
     white-space:nowrap;
-    transform:translateX(-4px);
-    transition:max-width 260ms cubic-bezier(.22,.85,.3,1), opacity 200ms ease, transform 260ms cubic-bezier(.22,.85,.3,1);
+    transform:translateX(-6px);
+    transition:
+      max-width var(--pwa-dock-ms) var(--pwa-ease),
+      opacity 220ms var(--pwa-ease),
+      transform var(--pwa-dock-ms) var(--pwa-ease);
+  }
+  #pwaDock .dock-label > span{
+    display:inline-block;
+    white-space:nowrap;
   }
   #pwaDock button[aria-current] .dock-label{
-    max-width:6.4em;
+    max-width:8em;
     opacity:1;
     transform:none;
   }
 
   #pwaMore{
-    display:none;
+    display:block;
     position:fixed;
     inset:0;
     z-index:220;
     background:rgba(16,32,30,.42);
     padding-bottom:var(--pwa-dock-h);
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transition:opacity 280ms var(--pwa-ease), visibility 0s linear 280ms;
   }
-  #pwaMore.open{display:block;}
+  #pwaMore.open{
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+    transition:opacity 280ms var(--pwa-ease), visibility 0s;
+  }
   #pwaMore .sheet{
     position:absolute;
     left:0;right:0;bottom:var(--pwa-dock-h);
     max-height:min(78dvh,640px);
     overflow:auto;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
     background:#fff;
     border-radius:18px 18px 0 0;
     padding:14px 14px 18px;
     box-shadow:0 -10px 30px rgba(15,40,36,.16);
+    transform:translateY(28px);
+    transition:transform 300ms var(--pwa-ease);
   }
+  #pwaMore.open .sheet{transform:none;}
   #pwaMore h2{margin:0 0 10px;font-size:16px;}
   #pwaMore .grid{
     display:grid;
@@ -170,6 +203,18 @@ button,a,[role="button"],input,select,textarea,summary{touch-action:manipulation
     font-size:14px;
     padding:8px 10px;
     text-align:left;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+    transition:transform 100ms var(--pwa-ease), background-color 140ms ease;
+  }
+  #pwaMore button:active{transform:scale(0.98);}
+
+  .view.active{
+    animation:pwa-view-in 160ms var(--pwa-ease);
+  }
+  @keyframes pwa-view-in{
+    from{opacity:0;}
+    to{opacity:1;}
   }
 
   html[data-theme="dark"] #pwaDock{
@@ -230,15 +275,23 @@ button,a,[role="button"],input,select,textarea,summary{touch-action:manipulation
   }
   #pwaDock button{padding:0 8px;font-size:12px;}
   #pwaDock button[aria-current]{padding:0 11px 0 9px;gap:5px;}
-  #pwaDock button[aria-current] .dock-label{max-width:6.6em;}
 }
 
 @media screen and (max-width:768px) and (prefers-reduced-motion:reduce){
   #pwaDock button,
-  #pwaDock .dock-label{
+  #pwaDock svg,
+  #pwaDock .dock-label,
+  #pwaMore,
+  #pwaMore .sheet,
+  #pwaMore button,
+  .view.active{
     transition:none !important;
+    animation:none !important;
   }
-  #pwaDock .dock-label{transform:none;}
+  #pwaDock .dock-label,
+  #pwaMore .sheet{transform:none;}
+  #pwaDock button:active,
+  #pwaMore button:active{transform:none;}
 }
 
 @media print{
