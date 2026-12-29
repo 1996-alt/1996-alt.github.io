@@ -6,9 +6,10 @@ const hash=raw=>crypto.createHash('sha256').update(raw).digest('hex');
 const files=JSON.parse(src.match(/const FILES=(\{[\s\S]+?\n\});/)[1]);
 const release=JSON.parse(fs.readFileSync('version.json','utf8'));
 assert(!('version.json' in files),'The update manifest must never be precached');
-for(const path of ['access-gate.js','access-gate.css','app-updater.js','app-updater.css','coating-native.js','calc-xlsx.js','xlsx-lite.min.js','lineage-tracker.js','material-trace.js','cockpit-compare.css']){
+for(const path of ['access-gate.js','access-gate.css','app-updater.js','app-updater.css','coating-native.js','calc-xlsx.js','xlsx-lite.min.js','lineage-tracker.js','material-trace.js','cockpit-compare.css','mobile-field.js','mobile-field.css']){
   assert(files['assets/'+path],path+' missing from offline package');
 }
+assert(!Object.keys(files).some(path=>path.startsWith('android-app')),'android-app must stay out of the offline package');
 const version=fs.readFileSync('assets/version.min.js','utf8');
 assert(version.includes(release.webVersion)&&version.includes(release.buildDate));
 assert(release.webVersion.endsWith('-public-'+release.versionName));

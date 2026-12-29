@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="projects" path="projects/" />
+    <files-path name="working" path="working-copies/" />
+    <cache-path name="exports" path="exports/" />
+    <cache-path name="camera" path="camera/" />
+</paths>

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const w=require('./load-materials.cjs')();
 const store=new Map();
 global.localStorage=w.localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i],get length(){return store.size;}};
-w.APP_VERSION={v:'2026.12.29-public-17.0.0'};
+w.APP_VERSION={v:'2026.12.29-public-17.1.0'};
 const L=w.LineageTracker;
 assert.ok(L);
 const meta=L.stamp({entityType:'formula',entityId:'F1',version:2,sourceType:'formula',sourceId:'1',sourceLabel:'配方#1',sourceVersion:'v3',payload:{a:1}});

@@ -1,0 +1,199 @@
+/* 手机现场操作层。不改桌面主布局，避免遮挡底部悬浮胶囊。 */
+#fieldShortcuts,
+#fieldUndoBar,
+#fieldDraftBanner { display: none; }
+
+#fieldDraftBanner {
+  position: sticky;
+  top: 0;
+  z-index: 230;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: #fff7ed;
+  color: #9a3412;
+  border-bottom: 1px solid #fdba74;
+  font-size: 14px;
+}
+#fieldDraftBanner:not([hidden]) { display: flex; }
+#fieldDraftBanner button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid #fdba74;
+  background: #fff;
+  color: #9a3412;
+  font-weight: 650;
+}
+
+#fieldUndoBar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  z-index: 250;
+  width: min(430px, calc(100vw - 24px));
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #111827;
+  color: #f8fafc;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .28);
+  font-size: 14px;
+}
+#fieldUndoBar:not([hidden]) { display: flex; }
+#fieldUndoBar button {
+  min-height: 40px;
+  min-width: 72px;
+  border: 0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #111827;
+  font-weight: 700;
+}
+
+.field-table-shell {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--ui-border, #d9e6f5);
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, rgba(15, 23, 42, .12), transparent 18px) left / 18px 100% no-repeat,
+    linear-gradient(270deg, rgba(15, 23, 42, .12), transparent 18px) right / 18px 100% no-repeat;
+}
+.field-table-shell.can-left { background-size: 18px 100%, 18px 100%; }
+.field-table-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--ui-muted, #48617b);
+}
+.field-table-toggle {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-border, #d9e6f5);
+  background: var(--ui-surface, #fff);
+  color: var(--ui-primary, #2563eb);
+  font-weight: 650;
+}
+.field-table-cards { display: grid; gap: 8px; padding: 8px; }
+.field-table-card {
+  border: 1px solid var(--ui-border, #d9e6f5);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: var(--ui-surface, #fff);
+}
+.field-table-card div {
+  display: grid;
+  grid-template-columns: minmax(72px, .8fr) minmax(0, 1.4fr);
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--ui-border, #eef2f7);
+  font-size: 13px;
+}
+.field-table-card span { color: var(--ui-muted, #48617b); }
+.field-table-card b { font-weight: 650; overflow-wrap: anywhere; }
+
+dialog.field-photo-preview {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 12px;
+  background: #0b1220;
+  color: #f8fafc;
+}
+dialog.field-photo-preview img {
+  width: 100%;
+  max-height: calc(100dvh - 140px);
+  object-fit: contain;
+  background: #0b1220;
+}
+dialog.field-photo-preview .field-photo-close,
+dialog.field-photo-preview header button {
+  min-width: 72px;
+  min-height: 48px;
+  font-size: 18px;
+  background: #f8fafc;
+  color: #111827;
+}
+.field-photo-meta { margin: 8px 0 0; font-size: 13px; color: #cbd5e1; }
+
+@media screen and (max-width: 768px) {
+  #fieldShortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    overflow: visible;
+    padding: 8px 10px 6px;
+    position: sticky;
+    top: 0;
+    z-index: 220;
+    background: var(--ui-surface, #fff);
+    border-bottom: 1px solid var(--ui-border, #e5e7eb);
+  }
+  #fieldShortcuts[hidden] { display: none !important; }
+  #fieldShortcuts button {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--ui-border, #d9e6f5);
+    background: var(--ui-primary-soft, #eff6ff);
+    color: var(--ui-text, #111827);
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  body { padding-bottom: calc(var(--pwa-dock-h, 74px) + 16px); }
+
+  .photo-grid.field-photo-grid,
+  .photo-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .photo-grid img { height: 132px; object-fit: cover; width: 100%; }
+  .photo-grid article { padding: 8px; }
+
+  #calcIo .excel-bar,
+  #calcIo .excel-sub {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #calcIo .excel-bar strong { grid-column: 1 / -1; }
+  #calcIo .excel-sheet :is(button, select) { min-height: 44px; width: 100%; }
+  #excelProgress.field-excel-progress .excel-progress-bar { height: 12px; }
+  #excelCancel { min-height: 44px; width: 100%; margin-top: 8px; font-weight: 700; }
+
+  #excelReport.field-excel-cards table,
+  #excelSummary.field-excel-cards table { display: none; }
+  #excelReport.field-excel-cards,
+  #excelSummary.field-excel-cards { display: grid; gap: 8px; }
+  .field-excel-card-list { display: grid; gap: 8px; }
+}
+
+@media screen and (max-width: 390px) {
+  .photo-grid.field-photo-grid,
+  .photo-grid { grid-template-columns: 1fr 1fr; }
+  #fieldShortcuts button { font-size: 12px; padding: 6px 10px; }
+}
+
+html[data-theme="dark"] #fieldShortcuts { background: #0f172a; }
+html[data-theme="dark"] #fieldDraftBanner { background: #431407; color: #fed7aa; }
+html[data-theme="dark"] #fieldUndoBar { background: #f8fafc; color: #111827; }
+html[data-theme="dark"] #fieldUndoBar button { background: #111827; color: #f8fafc; }
+html[data-theme="dark"] .field-table-card,
+html[data-theme="dark"] .field-table-toggle { background: #111827; color: #e5e7eb; }

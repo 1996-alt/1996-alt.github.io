@@ -17,6 +17,8 @@
 //   checkAppUpdate() -> Promise<{currentVersionCode,androidVersionCode,androidVersionName,updateAvailable}>
 //   applyWebUpdate() -> Promise<boolean>    true 表示宿主已接管网页资源切换与重载
 //   openApkUpdate() -> Promise<boolean>     仅由用户操作触发，true 表示已打开原生升级界面
+//   importFile({accept}) -> Promise<{name,mime,size,data}|null>  data 为 data URL；取消返回 null
+//   handleBack() -> Promise<boolean>       true 表示网页或宿主已消费返回手势
 //
 // 宿主可通过 JS 包装层把回调/JSON 转成上述 Promise 和对象，仅对受信任的应用页面注入。
 // 存储须校验路径归属，禁止绝对路径、跨工程和目录穿越。写入应在原子落盘后才成功返回。
@@ -140,10 +142,16 @@ window.CoatingNativeBridge=(()=>{
     if(value.data)return asData(value.data);
     return '';
   }
+  function unwrap(value){
+    if(typeof value!=='string')return value;
+    const text=value.trim();
+    if(!text||(text[0]!=='{'&&text[0]!=='['))return value;
+    try{return JSON.parse(text);}catch{return value;}
+  }
   async function nativeCall(name,args,fallback){
     detect();
     try{
-      if(native?.kind==='bridge'&&typeof native.api[name]==='function')return await native.api[name](...args);
+      if(native?.kind==='bridge'&&typeof native.api[name]==='function')return unwrap(await native.api[name](...args));
       if(native?.kind==='capacitor')return await capacitorCall(name,args);
     }catch(e){emit({type:'fallback',name,message:e.message});}
     return fallback();
@@ -210,7 +218,7 @@ window.CoatingNativeBridge=(()=>{
     detect();
     try{
       if(native?.kind==='bridge'&&typeof native.api.quota==='function'){
-        const q=await native.api.quota();
+        const q=unwrap(await native.api.quota());
         if(q&&Number.isFinite(q.quota))return {usage:q.usage||0,quota:q.quota,free:q.free??(q.quota-(q.usage||0)),source:'native'};
       }
     }catch(e){emit({type:'fallback',name:'quota',message:e.message});}
@@ -221,7 +229,7 @@ window.CoatingNativeBridge=(()=>{
   }
   async function pickImage(options={}){
     const api=bridge();
-    if(typeof api?.pickImage==='function')return api.pickImage(options);
+    if(typeof api?.pickImage==='function')return unwrap(await api.pickImage(options));
     if(capacitor()?.Camera?.getPhoto)return capacitorCall('pickImage',[options]);
     return null;
   }
@@ -275,6 +283,57 @@ window.CoatingNativeBridge=(()=>{
   const checkAppUpdate=()=>updateCall('checkAppUpdate',null);
   const applyWebUpdate=()=>updateCall('applyWebUpdate',false);
   const openApkUpdate=()=>updateCall('openApkUpdate',false);
+  async function importFile(options={}){
+    const api=bridge();
+    if(typeof api?.importFile==='function'){
+      try{return unwrap(await api.importFile(options))||null;}
+      catch(e){emit({type:'fallback',name:'importFile',message:e?.message});}
+    }
+    if(typeof document==='undefined')return null;
+    return new Promise(resolve=>{
+      const input=document.createElement('input');
+      input.type='file';input.accept=options.accept||'*/*';input.hidden=true;
+      const finish=value=>{input.remove();resolve(value);};
+      input.addEventListener('change',()=>{
+        const file=input.files&&input.files[0];
+        if(!file){finish(null);return;}
+        const reader=new FileReader();
+        reader.onload=()=>finish({name:file.name,mime:file.type||'application/octet-stream',size:file.size,data:reader.result});
+        reader.onerror=()=>finish(null);
+        reader.readAsDataURL(file);
+      });
+      input.addEventListener('cancel',()=>finish(null));
+      document.body.append(input);input.click();
+    });
+  }
+  const backHandlers=[];
+  function onBack(fn){
+    if(typeof fn!=='function')return ()=>{};
+    backHandlers.push(fn);
+    return ()=>{const i=backHandlers.indexOf(fn);if(i>=0)backHandlers.splice(i,1);};
+  }
+  async function handleBack(){
+    for(const fn of backHandlers.slice()){
+      try{if(await fn())return true;}catch{}
+    }
+    if(typeof document!=='undefined'){
+      const dialog=document.querySelector('dialog[open]');
+      if(dialog){dialog.close();return true;}
+      const more=document.getElementById('pwaMore');
+      if(more?.classList.contains('open')){
+        more.classList.remove('open');
+        document.querySelector('[data-pwa="more"]')?.setAttribute('aria-expanded','false');
+        return true;
+      }
+      const shade=document.getElementById('shade');
+      if(shade&&!shade.hidden){document.getElementById('closeRail')?.click();return true;}
+    }
+    const api=bridge();
+    if(typeof api?.handleBack==='function'){
+      try{return unwrap(await api.handleBack())===true;}catch(e){emit({type:'fallback',name:'handleBack',message:e?.message});}
+    }
+    return false;
+  }
   function diagnostics(){
     detect();
     const api=bridge(),plugins=capacitor(),fs=plugins?.Filesystem;
@@ -285,7 +344,8 @@ window.CoatingNativeBridge=(()=>{
     };
     const capabilities={};
     for(const name of ['readAttachment','writeAttachment','deleteAttachment','listAttachments','quota',
-      'pickImage','exportFile','shareFile','requestPermission','onLifecycle','checkAppUpdate','applyWebUpdate','openApkUpdate']){
+      'pickImage','exportFile','shareFile','requestPermission','onLifecycle','checkAppUpdate','applyWebUpdate','openApkUpdate',
+      'importFile','handleBack']){
       capabilities[name]=typeof api?.[name]==='function'||(native?.kind==='capacitor'&&typeof cap[name]==='function');
     }
     return {engine,detail,native:!!native,bridge:!!api,capacitor:!!plugins,capabilities,mirror:{...mirror},
@@ -307,6 +367,7 @@ window.CoatingNativeBridge=(()=>{
   w.CoatingStorageAdapter={
     ready,detect,diagnostics,readAttachment,writeAttachment,mirrorAttachment,deleteAttachment,listAttachments,
     quota,pickImage,exportFile,exportBlob,shareFile,requestPermission,onLifecycle,checkAppUpdate,applyWebUpdate,openApkUpdate,
+    importFile,handleBack,onBack,
     path:(scope,owner,id)=>scope==='working-copy'?'working-copies/'+owner+'/attachments/'+id:'projects/'+owner+'/attachments/'+id
   };
   return w.CoatingStorageAdapter;
