@@ -17,13 +17,13 @@ const FILES={
   "assets/mobile-pwa.css": "1d8e25826c408bf53f1d2c8fc2bf6d4480dfdfa78a702b7afe5054166a4fbb74",
   "assets/mobile-pwa.js": "abf9cf9c4f34526716a77a0ede092815d9eb1892c1d1178fd378e53bfd32c66b",
   "assets/amine-refs.js": "a7fa484c83c77849b83c1d14b4614a88a5760bf5e2b1071f970bf5250cb586e4",
-  "assets/analysis-desk.js": "abe451b2bc9ca4b4494f4b106ca888a9405db815050349b9a6ae6b717ac06da5",
+  "assets/analysis-desk.js": "06cf5ee0e8596d7f33e287b47f98200f61781a33cb63005da7f48cb4a0cade68",
   "assets/analysis-model.js": "27aec48a94048f8222a2c47bdfaddf97d88d257ff7d8906483c7a141afe9e5d1",
   "assets/analysis.css": "16558c593d9b45ad7d14c6b7520cdaf0d4281b92405cb03f945675b5427743b2",
   "assets/app-180.png": "30ec812d18ff2a87e7f46245df6a43e984ca72e7373eab3de908d8ed801ac1bf",
   "assets/app-192.png": "a9b48923c1e7b134e931aa87b91ad87d856b44e2b79c773b256e8eedecb8d3e7",
   "assets/app-512.png": "46ed2eb2b3f87646cc3ce40aa155b6c42f7f62453aa1eca00ec7da142454660a",
-  "assets/app.min.js": "5fa279a8025e58165f8e8ca8fe9d5a62a1f60aa754aed96694ba62e622c8dbbe",
+  "assets/app.min.js": "6e15e6ef246ab6b40ef8af4ac2fa1fffc914c5d7f86533e44d26fe0be01cc7d6",
   "assets/calc-cockpit-link.js": "a3027af1412ef8c270fbf05b1b8fff6cfc4179c462dcc807ee9081702a53973a",
   "assets/calculators-chem.js": "578cdaa91253f9d378b430bb08463ffa6e345df5ff4833423f77ebfbcb719469",
   "assets/calculators-industry.js": "ba642ded668579c094976c61679b7431c677446160c3308c965b87f6d0588dc7",
@@ -112,21 +112,22 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "f2d352f0e58e159e0b6213bf18f055a44abf18dd1f988401dabe0a73902734f6",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "be43d04267c97810a60ecbdded1ae003494f362a74639f2600167f021cae033c",
+  "assets/version.min.js": "e2bb6f4eaf0c3f549147046f60449e84fc7f5ae86cd380fc8fb4ba4fca51eac3",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
-  "assets/workspace.css": "6df0b56c36348b1ad66de277647fdf98ed30b61afdc9d1817bbd96e336ead085",
+  "assets/workspace.css": "612b1d0831dcbcfd743c538664b0c80c1b35df11f1694fdda23897fdb2ebe8a2",
   "assets/workspace-ui.js": "d9061a95c07e8a26791a38c92ebcdfe9854e8900f522d2c0d528423ae8c536ff",
   "assets/vhb.css": "f97a4b86d4f1ef161718644a4f6dcdff1f795ce07aa5930ed42830d8830ec34a",
   "assets/waterborne.js": "a661a561ac60efb8f16921f6b6f9d01b43bb73d3437c95bcdc344e3470c7d272",
-  "assets/calc-xlsx.js": "dcd5d08c5991852ca478440a1a869ed754c52a5835932da9912637eacaebefb1",
-  "assets/xlsx-lite.min.js": "4654d5b87eff93c1ffe99a0dcd3cf41e486330de9dda5a419fca39a34364a350",
+  "assets/calc-xlsx.js": "0018e6f266e700ef7a5bca1e167113e0893b9e16b61bb769987e12658525a8f7",
+  "assets/lineage-tracker.js": "2466f709901ddae4b6515f9148601a51ac84153a189bbb711b3093524c858cbe",
+  "assets/xlsx-lite.min.js": "40c90d33888ffa30641f93b6d79611506646889b529099c68847f7eb868366e3",
   "charts/solvent-lel.html": "1ed22d0f046cf15cb27fafd385e0142a89802e76c391c8e631549fce258b7ca6",
-  "index.html": "934a33a03c87b1ee366380357cd25ef63d19fc2d27c2ff4fb583318d3b24d167",
+  "index.html": "46d6505fc231c2ccaaa6236809cb584f241333219d1846d35fa08529a49ec224",
   "integrated.html": "fcaff2f17216cb4f4781c8c4e4315f64f1646c7a178f69a36fbe07e82767a3ff",
   "twin/coating-line-cockpit.html": "8250e7e84e7e632fd6c321680c0ebc63b3c5bf461a6b26737bbcc7daeabcce57"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'73395d79a522b2a9693d';
+const CACHE=PREFIX+'c00754755b269ab585ac';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');

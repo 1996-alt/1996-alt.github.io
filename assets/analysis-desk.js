@@ -447,8 +447,8 @@
         const saved=await w.Projects.ensureSaved({verifyFiles:true});
         w.Projects.verifySaved(saved);
         if(!actions.isConnected||document.body.dataset.view!=='analysis')return;
-        render('analysis');
-        fn(host.querySelector('.ax-report'));
+        const run=()=>{render('analysis');fn(host.querySelector('.ax-report'));};
+        if(w.LineageTracker?.guardExport)w.LineageTracker.guardExport(run);else run();
       }catch(e){alert('请先完成工程保存。'+e.message);}
     };
     button(actions,'打印 / 存为 PDF',()=>exportReport(()=>w.print()));
@@ -544,6 +544,7 @@
     if(w.Projects.live()||id==='dashboard')w.Projects.header(host);
     if(!w.Projects.live()&&id!=='projects')txt(host,'临时工作区 · 刷新前请在「工程项目」建档。独立保存的试验和路线保留在本机。');
     ({selectmix:selection.selectmix,evaluate:selection.evaluate,projects:w.Projects.projects,trace:w.Projects.trace,compare,reverse,quality,analysis:report,...decisions.views,...engineering.views})[id](host);
+    w.LineageTracker?.decorate(host);
   }
   function applied(g){
     const pending=space().pending;
