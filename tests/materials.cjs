@@ -31,7 +31,7 @@ for (const r of rows){
   }
 }
 assert.equal(rows.length,800);
-assert.equal(count,1047);
+assert.equal(count,1092);
 assert.equal(find('BA').length,2);
 assert.equal(find('PMA').length,1);
 assert.equal(find('PM')[0].cas,'107-98-2');
@@ -46,7 +46,7 @@ assert.equal(find('nBA',w.SOLVENTS)[0].lel,1.2);
 assert.equal(find('nBA',w.SOLVENTS)[0].props.lelAlt[0],1.7);
 assert.equal(w.SOLVENTS.filter(s=>s.dry).length,40);
 assert.equal(w.SOLVENTS.filter(s=>s.safety).length,57);
-assert.equal(w.SOLVENTS.filter(s=>s.lhv).length,37);
+assert.equal(w.SOLVENTS.filter(s=>s.lhv).length,49);
 assert.equal(w.SOLVENTS.filter(s=>s.props.kb).length,3);
 for(const s of w.SOLVENTS.slice(0,14)){
   for (const k of ['rho','ev','bp','vis','st','eps','vp','hsp','mw','mp','cp']) assert.ok(s.props[k],s.name+' '+k);
@@ -239,6 +239,6 @@ for(const [grade,rho] of [['BYK-333',1.04],['DISPERBYK-180',1.08],['BYK-028',1.0
   assert.ok(!choices.some(c=>c.r===r&&['glue','glueuse','solid'].includes(c.tool)));
   close(result('units',{...pick(grade,'units')[1],val:10},'质量'),rho*10);
 }
-assert.equal(links,4460);
+assert.equal(links,4477);
 assert.equal(new Set(choices.map(c=>c.tool)).size,32);
 console.log('物性校验通过。'+count+' 个来源字段，'+links+' 个材料带入选项，32 项工具，混合跨页与新旧表往返通过。');

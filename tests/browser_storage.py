@@ -20,7 +20,7 @@ def exercise(browser,url,local=True):
   p.goto(url,timeout=60000)
   unlock(p)
   p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=90000)
-  assert p.evaluate('APP_VERSION.v').endswith('public-17.1.0')
+  assert p.evaluate('APP_VERSION.v').endswith('public-17.2.0')
   return p
  p=new()
  def hit(name,scope=None):

@@ -159,7 +159,7 @@
     if(!n) return {...c.values};
     return Object.fromEntries(Object.entries(c.values).map(([k,v])=>[k.replace(/\d+$/,String(n)),v]));
   }
-  let api,host,notes,active=[],picker,line,mixNote;
+  let api,host,notes,active=[],picker,line,mixNote,transferNote;
   const rowTools=['solvmix','glue','glueuse','pvc'];
   function assign(c,fromCard,chosen){
     if(fromCard) api.open(c.tool);
@@ -240,6 +240,17 @@
     }
     if(c.tool==='units'&&['kg','liter','mol','len'].includes(values.kind)) delete refs.val;
     active.push({c,values:refs,channel,row});
+    const before={};
+    for(const f of tools[c.tool].fields){
+      const el=field(f.k);
+      if(el) before[f.k]=el.value;
+    }
+    const updated=Object.keys(values).filter(k=>field(k));
+    const retained=tools[c.tool].fields.filter(f=>!(f.k in values)&&before[f.k]!=null&&String(before[f.k])!=='');
+    transferNote={
+      updated:updated.map(k=>(tools[c.tool].fields.find(f=>f.k===k)?.label||k)+'＝'+values[k]),
+      retained:retained.map(f=>f.label+'＝'+before[f.k])
+    };
     api.apply(values);
     const blank=Object.keys(values).find(k=>values[k]===''&&field(k)?.type==='number');
     if(blank)field(blank).focus();
@@ -331,7 +342,7 @@
   }
   function mount(calc,saved){
     host=byId('materialLink'); host.replaceChildren();
-    active=saved?.active||[]; line=picker=notes=null; mixNote=saved?.mixNote||null;
+    active=saved?.active||[]; line=picker=notes=null; mixNote=saved?.mixNote||null; transferNote=saved?.transferNote||null;
     const list=choices.filter(c=>c.tool===calc.id&&!(calc.id==='epoxy'&&c.r.ahew));
     host.hidden=!list.length;
     if(host.hidden) return;
@@ -425,6 +436,10 @@
     notes.replaceChildren();
     if(mixNote&&!Object.entries(mixNote.values).every(([k,value])=>String(v[k])===String(value)))mixNote=null;
     if(mixNote)add(notes,'p',mixNote.names+'。'+mixNote.info,'mix-transfer-note');
+    if(transferNote){
+      add(notes,'p','本次更新字段：'+(transferNote.updated.join('；')||'无')+'。','mat-transfer-updated');
+      add(notes,'p','仍保留用户原值的字段：'+(transferNote.retained.join('；')||'无')+'。未映射字段不会被静默覆盖。','mat-transfer-keep');
+    }
     const seen=new Set();
     function note(r,info,url){
       const id=r.name+info;
@@ -496,5 +511,5 @@
     mixNote={...note,values:{solid:t.values.solid,rho:t.values.rho}};
     api.apply(t.values);
   }
-  window.MaterialTools={fromGrade,fromMeasurement,snapshot:()=>({active,mixNote}),choices,transfer,batchTargets,batchLinks,densityLinks,resultLinks,connect:x=>{api=x;},show:r=>api.show(r),actions,mount,reflect,payload};
+  window.MaterialTools={fromGrade,fromMeasurement,snapshot:()=>({active,mixNote,transferNote}),choices,transfer,batchTargets,batchLinks,densityLinks,resultLinks,connect:x=>{api=x;},show:r=>api.show(r),actions,mount,reflect,payload};
 })();

@@ -41,22 +41,22 @@
   add('623-53-0','碳酸甲乙酯','EMC / Ethyl methyl carbonate','锂电电解液常用线性碳酸酯。','公开 SDS 未给出相对挥发速率，本条不参与依赖挥发速率的对照。',{
     mw:source('Carl Roth · 碳酸甲乙酯 SDS §3','https://www.carlroth.com/medias/SDB-220H-MT-EN.pdf')(104.1,'摩尔质量'),
     rho:emc(1.013,'20 ℃'),bp:emc(101,'992 hPa，ECHA'),mp:emc(-55,'熔点'),
-    fp:emc(20.5,'1.013 hPa，ECHA'),vp:emc(4.3,'25 ℃，原表 43 hPa'),vis:emc(0.7,'20 ℃')
+    fp:emc(20.5,'1013 hPa（1.013 bar，常压），ECHA；Carl Roth SDS 原文写作 1.013 hPa，按常压更正；杯型未注明'),vp:emc(4.3,'25 ℃，原表 43 hPa'),vis:emc(0.7,'20 ℃')
   });
   add('108-32-7','碳酸丙烯酯','PC / Propylene carbonate / 碳酸亚丙酯','高沸点环状碳酸酯，供锂电和慢干涂层比较。','Eastman 表列相对挥发速率 <0.005。对照采用该上限，不能当作实测单值。',{
     mw:east(102.09,'摩尔质量'),rho:east(1.2,'20 ℃，原表 kg/L'),
-    bp:east(242,'760 mmHg'),fp:east(135,'原表 275 ℉'),
+    bp:east(242,'760 mmHg'),fp:east(135,'Pensky-Martens 闭杯，原表 275 ℉，脚注 p'),
     ev:east(0.005,rate+'，原表 <0.005，对照取上限')
   });
   add('97-64-3','乳酸乙酯','Ethyl lactate / 2-羟基丙酸乙酯','生物基酯类溶剂，供油墨和涂层开放时间比较。','密度和沸点取 Eastman 表。',{
     mw:east(118.13,'摩尔质量'),rho:east(1.03,'20 ℃，原表 kg/L'),
-    bp:east(152,'760 mmHg'),fp:east(57.8,'原表 136 ℉'),
+    bp:east(152,'760 mmHg'),fp:east(57.8,'Setaflash，原表 136 ℉，脚注 i'),
     ev:east(0.2,rate),vis:east(2.8,'20 ℃')
   });
   const cyr=source('Carl Roth · 二氢左旋葡萄糖酮 SDS §9','https://www.carlroth.com/medias/SDB-1E89-DE-EN.pdf');
   add('53716-82-8','二氢左旋葡萄糖酮','Cyrene / Dihydrolevoglucosenone','生物基偶极非质子溶剂，供 NMP 与 DMF 替代比较。','公开 SDS 未给出相对挥发速率和爆炸极限，缺项留空。',{
     mw:source('Carl Roth · 二氢左旋葡萄糖酮 SDS §3','https://www.carlroth.com/medias/SDB-1E89-DE-EN.pdf')(128.1,'摩尔质量'),
-    rho:cyr(1.25,'20 ℃，ECHA'),bp:cyr(227,'1.007 hPa，ECHA'),fp:cyr(108,'闭杯，ECHA'),
+    rho:cyr(1.25,'20 ℃，ECHA'),bp:cyr(227,'1007 hPa（1.007 bar，常压），ECHA；Carl Roth SDS 原文写作 1.007 hPa，按常压更正'),fp:cyr(108,'闭杯，ECHA'),
     vis:cyr(14.5,'20 ℃'),vp:cyr(0.028,'25 ℃，原表 28 Pa')
   });
   add('78-59-1','异佛尔酮','Isophorone / 3,5,5-三甲基-2-环己烯-1-酮','高沸点酮类溶剂，供卷材涂料和油墨比较。','爆炸极限取 ICSC。',{
@@ -87,7 +87,7 @@
   });
   const methf=source('Merck · 2-甲基四氢呋喃 SDS §9','https://www.merckmillipore.com/Web-INTL-Site/en_US/-/USD/ShowDocument-File?Country=GB&DocumentId=845103_SDS_GB_EN.PDF&DocumentType=MSD&DocumentUID=698531&Language=EN&Origin=null&ProductSKU=MDA_CHEM-845103');
   add('96-47-9','2-甲基四氢呋喃','2-MeTHF / 2-Methyltetrahydrofuran','生物基醚类溶剂，供四氢呋喃替代比较。','可形成过氧化物。相对挥发速率取 International Furan Chemicals 产品数据表。',{
-    mw:methf(86.13,'分子量'),rho:methf(0.855,'20 ℃'),bp:methf(78,'1.013 hPa，ECHA'),
+    mw:methf(86.13,'分子量'),rho:methf(0.855,'20 ℃'),bp:methf(78,'1013 hPa（1.013 bar，常压），ECHA；Merck SDS 原文写作 1.013 hPa，按常压更正'),
     fp:methf(-10,'闭杯'),lel:methf(1.2,air),uel:methf(5.7,air),
     ev:source('International Furan Chemicals · 2-MeTHF 数据表','https://www.furan.com/assets/uploads/2025/03/DSH-007-2-Methyltetrahydrofuran-v-008.pdf')(4.2,rate)
   });

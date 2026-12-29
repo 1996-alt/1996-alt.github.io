@@ -65,6 +65,37 @@
     }
     window.MaterialTools.actions(card,p);
   }
+  function caliber(value,cond){
+    const text=String(cond||'')+' '+String(value??'');
+    if(/现场实测|批次实测/.test(text)) return '现场实测';
+    if(/典型/.test(text)) return '典型值';
+    if((typeof value==='string'&&/[–\-~至]/.test(value))||/范围|区间|沸程/.test(text)) return '范围';
+    return '单值';
+  }
+  function formKind(r){
+    if(!['助剂','固化剂','树脂','光引发剂','UV 树脂'].includes(r.kind)) return '';
+    const blob=[r.use,r.limit,r.cat,...(r.kv||[]).flat()].join(' ');
+    const solid=Number.isFinite(r.solid)?r.solid:Number.isFinite(r.nv)?r.nv:null;
+    if(r.dryAdd||solid===100||/纯物质|无溶剂液体|干粉|粉体/.test(blob)) return '纯物质';
+    if((solid!=null&&solid<100)||/溶液|乳液|分散体|商品液|制剂|溶剂型|含水/.test(blob)) return '商品液 / 制剂';
+    return '形态待核，勿默认按 100% 纯物质';
+  }
+  function decorate(card,r){
+    const form=formKind(r);
+    if(form){
+      const p=add(card,'p',null,'mat-form');
+      add(p,'strong',form);
+      const bits=[];
+      if(Number.isFinite(r.solid)) bits.push('质量固含 / 不挥发分 '+r.solid+'%');
+      if(Number.isFinite(r.active)) bits.push('有效成分 '+r.active+'%');
+      if(Number.isFinite(r.nv)&&r.nv!==r.solid) bits.push('不挥发分 '+r.nv+'%');
+      if(bits.length) add(p,'span','　'+bits.join(' · '));
+      else add(p,'span','　有效成分或固含未在公开资料中给出单值，带入计算前请核 TDS。');
+    }
+    if(r.kind==='颜料'||r.kind==='填料'||r.pigment){
+      add(card,'p','此处为颗粒/材料真密度，松装、振实或压实密度不能替代颗粒密度用于体积固含/配方计算','mat-warning mat-density-note');
+    }
+  }
   function details(card,r,open){
     const d=add(card,'details',null,'mat-details');
     d.open=open;
@@ -87,7 +118,7 @@
         const line=add(d,'div',null,'prop-line');
         add(line,'span',title);
         add(line,'b',v+' '+unit);
-        add(line,'small',cond);
+        add(line,'small',caliber(v,cond)+' · '+cond);
         link(line,source,url);
         for(const [title,ref] of r.heatRefs?.[key]||[]) link(line,title,ref);
         if(key==='lhv'&&cond.includes('44.004')) link(line,'NIST · 水的气液生成焓','https://webbook.nist.gov/cgi/cbook.cgi?Name=water&cTC=on&cTG=on');
@@ -104,7 +135,7 @@
       if(d.childElementCount>1)return;
       const dl=add(d,'dl',null,'tds-kv');
       for(const [label,value] of r.kv){
-        add(dl,'dt',label);add(dl,'dd',value);
+        add(dl,'dt',label);add(dl,'dd',caliber(value,label+' '+value)+' · '+value);
       }
       const files=add(d,'div',null,'mat-files');
       link(files,r.source,r.url);
@@ -204,6 +235,7 @@
       if((water||selecting)&&r.grade&&r.kv)compare.pick(card,r);
       if(reasons?.get(r))add(card,'p',reasons.get(r),'pl-info');
       add(card,'p',r.kv?r.mfr+' · '+r.cat:r.alias,'mat-alias');
+      decorate(card,r);
       if(!r.kv||hits.length!==1)add(card,'p',summary(r),'mat-data');
       if(r.use!==r.cat&&r.use!=='用于比较溶解、挥发与干燥特性。')add(card,'p',r.use);
       if(r.limit!=='同一物质的不同牌号和温度可能有差异。')add(card,'p',r.limit,'mat-limit');

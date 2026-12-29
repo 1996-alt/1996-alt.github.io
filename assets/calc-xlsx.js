@@ -171,9 +171,14 @@ window.CalcExcel=(()=>{
   function inspectClassic(calc,grid,sheet){
     if(grid[0]?.[3]!==tag||grid[0]?.[2]!==calc.id)throw Error('请选择「'+calc.name+'」的参数模板。');
     if(grid[2]?.[6]!=='参数键'||keys.some((_,i)=>grid[2]?.[i+2]!=='第 '+(i+1)+' 组'))throw Error('表头已变化，请重新下载本工具模板。');
+    const alias=f=>f.k==='solid'&&calc.id==='coat'?['质量固含（wt%）','固含量 C']: [f.label];
     for(const [i,f] of calc.fields.entries()){
       const r=grid[i+3];
-      if(!r||r[6]!==f.k||text(r[0])!==text(f.label)||text(r[1])!==text(f.unit))
+      if(!r){
+        grid[i+3]=[f.label,f.unit||'',String(f.def??''),String(f.def??''),String(f.def??''),'',f.k];
+        continue;
+      }
+      if(r[6]!==f.k||!alias(f).includes(text(r[0]))||text(r[1])!==text(f.unit||''))
         throw Error('第 '+(i+4)+' 行参数或单位不符，请使用当前模板。');
     }
     if(grid.some((r,i)=>r.slice(7).some(text)||i>=calc.fields.length+3&&r.slice(1).some(text)))
@@ -187,7 +192,9 @@ window.CalcExcel=(()=>{
       for(const [i,f] of calc.fields.entries()){
         const r=grid[i+3];
         const key=fmt.keyCol>=0?r?.[fmt.keyCol]:f.k;
-        if(!r||text(key)!==f.k||text(r[0])!==text(f.label)||text(r[1])!==text(f.unit))
+        const labels=f.k==='solid'&&calc.id==='coat'?['质量固含（wt%）','固含量 C']:[f.label];
+        if(!r){grid[i+3]=[f.label,f.unit||'',...fmt.cols.map(()=>String(f.def??'')),f.k]; continue;}
+        if(text(key)!==f.k||!labels.includes(text(r[0]))||text(r[1])!==text(f.unit||''))
           throw Error('第 '+(i+4)+' 行参数或单位不符，请使用当前模板。');
       }
     }
@@ -288,15 +295,35 @@ window.CalcExcel=(()=>{
     rows.sort((a,b)=>Number(b.hi)-Number(a.hi)||a.k.localeCompare(b.k,'zh-CN'));
     return rows;
   }
+  function stampUtc8(){
+    return new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'})+' UTC+8';
+  }
+  function exportMeta(extra={}){
+    const projectId=w.Projects?.scope?.()||'draft';
+    const projectName=w.Projects?.live?.()?.name||'临时工作区草稿';
+    const lineage=w.LineageTracker?.load?.();
+    const source=(lineage?.entities||[]).slice(0,3).map(x=>[x.entityType,x.sourceLabel||x.entityId,x.sourceVersion||x.version].filter(Boolean).join('/')).join('；')||'未记录';
+    return [
+      ['导出时间',stampUtc8()],
+      ['站点版本号',w.APP_VERSION?.v||''],
+      ['当前工程名',projectName],
+      ['工程 ID',projectId],
+      ['来源配方/材料版本',source],
+      ['导入源文件名',extra.fileName||lastFileName||'未导入文件'],
+      ['是否中途取消',extra.cancelled||lastCancelled?'是':'否']
+    ];
+  }
+  let lastFileName='', lastCancelled=false;
   function reportRows(calc,summary){
     const rows=[['工作表','单元格','行号','列号','组名','字段名','级别','原因']];
     for(const x of summary.issues||[])rows.push([x.sheet,x.cell,x.row,x.col+1,x.group,x.field,x.level==='warn'?'警告':'失败',x.reason]);
     if(rows.length===1)rows.push(['—','—','—','—','—','—','通过','全部组通过校验']);
     rows.unshift([calc.name,'校验报告',w.APP_VERSION.v,'总组数',summary.total,'通过',summary.pass,'警告',summary.warn,'失败',summary.fail]);
+    rows.unshift(...exportMeta(summary));
     return rows;
   }
   function statsRows(calc,stats){
-    const rows=[[calc.name,'批量汇总与异常统计',w.APP_VERSION.v],
+    const rows=[...exportMeta(),[calc.name,'批量汇总与异常统计',w.APP_VERSION.v],
       ['指标','单位','有效样本数 n','均值 Mean','标准差 SD','最小值 Min','最大值 Max','极差 Range','异常组']];
     for(const s of stats)rows.push([s.k,s.u,s.n,round(s.mean),round(s.sd),round(s.min),round(s.max),round(s.range),s.outliers.map(o=>o.group+'='+round(o.n)).join('；')||'无']);
     rows.push([]);
@@ -306,7 +333,7 @@ window.CalcExcel=(()=>{
   }
   const round=x=>Number.isFinite(x)?Number(x.toPrecision(8)):x;
   function results(calc,groups,extra){
-    const rows=[[calc.name,'计算结果',w.APP_VERSION.v],['导出时间',new Date().toLocaleString('zh-CN'),'按工具显示精度','仅含有效参数','请核对单位'],
+    const rows=[...exportMeta(extra||{}),[calc.name,'计算结果',w.APP_VERSION.v],['导出时间',stampUtc8(),'按工具显示精度','仅含有效参数','请核对单位'],
       ['结果项目','单位',...groups.map(g=>g.name||('第 '+(g.index+1)+' 组'))]];
     const lines=new Map();
     groups.forEach((g,i)=>{
@@ -339,8 +366,8 @@ window.CalcExcel=(()=>{
     const detail={sheetName:'计算结果',rows,styled:true,widths:[38,18,...groups.map(()=>34)],headerRows};
     if(!extra)return X.write(rows,{sheetName:'计算结果',styled:true,widths:[38,18,34,34,34],headerRows});
     const book=[{...detail}];
-    if(extra.stats)book.push({sheetName:'批量汇总与异常统计',rows:statsRows(calc,extra.stats),styled:true,headerRows:[1,2]});
-    if(extra.report)book.push({sheetName:'校验报告',rows:reportRows(calc,extra.report),styled:true,headerRows:[1,2]});
+    if(extra.stats)book.push({sheetName:'批量汇总与异常统计',rows:statsRows(calc,extra.stats),styled:true,headerRows:[1,8,9]});
+    if(extra.report)book.push({sheetName:'校验报告',rows:reportRows(calc,{...extra.report,fileName:extra.fileName,cancelled:extra.cancelled}),styled:true,headerRows:[1,8,9]});
     return X.writeBook?X.writeBook(book):X.write(rows,{sheetName:'计算结果',styled:true,widths:[38,18,34,34,34],headerRows});
   }
   function scopeId(){return w.Projects?.scope?.()||'draft';}
@@ -545,8 +572,8 @@ window.CalcExcel=(()=>{
       try{
         if(kind==='结果'&&(pending()||document.querySelector('#calcResult .result-err')))throw Error('请先修正表单中的输入。');
         let data;
-        if(kind==='校验报告')data=X.write(reportRows(calc,reportState||{total:0,pass:0,warn:0,fail:0,issues:[]}),{sheetName:'校验报告',styled:true,headerRows:[1,2]});
-        else if(kind==='结果')data=results(calc,groups||[run(calc,calc.fields.map(f=>current[f.k]),0,false)],groups?.length?{stats:stats||summarize(groups),report:reportState}:null);
+        if(kind==='校验报告')data=X.write(reportRows(calc,{...(reportState||{total:0,pass:0,warn:0,fail:0,issues:[]}),fileName:lastFileName,cancelled:lastCancelled}),{sheetName:'校验报告',styled:true,headerRows:[1,2,8]});
+        else if(kind==='结果')data=results(calc,groups||[run(calc,calc.fields.map(f=>current[f.k]),0,false)],groups?.length?{stats:stats||summarize(groups),report:reportState,fileName:lastFileName,cancelled:lastCancelled}:{fileName:lastFileName,cancelled:lastCancelled});
         else data=template(calc,kind==='空白模板'?null:api.read());
         const filename=calc.name.replace(/[\\/:*?"<>|]/g,'-')+'-'+kind+'.xlsx';
         const blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
@@ -589,6 +616,7 @@ window.CalcExcel=(()=>{
     file.onchange=async()=>{
       const f=file.files[0];file.value='';
       if(!f||!valid()||reading)return;
+      lastFileName=f.name; lastCancelled=false;
       const before=sig();
       reading=load.disabled=true;cancelFlag=false;tell('正在本机校验…');
       progress.hidden=true;report.hidden=true;
@@ -620,11 +648,13 @@ window.CalcExcel=(()=>{
         const state={total:inspected.pending.length,pass:ran.groups.length,warn:0,fail:ran.issues.length,issues:ran.issues,groups:ran.groups};
         reportState=state;
         if(ran.cancelled){
+          lastCancelled=true;
           paintReport(state);
           if(ran.groups.length)applyGroups(ran.groups,state);
           tell('已取消计算 · 保留已完成 '+ran.groups.length+' 组。',true);
           return;
         }
+        lastCancelled=false;
         if(ran.issues.length){
           paintReport(state);
           const first=ran.issues[0];

@@ -5,6 +5,7 @@ from io import BytesIO
 import math
 import os
 import threading
+import time
 
 from openpyxl import load_workbook
 from playwright.sync_api import expect, sync_playwright
@@ -101,15 +102,25 @@ class Calculator:
             assert self.p.evaluate('document.documentElement.scrollWidth <= innerWidth')
 
     def download(self, button):
-        with self.p.expect_download() as event:
+        # Headless Chromium can drop the download event from expect_download after repeated exports.
+        bag = []
+        grab = bag.append
+        self.p.on('download', grab)
+        try:
             control = self.loc(button)
             control.tap() if self.mobile else control.click()
-        item = event.value
-        assert item.suggested_filename.lower().endswith('.xlsx'), item.suggested_filename
-        blob = item.path().read_bytes()
-        item.delete()
-        assert blob.startswith(b'PK')
-        return blob
+            deadline = time.time() + 30
+            while not bag and time.time() < deadline:
+                self.p.wait_for_timeout(50)
+            assert bag, '未收到下载 · ' + (self.loc('#excelMessage').inner_text() if self.loc('#excelMessage').count() else button)
+            item = bag[0]
+            assert item.suggested_filename.lower().endswith('.xlsx'), item.suggested_filename
+            blob = item.path().read_bytes()
+            item.delete()
+            assert blob.startswith(b'PK')
+            return blob
+        finally:
+            self.p.remove_listener('download', grab)
 
     def form(self):
         return self.p.evaluate("""()=>Object.fromEntries([...document.querySelectorAll('#calcForm [data-key]')]
@@ -159,19 +170,32 @@ def round_trip(app):
             assert rows == app.results()
             exported = sheet(app.download('#excelResults'))
             lines = list(exported.values)
-            assert lines[3 + len(rows)][0] == '输入参数'
-            for i, (label, unit, value) in enumerate(rows, start=3):
+            head = next(i for i, line in enumerate(lines) if line and line[0] == '结果项目')
+            assert lines[head + 1 + len(rows)][0] == '输入参数'
+            for i, (label, unit, value) in enumerate(rows, start=head + 1):
                 line = lines[i]
                 assert line[0] == label and (line[1] or '') == unit and same(line[2], value), (i, line, label, unit, value)
                 assert all(x is None for x in line[3:])
+            flat = '\n'.join('|'.join('' if x is None else str(x) for x in line) for line in lines[:head])
+            for need in ('导出时间', 'UTC+8', '站点版本号', '当前工程名', '工程 ID', '来源配方/材料版本', '导入源文件名', '是否中途取消'):
+                assert need in flat, need
             assert any(line[0] == '计算式' and line[2] for line in lines)
             assert any(line[0] == '备注' and line[2] for line in lines)
             if t['legacy']:
                 assert any(line[0] == '示例提示' for line in lines)
-                with app.p.expect_download() as event:
+                legacy_bag = []
+                grab_legacy = legacy_bag.append
+                app.p.on('download', grab_legacy)
+                try:
                     bar.get_by_role('button', name='导出 Excel', exact=True).click()
-                legacy = event.value.path().read_bytes()
-                event.value.delete()
+                    deadline = time.time() + 30
+                    while not legacy_bag and time.time() < deadline:
+                        app.p.wait_for_timeout(50)
+                    assert legacy_bag, '未收到旧版导出'
+                    legacy = legacy_bag[0].path().read_bytes()
+                    legacy_bag[0].delete()
+                finally:
+                    app.p.remove_listener('download', grab_legacy)
                 assert sheet(legacy).max_row > 1
                 app.loc('#calcIo > input[type=file]').set_input_files(
                     dict(name='TEST-LEGACY.xlsx', mimeType=MIME, buffer=legacy))

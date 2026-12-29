@@ -26,6 +26,10 @@
 .mat-controls select,.mat-controls input{max-width:260px}
 .mat-notes p,.mat-warning{color:#425468;font-size:13px;line-height:1.6;margin:8px 0;overflow-wrap:anywhere}
 .mat-warning{background:#fff6db;padding:10px 14px;border-radius:9px}
+.mat-form{margin:6px 0;padding:8px 10px;border-radius:9px;background:#eef5ff;color:#1b3f66;font-size:13px;line-height:1.55}
+.mat-form strong{margin-right:4px}
+.mat-density-note{font-weight:600}
+.mat-transfer-keep{color:#7a4b00}
 #materialLink{padding:12px 14px;margin:14px 0;border:1px solid #d7e6f6;background:#f5f9ff;border-radius:13px}
 #materialLink .mat-actions{margin:0}
 #materialLink .mat-notes p:first-child{margin-top:2px}

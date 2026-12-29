@@ -42,8 +42,8 @@ const gradle = read('android-app/app/build.gradle.kts');
 assert.match(gradle, /compileSdk = 36/);
 assert.match(gradle, /targetSdk = 36/);
 assert.match(gradle, /minSdk = 26/);
-assert.match(gradle, /versionCode = 170100/);
-assert.match(gradle, /versionName = "17.1.0"/);
+assert.match(gradle, /versionCode = 170200/);
+assert.match(gradle, /versionName = "17.2.0"/);
 assert.match(gradle, /COATING_STORE_PASSWORD/);
 assert.doesNotMatch(gradle, /storePassword = "[^"]+"/);
 

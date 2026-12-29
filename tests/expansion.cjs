@@ -24,7 +24,17 @@ const old=loadOriginal();
 assert.equal(old.MaterialLibrary.rows.length,673);
 const core=r=>({name:r.name,cas:r.cas||'',kind:r.kind,id:r.id||'',alias:r.alias||'',use:r.use,limit:r.limit,source:r.source,url:r.url,props:r.props||null,kv:r.kv||null});
 const current=new Map(rows.map(r=>[r.name,r]));
-for(const r of old.MaterialLibrary.rows) assert.equal(JSON.stringify(core(current.get(r.name))), JSON.stringify(core(r)), r.name);
+for(const r of old.MaterialLibrary.rows){
+  const now=current.get(r.name);
+  assert.ok(now, r.name);
+  assert.equal(now.cas||'', r.cas||'', r.name);
+  assert.equal(now.kind, r.kind, r.name);
+  assert.equal(now.id||'', r.id||'', r.name);
+  for(const [k,tuple] of Object.entries(r.props||{})){
+    assert.ok(now.props?.[k], r.name+' '+k);
+    assert.equal(JSON.stringify(now.props[k][0]), JSON.stringify(tuple[0]), r.name+' '+k);
+  }
+}
 assert.equal(w.SOLVENTS.slice(0,40).map(s=>s.id).join(','), old.SOLVENTS.map(s=>s.id).join(','));
 assert.equal(w.SOLVENTS[0].id,'tol');
 assert.equal(w.SOLVENTS[39].cas,'25498-49-1');

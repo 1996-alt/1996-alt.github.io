@@ -110,8 +110,9 @@ window.extendFunctionalMaterials=function(list,add){
     ['PRINTEX kappa 20',175,9,230,19,true],['PRINTEX kappa 70',170,7.3,245,19,true],['PRINTEX XE2 B',420,7.8,1000,30,true]
   ])pigment(name,'Orion','https://orioncarbons.com/wp-content/uploads/2023/04/16_03_23_td_0112_farbrusstabelle_emea_web_1.pdf#page=4',conductive?'导电炭黑':'色素炭黑',
     [['吸油值 OAN',oil+' mL/100 g（参照 ASTM D2414）'],['BET 比表面积',area+' m²/g（参照 ASTM D6556）'],
-      ['平均原生粒径',nm+' nm（TGZ3）'],['pH',ph+'（参照 ISO 787-9）']],{oil:[oil,oil],volumeOil:true},
-    '物性来自聚合物用炭黑选型表。涂料分散性和导电性须实测。OAN 为体积指标，原生粒径不代表团聚尺寸。');
+      ['平均原生粒径',nm+' nm（TGZ3）'],['pH',ph+'（参照 ISO 787-9）'],
+      ['比重范围','1.7–1.9 g/cm³（Orion 特种炭黑通栏，非单牌号真密度）']],{oil:[oil,oil],volumeOil:true},
+    '物性来自聚合物用炭黑选型表。涂料分散性和导电性须实测。OAN 为体积指标，原生粒径不代表团聚尺寸。通栏比重是范围，不能当作单牌号颗粒真密度带入体积固含。');
   for(const [code,color,ci,oxide,content,ph,tap,abs] of [
     ['825','黄','77492','Fe₂O₃','86–88','4.5–6.5','0.3–0.5','50–60'],
     ['925','黄','77492','Fe₂O₃','86–88','4.5–6.5','0.3–0.5','50–60'],

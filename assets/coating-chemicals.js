@@ -69,6 +69,9 @@
     rho:ref('BYK · BYK-028 SDS §9','https://www.byk.com/zh/service/regulatory-affairs/ghs-sds?ai%5Bb_rbdownload%5D=download&ai%5Bb_rbmedia%5D=16297#page=4')(1.045,'20 ℃，振动 U 形管')
   },'https://www.byk.com/en/products/additive-guide?ai%5Baction%5D=detail+&ai%5Bd_prodid%5D=2525');
   additive('DISPERBYK-110','润湿分散剂','BYK-110 / 无机颜料分散剂','用于溶剂型体系中二氧化钛等无机颜料的润湿分散。',{
-    rho:ref('BYK · DISPERBYK-110 SDS §9','https://www.byk.com/de/service/regulatory-affairs/ghs-sdb?ai%5Bb_rbdownload%5D=download&ai%5Bb_rbmedia%5D=23711#page=9')(1.025,'20 ℃，振动 U 形管')
+    rho:ref('BYK · DISPERBYK-110 SDS §9','https://www.byk.com/de/service/regulatory-affairs/ghs-sdb?ai%5Bb_rbdownload%5D=download&ai%5Bb_rbmedia%5D=23711#page=9')(1.025,'20 ℃，振动 U 形管'),
+    nv:ref('BYK · DISPERBYK-110 TDS','https://www.byk.com/en/products/additive-guide/disperbyk-110?ai%5Bb_action%5D=download&ai%5Bmedia_id%5D=596')(52,'10 min，150 ℃，典型值'),
+    acid:ref('BYK · DISPERBYK-110 TDS','https://www.byk.com/en/products/additive-guide/disperbyk-110?ai%5Bb_action%5D=download&ai%5Bmedia_id%5D=596')(53,'典型值'),
+    fp:ref('BYK · DISPERBYK-110 TDS','https://www.byk.com/en/products/additive-guide/disperbyk-110?ai%5Bb_action%5D=download&ai%5Bmedia_id%5D=596')(42,'杯型未注明')
   },'https://www.byk.com/en/products/additive-guide/disperbyk-110');
 })();
