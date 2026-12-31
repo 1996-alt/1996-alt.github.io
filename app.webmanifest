@@ -35,11 +35,11 @@
       "url": "./index.html?view=calc"
     },
     {
-      "name": "溶剂与材料",
+      "name": "材料库",
       "url": "./index.html?view=chem"
     },
     {
-      "name": "工程项目",
+      "name": "新建任务",
       "url": "./index.html?view=projects"
     }
   ]

@@ -19,6 +19,9 @@
 //   openApkUpdate() -> Promise<boolean>     仅由用户操作触发，true 表示已打开原生升级界面
 //   importFile({accept}) -> Promise<{name,mime,size,data}|null>  data 为 data URL；取消返回 null
 //   handleBack() -> Promise<boolean>       true 表示网页或宿主已消费返回手势
+//   getRuntimeInfo() -> Promise<{appVersion,versionCode,apiLevel,bridgeVersion}>
+//   checkUpdateUrl() -> Promise<string>    宿主预设的 HTTPS 更新清单地址
+//   handleBackGesture() -> Promise<boolean> 宿主已接入系统返回手势契约
 //
 // 宿主可通过 JS 包装层把回调/JSON 转成上述 Promise 和对象，仅对受信任的应用页面注入。
 // 存储须校验路径归属，禁止绝对路径、跨工程和目录穿越。写入应在原子落盘后才成功返回。
@@ -283,6 +286,38 @@ window.CoatingNativeBridge=(()=>{
   const checkAppUpdate=()=>updateCall('checkAppUpdate',null);
   const applyWebUpdate=()=>updateCall('applyWebUpdate',false);
   const openApkUpdate=()=>updateCall('openApkUpdate',false);
+  async function getRuntimeInfo(){
+    const api=bridge();
+    if(typeof api?.getRuntimeInfo==='function'){
+      try{
+        const info=unwrap(await api.getRuntimeInfo());
+        if(info&&typeof info==='object')return info;
+      }catch(e){emit({type:'fallback',name:'getRuntimeInfo',message:e?.message});}
+    }
+    return {
+      appVersion:(w.APP_VERSION&&w.APP_VERSION.v)||'',
+      versionCode:0,
+      apiLevel:0,
+      bridgeVersion:1,
+      runtime:native?'android-bridge':'web'
+    };
+  }
+  async function checkUpdateUrl(){
+    const api=bridge();
+    if(typeof api?.checkUpdateUrl==='function'){
+      try{
+        const url=unwrap(await api.checkUpdateUrl());
+        if(typeof url==='string'&&/^https:\/\//.test(url))return url;
+      }catch(e){emit({type:'fallback',name:'checkUpdateUrl',message:e?.message});}
+    }
+    try{return new URL('version.json',location.href).href;}
+    catch{return 'https://1996-alt.github.io/version.json';}
+  }
+  async function handleBackGesture(){
+    const api=bridge();
+    if(typeof api?.handleBackGesture==='function')return true;
+    return typeof api?.handleBack==='function';
+  }
   async function importFile(options={}){
     const api=bridge();
     if(typeof api?.importFile==='function'){
@@ -345,7 +380,7 @@ window.CoatingNativeBridge=(()=>{
     const capabilities={};
     for(const name of ['readAttachment','writeAttachment','deleteAttachment','listAttachments','quota',
       'pickImage','exportFile','shareFile','requestPermission','onLifecycle','checkAppUpdate','applyWebUpdate','openApkUpdate',
-      'importFile','handleBack']){
+      'importFile','handleBack','getRuntimeInfo','checkUpdateUrl','handleBackGesture']){
       capabilities[name]=typeof api?.[name]==='function'||(native?.kind==='capacitor'&&typeof cap[name]==='function');
     }
     return {engine,detail,native:!!native,bridge:!!api,capacitor:!!plugins,capabilities,mirror:{...mirror},
@@ -367,7 +402,7 @@ window.CoatingNativeBridge=(()=>{
   w.CoatingStorageAdapter={
     ready,detect,diagnostics,readAttachment,writeAttachment,mirrorAttachment,deleteAttachment,listAttachments,
     quota,pickImage,exportFile,exportBlob,shareFile,requestPermission,onLifecycle,checkAppUpdate,applyWebUpdate,openApkUpdate,
-    importFile,handleBack,onBack,
+    importFile,handleBack,onBack,getRuntimeInfo,checkUpdateUrl,handleBackGesture,
     path:(scope,owner,id)=>scope==='working-copy'?'working-copies/'+owner+'/attachments/'+id:'projects/'+owner+'/attachments/'+id
   };
   return w.CoatingStorageAdapter;

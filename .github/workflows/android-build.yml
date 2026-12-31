@@ -1,0 +1,123 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: debug 或 release
+        required: true
+        default: debug
+        type: choice
+        options:
+          - debug
+          - release
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Sync offline assets into Android www
+        run: |
+          node scripts/sync-android-assets.cjs
+          node scripts/sync-android-assets.cjs --check
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android API 36
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Check release signing secrets
+        id: signing
+        if: ${{ inputs.build_type == 'release' }}
+        env:
+          COATING_STORE_FILE: ${{ secrets.COATING_STORE_FILE }}
+          COATING_STORE_PASSWORD: ${{ secrets.COATING_STORE_PASSWORD }}
+          COATING_KEY_ALIAS: ${{ secrets.COATING_KEY_ALIAS }}
+          COATING_KEY_PASSWORD: ${{ secrets.COATING_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in COATING_STORE_FILE COATING_STORE_PASSWORD COATING_KEY_ALIAS COATING_KEY_PASSWORD; do
+            eval "value=\${$name}"
+            if [ -z "$value" ]; then
+              echo "缺少签名 Secret：$name"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "release 构建需要 4 个签名 Secrets 全部齐全：COATING_STORE_FILE、COATING_STORE_PASSWORD、COATING_KEY_ALIAS、COATING_KEY_PASSWORD。"
+            echo "未配置时请改用 debug，或先在仓库 Settings → Secrets 中补齐。已安全中止，不会产出未签名发行包。"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/coating-sign"
+          STORE_PATH="$RUNNER_TEMP/coating-sign/upload.jks"
+          if [ -f "$COATING_STORE_FILE" ]; then
+            cp "$COATING_STORE_FILE" "$STORE_PATH"
+          else
+            echo "$COATING_STORE_FILE" | base64 --decode > "$STORE_PATH"
+          fi
+          echo "STORE_PATH=$STORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Assemble Debug APK
+        if: ${{ inputs.build_type != 'release' }}
+        working-directory: android-app
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: Assemble Release APK and AAB
+        if: ${{ inputs.build_type == 'release' }}
+        working-directory: android-app
+        env:
+          COATING_STORE_FILE: ${{ env.STORE_PATH }}
+          COATING_STORE_PASSWORD: ${{ secrets.COATING_STORE_PASSWORD }}
+          COATING_KEY_ALIAS: ${{ secrets.COATING_KEY_ALIAS }}
+          COATING_KEY_PASSWORD: ${{ secrets.COATING_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease :app:bundleRelease --stacktrace
+
+      - name: Collect artifacts and SHA-256
+        run: |
+          mkdir -p dist
+          find android-app/app/build/outputs -type f \( -name "*.apk" -o -name "*.aab" \) -exec cp {} dist/ \;
+          cp android-app/app/src/main/assets/www-manifest.json dist/www-manifest.json
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          {
+            echo "## Android 构建摘要"
+            echo
+            echo "- build_type: ${{ inputs.build_type }}"
+            echo "- versionName: 17.5.0"
+            echo "- versionCode: 170500"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          ls -la dist
+
+      - name: Upload APK, manifest and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: coating-android-${{ inputs.build_type }}
+          path: dist/
+          if-no-files-found: error

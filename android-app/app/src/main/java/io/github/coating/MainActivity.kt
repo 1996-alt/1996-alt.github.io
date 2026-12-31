@@ -3,6 +3,7 @@ package io.github.coating
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Base64
@@ -10,6 +11,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -17,6 +19,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -25,6 +28,7 @@ import java.security.MessageDigest
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
+    private lateinit var assetLoader: WebViewAssetLoader
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var cameraUri: Uri? = null
     private var pendingExport: Pair<String, ByteArray>? = null
@@ -49,20 +53,29 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         webView = WebView(this)
         setContentView(webView)
+        assetLoader = WebViewAssetLoader.Builder()
+            .setDomain(ASSET_HOST)
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
-            allowFileAccess = true
+            allowFileAccess = false
+            allowContentAccess = true
             mediaPlaybackRequiresUserGesture = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             cacheMode = WebSettings.LOAD_DEFAULT
         }
         webView.addJavascriptInterface(CoatingAndroidBridge(), "CoatingAndroidBridge")
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                return assetLoader.shouldInterceptRequest(request.url)
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val host = request.url.host ?: return true
-                return host != "1996-alt.github.io" && request.url.scheme != "file"
+                return host != ASSET_HOST && host != "1996-alt.github.io"
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
@@ -87,18 +100,30 @@ class MainActivity : AppCompatActivity() {
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                webView.evaluateJavascript(
-                    "(window.CoatingNativeBridge&&CoatingNativeBridge.handleBack)?CoatingNativeBridge.handleBack():false"
-                ) { value ->
-                    if (value != "true") {
-                        if (webView.canGoBack()) webView.goBack() else finish()
-                    }
-                }
+                dispatchBackGesture()
             }
         })
-        val local = File(filesDir, "www/index.html")
-        if (local.exists()) webView.loadUrl(Uri.fromFile(local).toString())
+        if (bundledIndexExists()) webView.loadUrl(LOCAL_INDEX)
         else webView.loadUrl("https://1996-alt.github.io/index.html")
+    }
+
+    private fun bundledIndexExists(): Boolean {
+        return try {
+            assets.open("www/index.html").close()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun dispatchBackGesture() {
+        webView.evaluateJavascript(
+            "(window.CoatingNativeBridge&&CoatingNativeBridge.handleBack)?CoatingNativeBridge.handleBack():false"
+        ) { value ->
+            if (value != "true") {
+                if (webView.canGoBack()) webView.goBack() else finish()
+            }
+        }
     }
 
     inner class CoatingAndroidBridge {
@@ -109,6 +134,26 @@ class MainActivity : AppCompatActivity() {
             val file = File(root(), path).canonicalFile
             require(file.path.startsWith(root().canonicalPath)) { "path escape" }
             return file
+        }
+
+        @JavascriptInterface
+        fun getRuntimeInfo(): String {
+            return JSONObject()
+                .put("appVersion", BuildVersion.NAME)
+                .put("versionCode", BuildVersion.CODE)
+                .put("apiLevel", Build.VERSION.SDK_INT)
+                .put("bridgeVersion", BuildVersion.BRIDGE)
+                .put("assetOrigin", "https://$ASSET_HOST/assets/www/")
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun checkUpdateUrl(): String = UPDATE_URL
+
+        @JavascriptInterface
+        fun handleBackGesture(): Boolean {
+            runOnUiThread { dispatchBackGesture() }
+            return true
         }
 
         @JavascriptInterface
@@ -186,7 +231,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun checkAppUpdate(): String {
             return try {
-                val conn = (URL("https://1996-alt.github.io/version.json").openConnection() as HttpURLConnection).apply {
+                val conn = (URL(UPDATE_URL).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8000
                     readTimeout = 8000
                     useCaches = false
@@ -215,7 +260,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun openApkUpdate(): Boolean {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://1996-alt.github.io/version.json"))
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(UPDATE_URL))
             startActivity(intent)
             return true
         }
@@ -227,8 +272,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    companion object {
+        const val ASSET_HOST = "appassets.androidplatform.net"
+        const val LOCAL_INDEX = "https://appassets.androidplatform.net/assets/www/index.html"
+        const val UPDATE_URL = "https://1996-alt.github.io/version.json"
+    }
+
     object BuildVersion {
-        const val CODE = 170400
-        const val NAME = "17.4.0"
+        const val CODE = 170500
+        const val NAME = "17.5.0"
+        const val BRIDGE = 2
     }
 }

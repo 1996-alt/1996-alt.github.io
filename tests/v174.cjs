@@ -16,11 +16,11 @@ for (const id of ['slotwetpump', 'rollcure', 'thermline', 'uvline', 'coat', 'dry
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 assert.match(html, /assets\/calc-workflow\.js/);
 assert.match(html, /assets\/calc-workflow\.css/);
-assert.match(html, /V17\.4\.0/);
+assert.match(html, /V17\.5\.0/);
 assert.match(html, /assets\/app\.min\.js\?v=1740/);
 const version = fs.readFileSync(path.join(__dirname, '..', 'assets/version.min.js'), 'utf8');
-assert.match(version, /2026\.12\.31-public-17\.4\.0/);
-assert.match(version, /冷启动性能提速、星标收藏、工艺组合向导与调参 A\/B 对比/);
+assert.match(version, /2026\.12\.31-public-17\.5\.0/);
+assert.match(fs.readFileSync(path.join(__dirname, '..', 'assets/calc-workflow.js'), 'utf8'), /星标收藏、工艺组合向导与调参 A\/B 对比/);
 const app = fs.readFileSync(path.join(__dirname, '..', 'assets/app.min.js'), 'utf8');
 assert.match(app, /requestIdleCallback/);
 assert.match(app, /prefetchIdleViews/);
@@ -69,4 +69,4 @@ const pumpB = Number(tools.pump.calc({ ...defaults('pump'), speed: 30 }).rows.fi
 assert.ok(pumpB < pumpA);
 assert.ok(Math.abs((pumpB - pumpA) - (pumpB - 111.1)) < 1e-9);
 
-console.log('V17.4.0 收藏向导、A/B 对比、默认结果与离线包清单校验通过。');
+console.log('V17.5.0 收藏向导、A/B 对比、默认结果与离线包清单校验通过。');

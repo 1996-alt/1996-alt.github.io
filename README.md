@@ -2,6 +2,10 @@
 
 [打开工作台](https://1996-alt.github.io/) · [路线估算与报告](https://1996-alt.github.io/integrated.html) · [计算工具](https://1996-alt.github.io/index.html?view=calc) · [溶剂与材料](https://1996-alt.github.io/index.html?view=chem&sec=solvent)
 
+## 2026.12.31 V17.5.0 安卓 APP 离线打包、云构建与环境自检
+
+仓库新增离线静态资源同步脚本，把公开网页包装入安卓 `assets/www/`，并由 `WebViewAssetLoader` 以本地 HTTPS 源加载，断网后 IndexedDB 与本地存储仍可用。GitHub Actions 可一键云构建 Debug APK，不必本机安装 Android Studio。页面补齐刘海屏与底部手势条安全区、PWA 快捷方式，并在「我的」提供 APP 运行环境与存储自检，可导出全量工程 JSON 备份。原有 71 项计算器默认结果、800 条材料、Excel 批量计算和手机快捷入口保持不变。`android-app/`、`.github/` 与 `scripts/` 不进入网页离线包。
+
 ## 2026.12.31 V17.4.0 冷启动性能、星标收藏、工艺组合向导与调参对比
 
 冷启动时先渲染当前页，未打开的材料库、缺陷、同行和计算工具延后到切换或空闲时再构建。材料库列表在接近底部时继续加载，搜索、筛选和 800 条计数保持不变。计算工具可星标收藏，并提供涂布上机首件、热固化实验室到产线、UV 固化上机核对、卷材异常快速排查四套组合向导。任意计算器可锁定方案 A，改参后对照差值与百分比。原有 71 项计算器默认结果、800 条材料、Excel 批量计算和手机快捷入口保持不变。

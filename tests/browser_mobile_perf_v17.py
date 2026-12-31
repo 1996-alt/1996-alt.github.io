@@ -10,7 +10,7 @@ from browser_access import Local, attach
 
 os.chdir(Path(__file__).resolve().parents[1])
 MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-DOC = Path('docs/mobile-perf-v17.4.md')
+DOC = Path('docs/mobile-perf-v17.5.md')
 BASELINE = dict(dcl=5965, load=8937, interactive=8952)
 
 
@@ -83,13 +83,13 @@ def write_doc(data):
         diff = now - old
         pct = (diff / old * 100) if old else 0
         return f'{diff:+d} ms（{pct:+.1f}%）'
-    DOC.write_text(f"""# V17.4.0 低端设备打开耗时与内存实测
+    DOC.write_text(f"""# V17.5.0 低端设备打开耗时与内存实测
 
 测试条件：无头 Chromium，视口 390×844，CPU 4× 节流，本地静态服务，独立空白配置。数据为一次实测，用于对照 V17.1.0 基准，不代表所有真机。
 
 ## 冷启动对比
 
-| 指标 | V17.1.0 基准 | V17.4.0 实测 | 变化 |
+| 指标 | V17.1.0 基准 | V17.5.0 实测 | 变化 |
 | --- | --- | --- | --- |
 | DOMContentLoaded | {BASELINE['dcl']} ms | {data['dcl']} ms | {delta(data['dcl'], BASELINE['dcl'])} |
 | Load | {BASELINE['load']} ms | {data['load']} ms | {delta(data['load'], BASELINE['load'])} |

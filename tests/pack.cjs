@@ -10,6 +10,11 @@ for(const path of ['access-gate.js','access-gate.css','app-updater.js','app-upda
   assert(files['assets/'+path],path+' missing from offline package');
 }
 assert(!Object.keys(files).some(path=>path.startsWith('android-app')),'android-app must stay out of the offline package');
+assert(!Object.keys(files).some(path=>path.startsWith('.github')),'.github must stay out of the offline package');
+assert(!Object.keys(files).some(path=>path.startsWith('scripts')),'scripts must stay out of the offline package');
+for(const path of ['app-runtime.js','app-runtime.css']){
+  assert(files['assets/'+path],path+' missing from offline package');
+}
 const version=fs.readFileSync('assets/version.min.js','utf8');
 assert(version.includes(release.webVersion)&&version.includes(release.buildDate));
 assert(release.webVersion.endsWith('-public-'+release.versionName));

@@ -4,7 +4,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const w=require('./load-materials.cjs')();
 const store=new Map();
 w.localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i],get length(){return store.size;}};
-w.APP_VERSION={v:'2026.12.31-public-17.4.0'};
+w.APP_VERSION={v:'2026.12.31-public-17.5.0'};
 w.setTimeout=setTimeout;w.requestAnimationFrame=fn=>setTimeout(fn,0);
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','assets/calc-xlsx.js'),'utf8'),{window:w,setTimeout,console});
 

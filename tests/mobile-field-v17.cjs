@@ -42,8 +42,8 @@ const gradle = read('android-app/app/build.gradle.kts');
 assert.match(gradle, /compileSdk = 36/);
 assert.match(gradle, /targetSdk = 36/);
 assert.match(gradle, /minSdk = 26/);
-assert.match(gradle, /versionCode = 170400/);
-assert.match(gradle, /versionName = "17.4.0"/);
+assert.match(gradle, /versionCode = 170500/);
+assert.match(gradle, /versionName = "17.5.0"/);
 assert.match(gradle, /COATING_STORE_PASSWORD/);
 assert.doesNotMatch(gradle, /storePassword = "[^"]+"/);
 
@@ -62,6 +62,7 @@ assert.match(main, /CoatingAndroidBridge/);
 assert.match(main, /onShowFileChooser/);
 assert.match(main, /OnBackPressedCallback/);
 assert.match(main, /version\.json/);
+assert.match(main, /WebViewAssetLoader/);
 
 const sw = read('sw.js');
 assert.match(sw, /assets\/mobile-field\.js/);

@@ -32,5 +32,22 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "计算工具",
+      "short_name": "计算",
+      "url": "./index.html?view=calc"
+    },
+    {
+      "name": "材料库",
+      "short_name": "材料",
+      "url": "./index.html?view=chem"
+    },
+    {
+      "name": "新建任务",
+      "short_name": "新建",
+      "url": "./index.html?view=projects"
+    }
   ]
 }
