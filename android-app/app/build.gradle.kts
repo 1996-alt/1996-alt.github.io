@@ -25,8 +25,8 @@ android {
         applicationId = "io.github.coating"
         minSdk = 26
         targetSdk = 36
-        versionCode = 170300
-        versionName = "17.3.0"
+        versionCode = 170400
+        versionName = "17.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

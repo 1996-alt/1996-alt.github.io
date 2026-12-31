@@ -169,6 +169,14 @@
     }
     more.onclick=()=>next(36);
     next(initial);
+    if (window.IntersectionObserver) {
+      const io = new IntersectionObserver(entries => {
+        if (!more.isConnected) { io.disconnect(); return; }
+        if (entries.some(e => e.isIntersecting) && shown < list.length) next(36);
+        if (shown >= list.length) io.disconnect();
+      }, { root: null, rootMargin: '280px 0px', threshold: 0.01 });
+      io.observe(more);
+    }
   }
   function render(S,rerender,renderTds,panel,compare){
     const nav=$('chemNav');

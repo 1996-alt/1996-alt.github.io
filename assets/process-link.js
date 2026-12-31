@@ -245,14 +245,14 @@
       const host=byId(key);host.replaceChildren();
       const row=add(host,'div',null,'pl-bar');
       button(row,'全局参数',()=>edit(),'pl-primary');
-      if(calc&&linked(active.id))button(row,'预览带入',()=>preview());
-      if(!calc||active.id!=='glue')button(row,'配方综合计算',()=>go('glue'));
+      if(calc&&active&&linked(active.id))button(row,'预览带入',()=>preview());
+      if(!calc||!active||active.id!=='glue')button(row,'配方综合计算',()=>go('glue'));
       if(calc)button(row,'智能选型',()=>api.select());
-      if(!calc||active.id!=='window')button(row,'工艺窗口',()=>go('window'));
+      if(!calc||!active||active.id!=='window')button(row,'工艺窗口',()=>go('window'));
       button(row,'缺陷诊断',()=>api.diagnose());
-      if(!calc||active.id!=='capacity')button(row,'干燥能力',()=>go('capacity'));
+      if(!calc||!active||active.id!=='capacity')button(row,'干燥能力',()=>go('capacity'));
       const text=[global.trialDemo?'含示例参数':'',global.origin,summary(global),mixName(global.mix),orderSummary(global),present(global.price)?global.price+' 元/kg':'',present(global.loss)?'备料加成 '+global.loss+'%':''].filter(Boolean).join(' · ');
-      add(host,'div',text?'共享参考 · '+text+(calc&&linked(active.id)?(['order','glue','cost'].includes(active.id)&&global.area?'。请核对下方订单同步状态。':'。预览并应用后才更新工具。'):''):(w.Projects?.live()?'当前工程还未设置共享工况。':'临时工况，刷新前请先建档。'),'pl-muted');
+      add(host,'div',text?'共享参考 · '+text+(calc&&active&&linked(active.id)?(['order','glue','cost'].includes(active.id)&&global.area?'。请核对下方订单同步状态。':'。预览并应用后才更新工具。'):''):(w.Projects?.live()?'当前工程还未设置共享工况。':'临时工况，刷新前请先建档。'),'pl-muted');
     }
   }
   function modal(title){

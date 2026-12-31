@@ -45,7 +45,7 @@ def exercise(browser, url, width, height, theme):
     page.goto(url + 'index.html?view=calc&calc=pump', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===71 && window.CALC_GUIDES')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.3.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.4.0')
     assert page.evaluate('Object.keys(CALC_GUIDES).length') == 71
     expect(page.locator('#calcResult')).to_contain_text('111.1')
     expect(page.locator('#calcGuide')).to_be_visible()

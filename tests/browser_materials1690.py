@@ -31,7 +31,7 @@ def exercise(browser, url, width, mode):
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===800')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.3.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.4.0')
     assert page.evaluate('document.documentElement.dataset.theme') == mode
     page.locator('#chemQ').fill('碳酸二甲酯')
     expect(page.locator('#chemCount')).to_contain_text('匹配 1 条')

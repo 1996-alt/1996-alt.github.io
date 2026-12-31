@@ -10,7 +10,8 @@ from browser_access import Local, attach
 
 os.chdir(Path(__file__).resolve().parents[1])
 MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-DOC = Path('docs/mobile-perf-v17.1.md')
+DOC = Path('docs/mobile-perf-v17.4.md')
+BASELINE = dict(dcl=5965, load=8937, interactive=8952)
 
 
 def heap(session):
@@ -78,17 +79,21 @@ def run(browser, url):
 def write_doc(data):
     DOC.parent.mkdir(exist_ok=True)
     mb = lambda n: '%.2f MB' % (n / 1024 / 1024)
-    DOC.write_text(f"""# V17.1.0 低端设备打开耗时与内存基准
+    def delta(now, old):
+        diff = now - old
+        pct = (diff / old * 100) if old else 0
+        return f'{diff:+d} ms（{pct:+.1f}%）'
+    DOC.write_text(f"""# V17.4.0 低端设备打开耗时与内存实测
 
-测试条件：无头 Chromium，视口 390×844，CPU 4× 节流，本地静态服务，独立空白配置。数据为一次实测，用于对照后续版本，不代表所有真机。
+测试条件：无头 Chromium，视口 390×844，CPU 4× 节流，本地静态服务，独立空白配置。数据为一次实测，用于对照 V17.1.0 基准，不代表所有真机。
 
-## 冷启动
+## 冷启动对比
 
-| 指标 | 实测 |
-| --- | --- |
-| DOMContentLoaded | {data['dcl']} ms |
-| Load | {data['load']} ms |
-| 首屏可交互（71 项计算器与底部导航就绪） | {data['interactive']} ms |
+| 指标 | V17.1.0 基准 | V17.4.0 实测 | 变化 |
+| --- | --- | --- | --- |
+| DOMContentLoaded | {BASELINE['dcl']} ms | {data['dcl']} ms | {delta(data['dcl'], BASELINE['dcl'])} |
+| Load | {BASELINE['load']} ms | {data['load']} ms | {delta(data['load'], BASELINE['load'])} |
+| 首屏可交互（71 项计算器与底部导航就绪） | {BASELINE['interactive']} ms | {data['interactive']} ms | {delta(data['interactive'], BASELINE['interactive'])} |
 
 ## JSHeapUsedSize
 
@@ -101,10 +106,10 @@ def write_doc(data):
 
 ## 优化结论
 
-- 现场快捷入口、表格包装和草稿逻辑按需挂载，不改 71 项计算器默认结果和 800 条材料数据。
-- 窄屏把宽表和 Excel 校验改成可滑动或卡片阅读，避免为手机重算整库。
-- 50 组批量计算后堆内存仍可用于继续查询；若后续超过本次批量阶段的 1.5 倍，应再查结果缓存与图表节点。
-- Android 骨架不进入网页离线包，避免增加浏览器冷启动体积。
+- 冷启动只渲染当前视图，材料库、缺陷、同行、计算工具和溶剂对照表延后到首次进入或页面空闲时构建。
+- 材料库列表保持每批 36 条，接近底部时按视口继续加载；搜索、筛选和 800 条计数不变。
+- 计算工具导航一次写入文档片段，减少启动期重复布局。
+- 71 项计算器默认结果、800 条材料和 Excel 批量计算保持不变。Android 骨架不进入网页离线包。
 
 原始记录：`{json.dumps(data, ensure_ascii=False)}`
 """, encoding='utf8')
