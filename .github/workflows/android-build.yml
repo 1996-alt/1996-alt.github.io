@@ -106,8 +106,8 @@ jobs:
             echo "## Android 构建摘要"
             echo
             echo "- build_type: ${{ inputs.build_type }}"
-            echo "- versionName: 17.6.0"
-            echo "- versionCode: 170600"
+            echo "- versionName: 17.7.0"
+            echo "- versionCode: 170700"
             echo
             echo '```'
             cat dist/SHA256SUMS.txt

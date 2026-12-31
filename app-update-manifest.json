@@ -1,0 +1,689 @@
+{
+  "schemaVersion": 1,
+  "webVersion": "2026.12.31-public-17.7.0",
+  "versionCode": 170700,
+  "minNativeVersionCode": 170700,
+  "releaseDate": "2026-12-31 16:30 UTC+8",
+  "baseUrl": "https://1996-alt.github.io/",
+  "apkUrl": "https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml",
+  "changelog": [
+    "APP 内可一键在线热更新网页内容包，安装本版基座后无需每次重装 APK。",
+    "增量下载后全量 SHA-256 校验，失败时保持当前生效版本。",
+    "可一键回退到 APK 内置离线包。",
+    "网页与 PWA 端可检查更新清单并刷新加载最新版。"
+  ],
+  "fileCount": 134,
+  "totalBytes": 2931749,
+  "files": [
+    {
+      "path": "app.webmanifest",
+      "sha256": "5f43b2ed16a8e425edbdeee8b2b68695539d35602e71427612480057a75e5d64",
+      "size": 1044
+    },
+    {
+      "path": "assets/access-gate.css",
+      "sha256": "1b7a6d77cff86c83d7459c2962119ae60c57ab6693736f031ea4e40ac79f8efc",
+      "size": 5787
+    },
+    {
+      "path": "assets/access-gate.js",
+      "sha256": "13b60c97070796466689bd61af891cf040349ec836df19fa1185b0539c1f2d51",
+      "size": 15146
+    },
+    {
+      "path": "assets/amine-refs.js",
+      "sha256": "a7fa484c83c77849b83c1d14b4614a88a5760bf5e2b1071f970bf5250cb586e4",
+      "size": 2344
+    },
+    {
+      "path": "assets/analysis-desk.js",
+      "sha256": "06cf5ee0e8596d7f33e287b47f98200f61781a33cb63005da7f48cb4a0cade68",
+      "size": 44780
+    },
+    {
+      "path": "assets/analysis-model.js",
+      "sha256": "27aec48a94048f8222a2c47bdfaddf97d88d257ff7d8906483c7a141afe9e5d1",
+      "size": 8218
+    },
+    {
+      "path": "assets/analysis.css",
+      "sha256": "16558c593d9b45ad7d14c6b7520cdaf0d4281b92405cb03f945675b5427743b2",
+      "size": 12799
+    },
+    {
+      "path": "assets/app-180.png",
+      "sha256": "30ec812d18ff2a87e7f46245df6a43e984ca72e7373eab3de908d8ed801ac1bf",
+      "size": 4225
+    },
+    {
+      "path": "assets/app-192.png",
+      "sha256": "a9b48923c1e7b134e931aa87b91ad87d856b44e2b79c773b256e8eedecb8d3e7",
+      "size": 4171
+    },
+    {
+      "path": "assets/app-512.png",
+      "sha256": "46ed2eb2b3f87646cc3ce40aa155b6c42f7f62453aa1eca00ec7da142454660a",
+      "size": 11447
+    },
+    {
+      "path": "assets/app-runtime.css",
+      "sha256": "d642a5e851b2d02db07606cce87117f8afadcee0d1fe8229cc2904c81febbd6d",
+      "size": 3835
+    },
+    {
+      "path": "assets/app-runtime.js",
+      "sha256": "b43e4e2d3ef520280241f0269bcdca53f534011a778335c4cbd3b51aed7662e7",
+      "size": 20408
+    },
+    {
+      "path": "assets/app-updater.css",
+      "sha256": "6c217fc182ea46566faf9b07d2b40859cfc6edaac8d2d2f52521262970d2d536",
+      "size": 2606
+    },
+    {
+      "path": "assets/app-updater.js",
+      "sha256": "eab4b2bddf58ee53e78e3cd0bc74b1344c2b12142b0263ad7608fec5fc5c256a",
+      "size": 18167
+    },
+    {
+      "path": "assets/app.min.js",
+      "sha256": "5eaf66c683aab14fdf6a38e2c08eb9fa38fbe18a503fc9582f60c2bcca14d3e7",
+      "size": 83943
+    },
+    {
+      "path": "assets/attachment-store.js",
+      "sha256": "6ed0a2126fdf2c0fcd5c7fb493726552443993b50457d1616355eeb04ab6d151",
+      "size": 25844
+    },
+    {
+      "path": "assets/batch-book.js",
+      "sha256": "b649168d339997e021d94d2f40c3aeb9ff029a20ca6e39549a2397dedeeee33e",
+      "size": 45270
+    },
+    {
+      "path": "assets/calc-cockpit-link.js",
+      "sha256": "a3027af1412ef8c270fbf05b1b8fff6cfc4179c462dcc807ee9081702a53973a",
+      "size": 7148
+    },
+    {
+      "path": "assets/calc-guides.css",
+      "sha256": "52df184201cf39dd8c6dc8c598d1a9f338e9ab61b219908ae901f1047e5a203a",
+      "size": 3402
+    },
+    {
+      "path": "assets/calc-guides.js",
+      "sha256": "5e9d0bc37da68c4381305f79f46519248ba95e91d4f0a8b678df22374660c623",
+      "size": 56512
+    },
+    {
+      "path": "assets/calc-workflow.css",
+      "sha256": "1a4dcd39bc89a8a43d2989fda80456e7d1889db68a88c33cfa9a7d82cc04d5e5",
+      "size": 5987
+    },
+    {
+      "path": "assets/calc-workflow.js",
+      "sha256": "381a877f9d2ecf3b27d0ecd615067a69400e0de233eb7f35e7061eac41cd6c05",
+      "size": 15866
+    },
+    {
+      "path": "assets/calc-xlsx.js",
+      "sha256": "76ea4abaa7169205ae02a635510a8f34e36fb641b8db619ef9edbd479fa6c665",
+      "size": 37413
+    },
+    {
+      "path": "assets/calculators-chem.js",
+      "sha256": "578cdaa91253f9d378b430bb08463ffa6e345df5ff4833423f77ebfbcb719469",
+      "size": 24415
+    },
+    {
+      "path": "assets/calculators-industry-pro.js",
+      "sha256": "8a80a3a8890a8b6256f3963093908ed201bab004d1662a0fad2763734b97222f",
+      "size": 32503
+    },
+    {
+      "path": "assets/calculators-industry.js",
+      "sha256": "ba642ded668579c094976c61679b7431c677446160c3308c965b87f6d0588dc7",
+      "size": 28027
+    },
+    {
+      "path": "assets/calculators-lab.min.js",
+      "sha256": "270b8a22603ed1a340a0951d018d6ce16f4506dc289d458778e904daf61983b2",
+      "size": 27210
+    },
+    {
+      "path": "assets/calculators-pro.min.js",
+      "sha256": "3b2f8048b9b27fd2cdc0f74ea16c711a57c6a9c139ca1cfd9ef975e8aead9b44",
+      "size": 23667
+    },
+    {
+      "path": "assets/calculators-rollcure.js",
+      "sha256": "5e91633693a3db587ddd8f7e6b3fce53e07632eecdeeb6a14a68ee42f06565a2",
+      "size": 44434
+    },
+    {
+      "path": "assets/calculators-vhb.js",
+      "sha256": "8c28b62459fdb2e1eb488f00c8cd698341203e458b2c25df8c035e286ee543e2",
+      "size": 7233
+    },
+    {
+      "path": "assets/calculators.min.js",
+      "sha256": "f4b01fdbaf5f19c86ddea8741ead5ae4a090beb9225e950ac5912c488f4a507a",
+      "size": 114992
+    },
+    {
+      "path": "assets/chemicals.min.js",
+      "sha256": "9afc39721699af1638f5c42b91bf2fa8f33fc05cb4ab948f6d192bacc142146e",
+      "size": 12101
+    },
+    {
+      "path": "assets/coating-chemicals.js",
+      "sha256": "7149d3fd7eac032de8fa6db57420827efaa81766eb7bb039775a2b0b54cec192",
+      "size": 8457
+    },
+    {
+      "path": "assets/coating-flow.js",
+      "sha256": "b050206927df083e0c498d073cc07448ceab06c15d28dccd1f14b6f1f4d185aa",
+      "size": 15555
+    },
+    {
+      "path": "assets/coating-grades.js",
+      "sha256": "2a13db57a8d68edff3d5dd9c5753dc1c4027c73fbf96c2aa1df411f8ab35e61c",
+      "size": 18788
+    },
+    {
+      "path": "assets/coating-native.js",
+      "sha256": "07f5f8ad98044de6c283292beb40ea8081c43b3406184cc3c96c5f8c48a61788",
+      "size": 18951
+    },
+    {
+      "path": "assets/coating-path.svg",
+      "sha256": "310560cd167ee821e2f569035df756f5fe338224d205fa6c702995d2adaa0af9",
+      "size": 7751
+    },
+    {
+      "path": "assets/coating-solvents.js",
+      "sha256": "c0dca0a38f2a057d6195a87ec28a0d91a263d253461d4e9361cb711f56849ce6",
+      "size": 7444
+    },
+    {
+      "path": "assets/coating-specialties.js",
+      "sha256": "0bad341edb0b2fe2135d8d47e0931f3ecd5208c7e13e1ab5bebe9884f7502b4e",
+      "size": 12069
+    },
+    {
+      "path": "assets/cockpit-compare.css",
+      "sha256": "b8c195added08849e60628c1fad4c65b7152573df33fb89c913025703baf680e",
+      "size": 2712
+    },
+    {
+      "path": "assets/decision-model.js",
+      "sha256": "bae00e233b4377598e6f3a102a3fa83c4f231e1149b7ff9ad9b6e8383c81b13c",
+      "size": 8310
+    },
+    {
+      "path": "assets/decision-views.js",
+      "sha256": "32eb1bf72516a92d3048daf86930140f9b86f2469db0932648d7d8267acb66e0",
+      "size": 27245
+    },
+    {
+      "path": "assets/defects.min.js",
+      "sha256": "a6584f32e9be16528860424b8e60e7d54ba78073f8cec82f313b7f4ce153d1b2",
+      "size": 37025
+    },
+    {
+      "path": "assets/desk-shell.js",
+      "sha256": "310a01b8730a5c44483fcc264d15af12f0e6960b19bcd1552f97841265e3b78f",
+      "size": 17682
+    },
+    {
+      "path": "assets/drying-capacity.js",
+      "sha256": "30102a62cbfa27facbffd5cbc2c6a707ea4d027ffb147da35b3f3538926d56aa",
+      "size": 5696
+    },
+    {
+      "path": "assets/engineering-views.js",
+      "sha256": "ad4956c1575254686beebc53674c6e2c6065673cd8913dffe4af23148235d4d1",
+      "size": 32295
+    },
+    {
+      "path": "assets/engineering.js",
+      "sha256": "c7cab13c12802a676b78ae20ed918ef5509234bd43edeb8f9027f3bc4a8636f9",
+      "size": 12258
+    },
+    {
+      "path": "assets/field-pdf.js",
+      "sha256": "603250d77ad38ae05ba483ab3f4c306593742d947fd9d6e7886f1f66fcdc748b",
+      "size": 19084
+    },
+    {
+      "path": "assets/field-session.js",
+      "sha256": "4c7ef6ab21a06d0c2dfc86bbde44f099af3fe94b6f0a56750abf5593c0f846c6",
+      "size": 28677
+    },
+    {
+      "path": "assets/field-studio.js",
+      "sha256": "4b7131659e71a9983be40c587dc092ae1aa2db5eed3f12872739074233a027d4",
+      "size": 22500
+    },
+    {
+      "path": "assets/field-tools.js",
+      "sha256": "844485bfd4bab1f4520da773c826b9d39923d656ba98c18815e086b7ae95badb",
+      "size": 31044
+    },
+    {
+      "path": "assets/field.css",
+      "sha256": "149f10d3d678146ee600d765440e6484fdee9804880d974f7eb48f54ec0839c6",
+      "size": 11017
+    },
+    {
+      "path": "assets/film-expansion.js",
+      "sha256": "c4f474230d2333b5f24323e490084818400bf0f0498713e0dfccefa44e714c1e",
+      "size": 19446
+    },
+    {
+      "path": "assets/film-refs.js",
+      "sha256": "c6c40cea45dd5f513d8384078119d2039616682d531d921415d6dff8643e321c",
+      "size": 2742
+    },
+    {
+      "path": "assets/functional-materials.js",
+      "sha256": "94b3daac84df30c83a2a47e83d430efe143cd866df8868a660aec804336779dc",
+      "size": 19935
+    },
+    {
+      "path": "assets/grades-a.js",
+      "sha256": "14c74c225e53dd7c18caea4088eb89fdde22aa9c6854865efc894d309325d704",
+      "size": 7629
+    },
+    {
+      "path": "assets/grades-b.js",
+      "sha256": "8d641aa9a1494e881c3f9b185ff86ff3afb4f1899049dc326f4669de79992290",
+      "size": 4862
+    },
+    {
+      "path": "assets/grades-c.js",
+      "sha256": "ea8139f0fde338650d579beadbeb9557970e7e309e73c648d621dd45023a0599",
+      "size": 6271
+    },
+    {
+      "path": "assets/grades-d.js",
+      "sha256": "5810f9f365cfa18cdc3ca67a7dbbf807e3a3347a3e239fd7bc47cccfd8ebd7d4",
+      "size": 5439
+    },
+    {
+      "path": "assets/icons/apple-touch-icon-180.png",
+      "sha256": "89e6ece1eff67d60b59f035dd8f283d28193a9dcba3ec193e98e62bae618f1cb",
+      "size": 695
+    },
+    {
+      "path": "assets/icons/icon-192.png",
+      "sha256": "df98147e6552bf5ed1a6d1f7d007c20298fbc67acc17b791d0e753cfb568ec6c",
+      "size": 769
+    },
+    {
+      "path": "assets/icons/icon-512.png",
+      "sha256": "d858eb9414b3d39a8c6c2b7060137ef310504378012d899e6bf24346cf2cbb97",
+      "size": 2154
+    },
+    {
+      "path": "assets/icons/icon-maskable-512.png",
+      "sha256": "fc916ef0f109c34fad4240d93db521042870977e09e4a097519fb21ef9cef234",
+      "size": 1958
+    },
+    {
+      "path": "assets/icons/icon.svg",
+      "sha256": "e075460cffe270cb2e7cf5ce9058162dda01a9c0f7e136cab0e4437285271eda",
+      "size": 526
+    },
+    {
+      "path": "assets/ios-theme.css",
+      "sha256": "6c15325dba30bd8ffb3c09f64ea699a32dc0f7c192ab1509801797f613fb44c9",
+      "size": 23474
+    },
+    {
+      "path": "assets/knowledge.min.js",
+      "sha256": "281460c69c29c8206cfc1105ac8540ee0bbe7942ae8d24110d2e85f385e3b2a4",
+      "size": 31868
+    },
+    {
+      "path": "assets/lineage-tracker.js",
+      "sha256": "2466f709901ddae4b6515f9148601a51ac84153a189bbb711b3093524c858cbe",
+      "size": 16813
+    },
+    {
+      "path": "assets/material-expansion.js",
+      "sha256": "628e285d73a1ccc06ec32634e45eaaebbe44ffd0422519b8530babefaecf3663",
+      "size": 16773
+    },
+    {
+      "path": "assets/material-library.js",
+      "sha256": "9e761993b49be5f6eca96634b9a27fc8f23ed68931ce197b29f90d2f2b7954b3",
+      "size": 16335
+    },
+    {
+      "path": "assets/material-tools.js",
+      "sha256": "d5749003ec05a52a6ca01282ee410f950ecf74fc096492a5fdba8b5d8d0c7e16",
+      "size": 32726
+    },
+    {
+      "path": "assets/material-trace.js",
+      "sha256": "11da38295793e53fbc2dd3cb465419676c48022d50656365bfe288cb42de9278",
+      "size": 8637
+    },
+    {
+      "path": "assets/materials.css",
+      "sha256": "bc6843638b60e97ef81bc6340c0b9229e14d28684a4f7b5427d76a9200f36a74",
+      "size": 5347
+    },
+    {
+      "path": "assets/mobile-app.js",
+      "sha256": "1432aba9d7c03abb3d7706fb099c767651986bec4756ce211b1d664c03afc830",
+      "size": 5489
+    },
+    {
+      "path": "assets/mobile-field.css",
+      "sha256": "d0c947fe9fdf4c355a234d4ba319cd775428a849db2d729a3d96e3eed03b71ce",
+      "size": 7325
+    },
+    {
+      "path": "assets/mobile-field.js",
+      "sha256": "d43fa0f8a1b62fd3b0d2080ef4b33ac6377f15d18760129c43ba2b8531079dc6",
+      "size": 33728
+    },
+    {
+      "path": "assets/mobile-pwa.css",
+      "sha256": "1d8e25826c408bf53f1d2c8fc2bf6d4480dfdfa78a702b7afe5054166a4fbb74",
+      "size": 9390
+    },
+    {
+      "path": "assets/mobile-pwa.js",
+      "sha256": "abf9cf9c4f34526716a77a0ede092815d9eb1892c1d1178fd378e53bfd32c66b",
+      "size": 8861
+    },
+    {
+      "path": "assets/mobile.css",
+      "sha256": "0ee29e612704c28ac67fbe0dd8f800defc19988f5094febb1fa9880f248d873d",
+      "size": 8509
+    },
+    {
+      "path": "assets/monomer-expansion.js",
+      "sha256": "3160a078f86f2e6083bb94c3f2230c5d0daeffb15bcc8d4768e58708cda1e4e2",
+      "size": 6502
+    },
+    {
+      "path": "assets/offline-enhance.css",
+      "sha256": "86747eb3871c8859c5f3860eb382f1e79bb06417cfefd4ab5600b1bea524b2c5",
+      "size": 6799
+    },
+    {
+      "path": "assets/offline-enhance.js",
+      "sha256": "f685b9ff844d7758361a222d9f2cb5b804abb49688266f3d15b707c58d6f1463",
+      "size": 36176
+    },
+    {
+      "path": "assets/order-model.js",
+      "sha256": "5d234bc577bc19b60a77d9ab34676217c2abaa22ad2bb10271d4397fe4765971",
+      "size": 1176
+    },
+    {
+      "path": "assets/peers-companies.min.js",
+      "sha256": "50ed60dcc1bf26fa20059bae5b0b4311c1e732b321a24c81df57f6ba89e08aba",
+      "size": 23238
+    },
+    {
+      "path": "assets/peers-more.min.js",
+      "sha256": "697a94bb4e4d88c070f229dabae4710ce918f339d1bb68385644114ba1d74146",
+      "size": 52694
+    },
+    {
+      "path": "assets/peers.min.js",
+      "sha256": "248f5ec2ffd7998edc3f8f72ef3ca09f0743eac94a10a61eb49e49dbe6f40710",
+      "size": 23803
+    },
+    {
+      "path": "assets/process-link.css",
+      "sha256": "cfd2956ed2e91b12f385859413f1ea4cfb9301e03b1f32b1b4d600122c60b49c",
+      "size": 3102
+    },
+    {
+      "path": "assets/process-link.js",
+      "sha256": "f7c568d30b7a836e03f0956c2fe92792069fcc649a651e2b607299bd8c8b41f3",
+      "size": 28297
+    },
+    {
+      "path": "assets/products.min.js",
+      "sha256": "04d26748f71c2be59aefd81a3da00fb7690a645424274dd94ce35293b6c4f0ec",
+      "size": 5038
+    },
+    {
+      "path": "assets/project-backup.js",
+      "sha256": "a24fbf9370c5bf3634c2add6af041b3eda55f36c932f462b697d7394085d1836",
+      "size": 6151
+    },
+    {
+      "path": "assets/project-life.js",
+      "sha256": "f02dc0399683bed018c84ddbb56b2dcf0cddafce17af9fe680045503a63591e9",
+      "size": 27197
+    },
+    {
+      "path": "assets/project-model.js",
+      "sha256": "f05fe0ccc11bcbe84e1fb71f5bb16fff4891d226b157d4f4167666f4adf40765",
+      "size": 52882
+    },
+    {
+      "path": "assets/project-store.js",
+      "sha256": "f99ecae27ace783a97054bceaca05df3259a8cfc2e13ef70846021225cd91efc",
+      "size": 24349
+    },
+    {
+      "path": "assets/project-views.js",
+      "sha256": "06e2ad3cf518000ca237aa3846eda8c6678121fc9f252089d6d3f70951647c4e",
+      "size": 74769
+    },
+    {
+      "path": "assets/public-materials.js",
+      "sha256": "b28907978078a6e81a493c3885568b2b547071e675aa0a92103978ba22751eef",
+      "size": 15249
+    },
+    {
+      "path": "assets/r1/r1-core.js",
+      "sha256": "408290d36a470cb263127c87653b76283cd5a327ad33895c32fa06cb37e870a0",
+      "size": 13452
+    },
+    {
+      "path": "assets/r1/r1-ui.js",
+      "sha256": "89ab1588cb1672951c8bddf798bd03c7c21f9d5f7c7e3f0a17ae927a86d110e3",
+      "size": 20979
+    },
+    {
+      "path": "assets/route-model.js",
+      "sha256": "2941bfbca566adc13ec93b662894c765fe9d6022d9702b114cd520fcf5f6e79e",
+      "size": 4849
+    },
+    {
+      "path": "assets/route-page.js",
+      "sha256": "7a07b72ad45d22da242a9be4bf32de9b02b72594f95296d9ef986827a075c4bc",
+      "size": 11948
+    },
+    {
+      "path": "assets/search.min.js",
+      "sha256": "17d1c2c2dd72a989f9c5bf82377b933fb4c7bb1095d57eb5ac1dae1e42d20c82",
+      "size": 31446
+    },
+    {
+      "path": "assets/selection-model.js",
+      "sha256": "14cbb824cc10b410f5dc0e634dbf18692105b1b944d34e87f342bdc221b481cc",
+      "size": 11493
+    },
+    {
+      "path": "assets/selection-views.js",
+      "sha256": "1ccc1a36a85b897d9f2f903290109626338d3c64be42cb4c55cb9bf806de3d3e",
+      "size": 18733
+    },
+    {
+      "path": "assets/slot/slot-core.js",
+      "sha256": "73d22992f49b704daa7fc1d079a1b266dd103d784f56c9bf4343df4b39b1e163",
+      "size": 28125
+    },
+    {
+      "path": "assets/slot/slot-ui.js",
+      "sha256": "f478661b5b0d4076f4b6e0be5c7c85aafe7c613ea32be07d27578697dbb7dd5a",
+      "size": 29822
+    },
+    {
+      "path": "assets/slot/slot.css",
+      "sha256": "9effcdd4c803cbeb837df0c98990af4ad77fc5be90ae7b96ea23fb6d72711c15",
+      "size": 11556
+    },
+    {
+      "path": "assets/solvent-caliber.js",
+      "sha256": "1ddd47f8030f166751b886bda0881958aba24d0626f221c5efca4e44355d3f82",
+      "size": 7316
+    },
+    {
+      "path": "assets/solvent-core.js",
+      "sha256": "2119210b2731d08076394c3bead3c282d794c4ab8c1912151826fee150f07d8d",
+      "size": 5439
+    },
+    {
+      "path": "assets/solvent-expansion.js",
+      "sha256": "d6ddb025ce1b406059a9b7a7661e538ea6ae1161284285fd6c6bc0d4296890f1",
+      "size": 15033
+    },
+    {
+      "path": "assets/solvent-extended.js",
+      "sha256": "b1b1b64ba9d9aeca59eebbaad62e6c707ce94f86f6700df6d162e1d8dabdef17",
+      "size": 8746
+    },
+    {
+      "path": "assets/solvent-identity.js",
+      "sha256": "b64127947b17303ebdeed061a3cb325cb26d99f28f75d4b2cde6519a034e4915",
+      "size": 2192
+    },
+    {
+      "path": "assets/solvent-physical.js",
+      "sha256": "15bd169a3643a8ae7e96a1e8f3ff21f9304bf083ce41455db0fde4e59177958c",
+      "size": 5917
+    },
+    {
+      "path": "assets/solvent-props.min.js",
+      "sha256": "083449e6948a277809bdecea77dc7451a612a0055412db4b44ed73e6deffcd5b",
+      "size": 7831
+    },
+    {
+      "path": "assets/solvent-thermal.js",
+      "sha256": "a4bc77644d04c7834c62b25a7de84898ae0f348ad7ea4e09c9c98d4d24f5636e",
+      "size": 8099
+    },
+    {
+      "path": "assets/storage-panel.js",
+      "sha256": "f3f156af5f6092e65c633fb9391beba59f7f69057838d6bdfa1360d810a57d92",
+      "size": 30423
+    },
+    {
+      "path": "assets/storage.css",
+      "sha256": "615e2130410cb6c0b4e3706a11a4489069d59d0ae9b249ce0766e11c079ff581",
+      "size": 6629
+    },
+    {
+      "path": "assets/style.min.css",
+      "sha256": "bb34a1f81ac066e45003b43e784f72c9c0444e2b7a82ef60570e04282fbc70bf",
+      "size": 64638
+    },
+    {
+      "path": "assets/twin/twin-core.js",
+      "sha256": "59d58f2308fa4a236e74b0fe2eff2a04199366e7605d8dfbe20ce5aeba783e69",
+      "size": 20882
+    },
+    {
+      "path": "assets/twin/twin-ui.js",
+      "sha256": "16566f6709908ff7b0aff58b7b4f59d7561074cbb1fd45102fcee07afd9d53ee",
+      "size": 26134
+    },
+    {
+      "path": "assets/twin/twin3d.css",
+      "sha256": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
+      "size": 5188
+    },
+    {
+      "path": "assets/twin/twin3d.js",
+      "sha256": "f2d352f0e58e159e0b6213bf18f055a44abf18dd1f988401dabe0a73902734f6",
+      "size": 10098
+    },
+    {
+      "path": "assets/uv-materials.js",
+      "sha256": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
+      "size": 24016
+    },
+    {
+      "path": "assets/version.min.js",
+      "sha256": "295ecb79e2a295a7e3e5456a1a7f318b1c73f616dbea7cce4b3c58c825426691",
+      "size": 176
+    },
+    {
+      "path": "assets/vhb-recipes.js",
+      "sha256": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
+      "size": 18768
+    },
+    {
+      "path": "assets/vhb.css",
+      "sha256": "f97a4b86d4f1ef161718644a4f6dcdff1f795ce07aa5930ed42830d8830ec34a",
+      "size": 2018
+    },
+    {
+      "path": "assets/waterborne.js",
+      "sha256": "a661a561ac60efb8f16921f6b6f9d01b43bb73d3437c95bcdc344e3470c7d272",
+      "size": 28237
+    },
+    {
+      "path": "assets/workspace-ui.js",
+      "sha256": "d9061a95c07e8a26791a38c92ebcdfe9854e8900f522d2c0d528423ae8c536ff",
+      "size": 19228
+    },
+    {
+      "path": "assets/workspace.css",
+      "sha256": "612b1d0831dcbcfd743c538664b0c80c1b35df11f1694fdda23897fdb2ebe8a2",
+      "size": 38683
+    },
+    {
+      "path": "assets/xlsx-lite.min.js",
+      "sha256": "40c90d33888ffa30641f93b6d79611506646889b529099c68847f7eb868366e3",
+      "size": 24487
+    },
+    {
+      "path": "assets/zxing-0.21.3.min.js",
+      "sha256": "fda4d2f5ff6dccce8924b6ee29cb712fb2cf07ea1774e3e5739e8563354ad49d",
+      "size": 349510
+    },
+    {
+      "path": "charts/solvent-lel.html",
+      "sha256": "1ed22d0f046cf15cb27fafd385e0142a89802e76c391c8e631549fce258b7ca6",
+      "size": 12292
+    },
+    {
+      "path": "index.html",
+      "sha256": "9da8e5ffd581db91e1b9a38bac8ab3a0aee7ad87b6ba56ecc40da3ff16d9b85c",
+      "size": 25157
+    },
+    {
+      "path": "integrated.html",
+      "sha256": "fcaff2f17216cb4f4781c8c4e4315f64f1646c7a178f69a36fbe07e82767a3ff",
+      "size": 1905
+    },
+    {
+      "path": "manifest.webmanifest",
+      "sha256": "9a76375d18f7eaee420f878fa8fc9fe4900c047892bfe4615f0711d01e74c0af",
+      "size": 1139
+    },
+    {
+      "path": "sw.js",
+      "sha256": "ea81542ee916738d267919c7ffe6ef873d649392421aeaa298e2e93967d84706",
+      "size": 19543
+    },
+    {
+      "path": "twin/coating-line-cockpit.html",
+      "sha256": "8250e7e84e7e632fd6c321680c0ebc63b3c5bf461a6b26737bbcc7daeabcce57",
+      "size": 178995
+    }
+  ]
+}

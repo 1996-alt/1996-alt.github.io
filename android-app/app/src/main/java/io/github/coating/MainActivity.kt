@@ -27,8 +27,10 @@ import java.net.URL
 import java.security.MessageDigest
 
 class MainActivity : AppCompatActivity() {
-    private lateinit var webView: WebView
+    lateinit var webView: WebView
+        private set
     private lateinit var assetLoader: WebViewAssetLoader
+    private lateinit var otaManager: OtaUpdateManager
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var cameraUri: Uri? = null
     private var pendingExport: Pair<String, ByteArray>? = null
@@ -51,10 +53,13 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        otaManager = OtaUpdateManager(this)
+        otaManager.reconcileOnLaunch()
         webView = WebView(this)
         setContentView(webView)
         assetLoader = WebViewAssetLoader.Builder()
             .setDomain(ASSET_HOST)
+            .addPathHandler("/assets/www/", WwwPathHandler(otaManager))
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
         webView.settings.apply {
@@ -103,17 +108,8 @@ class MainActivity : AppCompatActivity() {
                 dispatchBackGesture()
             }
         })
-        if (bundledIndexExists()) webView.loadUrl(LOCAL_INDEX)
+        if (otaManager.hasIndex()) webView.loadUrl(LOCAL_INDEX)
         else webView.loadUrl("https://1996-alt.github.io/index.html")
-    }
-
-    private fun bundledIndexExists(): Boolean {
-        return try {
-            assets.open("www/index.html").close()
-            true
-        } catch (_: Exception) {
-            false
-        }
     }
 
     private fun dispatchBackGesture() {
@@ -123,6 +119,29 @@ class MainActivity : AppCompatActivity() {
             if (value != "true") {
                 if (webView.canGoBack()) webView.goBack() else finish()
             }
+        }
+    }
+
+    fun emitUpdateEvent(payload: JSONObject) {
+        val quoted = JSONObject.quote(payload.toString())
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.__onCoatingUpdateEvent&&window.__onCoatingUpdateEvent($quoted)",
+                null
+            )
+        }
+    }
+
+    fun reloadAfterPackChange() {
+        runOnUiThread {
+            webView.clearCache(true)
+            webView.reload()
+        }
+    }
+
+    private class WwwPathHandler(private val ota: OtaUpdateManager) : WebViewAssetLoader.PathHandler {
+        override fun handle(path: String): WebResourceResponse {
+            return ota.openWww(path)
         }
     }
 
@@ -146,6 +165,9 @@ class MainActivity : AppCompatActivity() {
                 .put("assetOrigin", "https://$ASSET_HOST/assets/www/")
                 .toString()
         }
+
+        @JavascriptInterface
+        fun getAppVersionInfo(): String = otaManager.appVersionInfo(BuildVersion.NAME, BuildVersion.CODE).toString()
 
         @JavascriptInterface
         fun checkUpdateUrl(): String = UPDATE_URL
@@ -256,11 +278,70 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun checkForUpdate() {
+            checkForUpdate(null)
+        }
+
+        @JavascriptInterface
+        fun checkForUpdate(manifestUrl: String?) {
+            otaManager.executor().execute {
+                try {
+                    emitUpdateEvent(JSONObject().put("type", "checking"))
+                    val result = otaManager.checkRemote(manifestUrl, BuildVersion.CODE)
+                    emitUpdateEvent(
+                        JSONObject()
+                            .put("type", "checked")
+                            .put("updateAvailable", result.updateAvailable)
+                            .put("hasNativeUpdate", result.hasNativeUpdate)
+                            .put("webVersion", result.remote.optString("webVersion"))
+                            .put("versionCode", result.remote.optInt("versionCode"))
+                            .put("minNativeVersionCode", result.remote.optInt("minNativeVersionCode"))
+                            .put("fileCount", result.remote.optInt("fileCount"))
+                            .put("totalBytes", result.remote.optLong("totalBytes"))
+                            .put("changelog", result.remote.optJSONArray("changelog"))
+                            .put("apkUrl", result.remote.optString("apkUrl"))
+                            .put("activeWebVersion", result.active.webVersion)
+                            .put("activeVersionCode", result.active.versionCode)
+                            .put("activeSource", result.active.source)
+                    )
+                } catch (error: Exception) {
+                    emitUpdateEvent(
+                        JSONObject()
+                            .put("type", "error")
+                            .put("message", error.message ?: "check failed")
+                    )
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun downloadAndApplyUpdate() {
+            downloadAndApplyUpdate(null)
+        }
+
+        @JavascriptInterface
+        fun downloadAndApplyUpdate(manifestUrl: String?) {
+            otaManager.executor().execute {
+                otaManager.downloadAndApply(manifestUrl) { event ->
+                    emitUpdateEvent(event)
+                    if (event.optString("type") == "applied") reloadAfterPackChange()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun rollbackOtaUpdate(): Boolean {
+            val rolled = otaManager.rollback()
+            if (rolled) reloadAfterPackChange()
+            return rolled
+        }
+
+        @JavascriptInterface
         fun applyWebUpdate(): Boolean = false
 
         @JavascriptInterface
         fun openApkUpdate(): Boolean {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(UPDATE_URL))
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(APK_URL))
             startActivity(intent)
             return true
         }
@@ -276,11 +357,12 @@ class MainActivity : AppCompatActivity() {
         const val ASSET_HOST = "appassets.androidplatform.net"
         const val LOCAL_INDEX = "https://appassets.androidplatform.net/assets/www/index.html"
         const val UPDATE_URL = "https://1996-alt.github.io/version.json"
+        const val APK_URL = "https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml"
     }
 
     object BuildVersion {
-        const val CODE = 170600
-        const val NAME = "17.6.0"
-        const val BRIDGE = 2
+        const val CODE = 170700
+        const val NAME = "17.7.0"
+        const val BRIDGE = 3
     }
 }

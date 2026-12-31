@@ -12,7 +12,7 @@
     ['选图 / 拍照',['pickImage']],
     ['SAF 文件导出',['exportFile']],
     ['系统返回手势',['handleBack','handleBackGesture']],
-    ['更新检查',['checkAppUpdate','checkUpdateUrl']]
+    ['更新检查',['checkAppUpdate','checkUpdateUrl','checkForUpdate']]
   ];
   const qaItems=[
     {id:'photo',title:'1. 选图 / 拍照',href:'index.html?view=projects',hint:'现场记录中选相册，再拍一张。预览可见，取消不写入。'},

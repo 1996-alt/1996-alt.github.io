@@ -10,6 +10,19 @@ const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 const EXCLUDE = ['android-app/', 'tests/', 'docs/', '.github/', 'scripts/', 'node_modules/', '.git/'];
 const ALLOWED = /^(?:(?:assets|twin|charts)\/[a-z0-9.\/-]+\.(?:js|css|html|png|svg|webmanifest)|(?:integrated|index)\.html|app\.webmanifest|manifest\.webmanifest)$/;
+const SCHEMA_VERSION = 1;
+const WEB_VERSION = '2026.12.31-public-17.7.0';
+const VERSION_CODE = 170700;
+const MIN_NATIVE_VERSION_CODE = 170700;
+const RELEASE_DATE = '2026-12-31 16:30 UTC+8';
+const BASE_URL = 'https://1996-alt.github.io/';
+const APK_URL = 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml';
+const CHANGELOG = [
+  'APP 内可一键在线热更新网页内容包，安装本版基座后无需每次重装 APK。',
+  '增量下载后全量 SHA-256 校验，失败时保持当前生效版本。',
+  '可一键回退到 APK 内置离线包。',
+  '网页与 PWA 端可检查更新清单并刷新加载最新版。'
+];
 
 function argValue(flag) {
   const i = process.argv.indexOf(flag);
@@ -21,13 +34,7 @@ function hash(buf) {
 }
 
 function fileBytes(rel) {
-  const data = fs.readFileSync(path.join(root, rel));
-  return rel.endsWith('.png') ? data : Buffer.from(data.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
-}
-
-function utc8Stamp(date = new Date()) {
-  const shifted = new Date(date.getTime() + 8 * 3600 * 1000);
-  return shifted.toISOString().replace('Z', '+08:00');
+  return fs.readFileSync(path.join(root, rel));
 }
 
 function readPack() {
@@ -55,6 +62,7 @@ function collect() {
     if (!list.includes(extra) && fs.existsSync(path.join(root, extra))) list.push(extra);
   }
   list.sort();
+  assert.equal(list.includes('app-update-manifest.json'), false);
   return { list, release, expected: Object.keys(files).length };
 }
 
@@ -62,46 +70,72 @@ function rimraf(dir) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
-function copyInto(destRoot, list, release) {
+function buildManifest(list, release) {
+  assert.equal(release.webVersion, WEB_VERSION);
+  assert.equal(release.androidVersionCode, VERSION_CODE);
+  const files = list.map(rel => {
+    const data = fileBytes(rel);
+    return { path: rel, sha256: hash(data), size: data.length };
+  });
+  files.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+  const totalBytes = files.reduce((sum, item) => sum + item.size, 0);
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    webVersion: WEB_VERSION,
+    versionCode: VERSION_CODE,
+    minNativeVersionCode: MIN_NATIVE_VERSION_CODE,
+    releaseDate: RELEASE_DATE,
+    baseUrl: BASE_URL,
+    apkUrl: APK_URL,
+    changelog: CHANGELOG.slice(),
+    fileCount: files.length,
+    totalBytes,
+    files
+  };
+}
+
+function writeJson(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+}
+
+function copyInto(destRoot, list, manifest) {
   const www = path.join(destRoot, 'www');
   rimraf(www);
   fs.mkdirSync(www, { recursive: true });
-  const hashes = {};
+  const byPath = Object.fromEntries(manifest.files.map(item => [item.path, item]));
   for (const rel of list) {
     const from = path.join(root, rel);
     const to = path.join(www, rel);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.copyFileSync(from, to);
-    hashes[rel] = hash(fileBytes(rel));
     const copied = fs.readFileSync(to);
-    const normalized = rel.endsWith('.png') ? copied : Buffer.from(copied.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
-    assert.equal(hash(normalized), hashes[rel], rel + ' copy mismatch');
+    assert.equal(hash(copied), byPath[rel].sha256, rel + ' copy mismatch');
+    assert.equal(copied.length, byPath[rel].size, rel + ' size mismatch');
   }
-  const manifest = {
-    webVersion: release.webVersion,
-    versionName: release.versionName,
-    androidVersionCode: release.androidVersionCode,
-    androidVersionName: release.androidVersionName,
-    syncedAt: utc8Stamp(),
-    timezone: 'UTC+8',
-    fileCount: list.length,
-    files: hashes
-  };
   const manifestPath = path.join(destRoot, 'www-manifest.json');
-  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  writeJson(manifestPath, manifest);
   return { www, manifestPath, manifest };
 }
 
-function verify(destRoot, list, expected) {
+function verify(destRoot, list, expected, manifest) {
   const www = path.join(destRoot, 'www');
   const manifestPath = path.join(destRoot, 'www-manifest.json');
   assert.ok(fs.existsSync(path.join(www, 'index.html')), 'www/index.html missing');
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  assert.equal(manifest.timezone, 'UTC+8');
-  assert.match(manifest.syncedAt, /\+08:00$/);
-  assert.equal(manifest.fileCount, list.length);
-  assert.equal(Object.keys(manifest.files).length, list.length);
-  assert.ok(manifest.fileCount >= expected);
+  const written = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  assert.equal(written.schemaVersion, SCHEMA_VERSION);
+  assert.equal(written.webVersion, WEB_VERSION);
+  assert.equal(written.versionCode, VERSION_CODE);
+  assert.equal(written.minNativeVersionCode, MIN_NATIVE_VERSION_CODE);
+  assert.equal(written.releaseDate, RELEASE_DATE);
+  assert.equal(written.baseUrl, BASE_URL);
+  assert.equal(written.fileCount, list.length);
+  assert.equal(written.files.length, list.length);
+  assert.ok(written.fileCount >= expected);
+  assert.equal(written.totalBytes, manifest.totalBytes);
+  const paths = written.files.map(item => item.path);
+  assert.deepEqual(paths, [...paths].sort());
+  assert.equal(paths.includes('app-update-manifest.json'), false);
   for (const rel of list) {
     assert.equal(excluded(rel), false, rel);
     assert.ok(!rel.startsWith('tests/'));
@@ -110,7 +144,11 @@ function verify(destRoot, list, expected) {
     assert.ok(!rel.startsWith('.github/'));
     assert.ok(!rel.startsWith('scripts/'));
     assert.ok(fs.existsSync(path.join(www, rel)), 'missing copied file ' + rel);
-    assert.equal(manifest.files[rel], hash(fileBytes(rel)));
+    const item = written.files.find(entry => entry.path === rel);
+    assert.ok(item, rel);
+    const data = fileBytes(rel);
+    assert.equal(item.sha256, hash(data));
+    assert.equal(item.size, data.length);
   }
   const walk = dir => {
     for (const name of fs.readdirSync(dir)) {
@@ -125,7 +163,7 @@ function verify(destRoot, list, expected) {
     }
   };
   walk(www);
-  return manifest;
+  return written;
 }
 
 function main() {
@@ -138,14 +176,31 @@ function main() {
       ? fs.mkdtempSync(path.join(os.tmpdir(), 'coating-android-www-'))
       : path.join(root, 'android-app/app/src/main/assets');
   fs.mkdirSync(destRoot, { recursive: true });
-  const { manifestPath, manifest } = copyInto(destRoot, list, release);
-  verify(destRoot, list, expected);
+  const manifest = buildManifest(list, release);
+  const { manifestPath } = copyInto(destRoot, list, manifest);
+  verify(destRoot, list, expected, manifest);
+  const updateManifestPath = outFlag || check
+    ? path.join(destRoot, 'app-update-manifest.json')
+    : path.join(root, 'app-update-manifest.json');
+  writeJson(updateManifestPath, manifest);
+  if (!outFlag && !check) {
+    const committed = JSON.parse(fs.readFileSync(updateManifestPath, 'utf8'));
+    assert.deepEqual(committed, manifest);
+  }
+  if (check && !outFlag) {
+    const committedPath = path.join(root, 'app-update-manifest.json');
+    assert.ok(fs.existsSync(committedPath), 'app-update-manifest.json missing; run node scripts/sync-android-assets.cjs');
+    const committed = JSON.parse(fs.readFileSync(committedPath, 'utf8'));
+    assert.deepEqual(committed, manifest);
+  }
   const summary = {
     mode: check ? 'check' : 'sync',
     dest: destRoot,
     fileCount: manifest.fileCount,
+    totalBytes: manifest.totalBytes,
     webVersion: manifest.webVersion,
-    manifest: manifestPath
+    manifest: manifestPath,
+    updateManifest: updateManifestPath
   };
   console.log(JSON.stringify(summary));
   if (check && !outFlag) rimraf(destRoot);

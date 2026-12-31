@@ -197,3 +197,32 @@ html[data-theme="dark"] #fieldUndoBar { background: #f8fafc; color: #111827; }
 html[data-theme="dark"] #fieldUndoBar button { background: #111827; color: #f8fafc; }
 html[data-theme="dark"] .field-table-card,
 html[data-theme="dark"] .field-table-toggle { background: #111827; color: #e5e7eb; }
+
+#otaUpdateBanner[hidden], #otaUpdateCard [hidden] { display: none !important; }
+#otaUpdateBanner {
+  z-index: 220; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
+  padding: 8px 12px; background: #0f766e; color: #fff; font-size: 14px;
+}
+#otaUpdateBanner button {
+  min-height: 40px; padding: 6px 12px; border: 0; border-radius: 10px; cursor: pointer;
+  background: #fff; color: #0f766e; font-weight: 650;
+}
+#otaUpdateCard { margin-top: 12px; }
+#otaUpdateCard h2 { margin: 0 0 10px; font-size: 18px; }
+.ota-update-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.ota-update-summary div { background: #f4f7fb; border-radius: 12px; padding: 10px 12px; }
+.ota-update-summary span { display: block; font-size: 12px; color: #4b6280; }
+.ota-update-summary strong { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+#otaUpdateStatus { margin: 10px 0; }
+#otaUpdateStatus.ota-update-bad { color: #9f1239; }
+#otaChangelog ul { margin: 6px 0 0; padding-left: 1.2rem; }
+#otaProgressBar { height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+#otaProgressFill { display: block; height: 100%; width: 0; background: #0f766e; }
+.ota-update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ota-update-actions button, .ota-update-actions a {
+  min-height: 44px; display: inline-flex; align-items: center; padding: 8px 12px;
+}
+html[data-theme="dark"] #otaUpdateBanner { background: #115e59; }
+html[data-theme="dark"] .ota-update-summary div { background: #0f172a; }
+html[data-theme="dark"] .ota-update-summary span { color: #94a3b8; }
+html[data-theme="dark"] #otaProgressBar { background: #334155; }

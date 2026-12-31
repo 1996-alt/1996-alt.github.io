@@ -17,12 +17,12 @@ assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速
 const gradle = read('android-app/app/build.gradle.kts');
 assert.match(gradle, /compileSdk = 36/);
 assert.match(gradle, /targetSdk = 36/);
-assert.match(gradle, /versionCode = 170600/);
-assert.match(gradle, /versionName = "17.6.0"/);
+assert.match(gradle, /versionCode = 170700/);
+assert.match(gradle, /versionName = "17.7.0"/);
 assert.match(read('android-app/build.gradle.kts'), /8\.7\.3/);
 assert.match(read('android-app/build.gradle.kts'), /2\.0\.21/);
 assert.match(read('.github/workflows/android-build.yml'), /gradle-version: "8.9"/);
-assert.match(read('.github/workflows/android-build.yml'), /versionCode: 170600/);
+assert.match(read('.github/workflows/android-build.yml'), /versionCode: 170700/);
 
 const required = [
   'android-app/app/src/main/res/drawable/ic_launcher_background.xml',
@@ -86,7 +86,7 @@ const main = read('android-app/app/src/main/java/io/github/coating/MainActivity.
 for (const name of ['WebViewAssetLoader', 'OnBackPressedCallback', 'AppCompatActivity', 'FileProvider', 'JavascriptInterface']) {
   assert.match(main, new RegExp(name));
 }
-assert.match(main, /CODE = 170600/);
+assert.match(main, /CODE = 170700/);
 assert.match(main, /fun getRuntimeInfo/);
 assert.match(main, /fun checkUpdateUrl/);
 assert.match(main, /fun handleBackGesture/);
@@ -125,13 +125,13 @@ const sandbox = {
   addEventListener() {}
 };
 sandbox.window = sandbox;
-sandbox.APP_VERSION = { v: '2026.12.31-public-17.6.0' };
+sandbox.APP_VERSION = { v: '2026.12.31-public-17.7.0' };
 vm.runInNewContext(runtime, sandbox);
 assert.throws(() => sandbox.AppRuntime.parseBackup('{'), /JSON/);
 assert.throws(() => sandbox.AppRuntime.parseBackup('{"app":"other"}'), /全量工程备份/);
 const good = sandbox.AppRuntime.parseBackup(JSON.stringify({
   app: 'coating-assistant-full-backup',
-  version: '2026.12.31-public-17.6.0',
+  version: '2026.12.31-public-17.7.0',
   exportedAt: '2026-12-31T00:00:00.000Z',
   localStorage: { wb_favs: 'pump' },
   projects: []
@@ -139,13 +139,13 @@ const good = sandbox.AppRuntime.parseBackup(JSON.stringify({
 const preview = sandbox.AppRuntime.previewBackup(good);
 assert.equal(preview.localCount, 1);
 assert.equal(preview.projectCount, 0);
-assert.equal(preview.version, '2026.12.31-public-17.6.0');
+assert.equal(preview.version, '2026.12.31-public-17.7.0');
 
 const sw = read('sw.js');
 assert.doesNotMatch(sw, /android-app/);
 assert.doesNotMatch(sw, /\.github/);
 assert.doesNotMatch(sw, /scripts\//);
-assert.match(read('assets/version.min.js'), /2026\.12\.31-public-17\.6\.0/);
-assert.match(read('index.html'), /V17\.6\.0/);
+assert.match(read('assets/version.min.js'), /2026\.12\.31-public-17\.7\.0/);
+assert.match(read('index.html'), /V17\.7\.0/);
 
-console.log('V17.6.0 安卓资源引用、备份校验与默认结果校验通过。');
+console.log('V17.7.0 安卓资源引用、备份校验与默认结果校验通过。');
