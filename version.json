@@ -1,17 +1,17 @@
 {
-  "webVersion": "2026.12.31-public-17.8.0",
-  "versionName": "17.8.0",
+  "webVersion": "2026.12.31-public-17.9.0",
+  "versionName": "17.9.0",
   "buildDate": "2026-12-31",
-  "androidVersionCode": 170800,
-  "androidVersionName": "17.8.0",
+  "androidVersionCode": 170900,
+  "androidVersionName": "17.9.0",
   "minSupportedVersion": "0.0.0",
   "forceUpdate": false,
   "apkUrl": "",
   "apkSha256": "",
   "changelog": [
-    "新增涂布方式智能选型模块。",
-    "覆盖 9 类工业涂布方式。",
-    "提供 SVG 工艺窗口落点图。",
-    "支持一键带入专用计算器。"
+    "接入全站在线口令门禁。",
+    "启动与回到前台时静默复验授权。",
+    "支持离线宽限期与到期锁定。",
+    "「我的」可查看授权状态并退出释放设备。"
   ]
 }

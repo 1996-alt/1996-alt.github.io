@@ -20,7 +20,7 @@ def exercise(b,url):
  p.goto(url,timeout=70000)
  unlock(p)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-17.8.0')
+ assert p.evaluate('APP_VERSION.v').endswith('public-17.9.0')
  c.set_offline(True);p.reload()
  def dlg(n):hit(n,'dialog[open]:last-of-type')
  def v(k):return L('#exp'+k).input_value()
@@ -137,7 +137,7 @@ def exercise(b,url):
  dlg('关闭');assert p.evaluate('Projects.summary().lotDue')==0
  print('Cancel to list and disposition without changing the original judgment passed')
  assert not errors,errors
- assert all(m=='GET' and not any(x in u for x in ['CHECK-1642','LOT-10','B-1642','GAP-CHECK','DEMO-ROOT']) for m,u in requests)
+ assert all((m=='GET' or 'coating-passcode.apps.grok.bot' in u) and not any(x in u for x in ['CHECK-1642','LOT-10','B-1642','GAP-CHECK','DEMO-ROOT']) for m,u in requests)
  c.close()
 
 if __name__=='__main__':

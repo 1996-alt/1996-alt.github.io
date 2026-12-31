@@ -21,7 +21,7 @@ def exercise(b,url):
  p.goto(url,timeout=70000)
  unlock(p)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-17.8.0')
+ assert p.evaluate('APP_VERSION.v').endswith('public-17.9.0')
  c.set_offline(True);p.reload()
  new('STUDIO-01')
  top='dialog[open]:last-of-type'
@@ -144,7 +144,7 @@ def exercise(b,url):
  new('STUDIO-02')
  assert p.evaluate('!Projects.data().fieldTemplates?.length&&!Projects.data().materialCodes?.length&&!Projects.data().photos?.length')
  assert not errors,errors
- assert all(m=='GET' and not any(x in u for x in ['CHECK-','LOT-023','TEST-ALIAS','CT-TEST','PAIR-ONLY','PHOTO-ONLY','SET-01']) for m,u in requests)
+ assert all((m=='GET' or 'coating-passcode.apps.grok.bot' in u) and not any(x in u for x in ['CHECK-','LOT-023','TEST-ALIAS','CT-TEST','PAIR-ONLY','PHOTO-ONLY','SET-01']) for m,u in requests)
  print('PDF opt-in scopes and rendered marks, removal, isolation and network checks passed')
  c.close()
 

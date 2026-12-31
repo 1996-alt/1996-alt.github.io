@@ -65,7 +65,7 @@ def exercise(b,url):
  p.goto(url,timeout=70000)
  unlock(p)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-17.8.0')
+ assert p.evaluate('APP_VERSION.v').endswith('public-17.9.0')
  c.set_offline(True);p.reload()
  new('FIELD-TEST1')
  hit('扫码查料');scanFile(qr())
@@ -152,7 +152,7 @@ def exercise(b,url):
   p.set_viewport_size(dict(width=width,height=800))
   assert p.evaluate('document.documentElement.scrollWidth')<=width
  assert not errors,errors
- assert all(method=='GET' and all(t not in link for t in ['FIELD-TEST','FIELD-NOTE','B-0001','000102','example.invalid']) for method,link in requests)
+ assert all((method=='GET' or 'coating-passcode.apps.grok.bot' in link) and all(t not in link for t in ['FIELD-TEST','FIELD-NOTE','B-0001','000102','example.invalid']) for method,link in requests)
  print('Project isolation, four widths and request inspection passed')
  c.close()
 

@@ -20,7 +20,7 @@ def exercise(b,url):
  p.goto(url,timeout=70000)
  unlock(p)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-17.8.0')
+ assert p.evaluate('APP_VERSION.v').endswith('public-17.9.0')
  c.set_offline(True);p.reload()
  def dlg(n):hit(n,'dialog[open]:last-of-type')
  def v(k):return L('#exp'+k).input_value()
@@ -105,7 +105,7 @@ def exercise(b,url):
  assert v('Batch')=='NEXT' and v('Dry')=='25' and p.evaluate("Projects.data().trials.length===1 && Projects.failed()")
  print('History restore, module reload, recent project, export migration, invalid data and quota rollback passed')
  assert not errors,errors
- assert all(m=='GET' and not any(x in u for x in ['LOCAL-164','LOT-164','FIELD-164','CT164-TEST','NEXT-NOTE','TAB-ONLY']) for m,u in requests)
+ assert all((m=='GET' or 'coating-passcode.apps.grok.bot' in u) and not any(x in u for x in ['LOCAL-164','LOT-164','FIELD-164','CT164-TEST','NEXT-NOTE','TAB-ONLY']) for m,u in requests)
  c.close()
 
 if __name__=='__main__':

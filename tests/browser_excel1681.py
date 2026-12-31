@@ -83,7 +83,7 @@ class Calculator:
 
     def close(self):
         assert not any(self.errors.values()), self.errors
-        assert all(method == 'GET' and not url.endswith('.xlsx') for method, url in self.requests), self.requests
+        assert all((method == 'GET' or 'coating-passcode.apps.grok.bot' in url) and not url.endswith('.xlsx') for method, url in self.requests), self.requests
         assert self.p.evaluate("ProcessLink.shared()") == self.start
         self.context.close()
 

@@ -1,34 +1,24 @@
 {
   "schemaVersion": 1,
-  "webVersion": "2026.12.31-public-17.8.0",
-  "versionCode": 170800,
+  "webVersion": "2026.12.31-public-17.9.0",
+  "versionCode": 170900,
   "minNativeVersionCode": 170700,
-  "releaseDate": "2026-12-31 16:30 UTC+8",
+  "releaseDate": "2026-12-31 21:30 UTC+8",
   "baseUrl": "https://1996-alt.github.io/",
   "apkUrl": "https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml",
   "changelog": [
-    "新增涂布方式智能选型模块。",
-    "覆盖 9 类工业涂布方式。",
-    "提供 SVG 工艺窗口落点图。",
-    "支持一键带入专用计算器。"
+    "接入全站在线口令门禁。",
+    "启动与回到前台时静默复验授权。",
+    "支持离线宽限期与到期锁定。",
+    "「我的」可查看授权状态并退出释放设备。"
   ],
   "fileCount": 135,
-  "totalBytes": 2967778,
+  "totalBytes": 2972063,
   "files": [
     {
       "path": "app.webmanifest",
       "sha256": "5f43b2ed16a8e425edbdeee8b2b68695539d35602e71427612480057a75e5d64",
       "size": 1044
-    },
-    {
-      "path": "assets/access-gate.css",
-      "sha256": "1b7a6d77cff86c83d7459c2962119ae60c57ab6693736f031ea4e40ac79f8efc",
-      "size": 5787
-    },
-    {
-      "path": "assets/access-gate.js",
-      "sha256": "13b60c97070796466689bd61af891cf040349ec836df19fa1185b0539c1f2d51",
-      "size": 15146
     },
     {
       "path": "assets/amine-refs.js",
@@ -94,6 +84,16 @@
       "path": "assets/attachment-store.js",
       "sha256": "6ed0a2126fdf2c0fcd5c7fb493726552443993b50457d1616355eeb04ab6d151",
       "size": 25844
+    },
+    {
+      "path": "assets/auth-gate.css",
+      "sha256": "ad93d671f1e21706c6673e76213aabf1d6dcab0677af9cf649b8e44c1677b33d",
+      "size": 4384
+    },
+    {
+      "path": "assets/auth-gate.js",
+      "sha256": "61ee5e61f16973ccb3e697c512221d4143d336f340a94265b7f68d6bd4a7615c",
+      "size": 20722
     },
     {
       "path": "assets/batch-book.js",
@@ -622,8 +622,8 @@
     },
     {
       "path": "assets/version.min.js",
-      "sha256": "176c126de76286ba9ce363166caf4d26d515b10ebc95a4179fa10e000c87b745",
-      "size": 142
+      "sha256": "6bc24513c550b9bdbb617c185b70d8b8286a43b55f3b5aad302d6c686d8fb9ee",
+      "size": 130
     },
     {
       "path": "assets/vhb-recipes.js",
@@ -667,13 +667,13 @@
     },
     {
       "path": "index.html",
-      "sha256": "1a07329465ae7df6f203835e0835e1040df40c7fec6a5542ce9bf4a7375fbbdf",
-      "size": 25227
+      "sha256": "6eaff53ce386cf17afcb97ed877fb919dd1b3bc9316523fceb1d2aba70e1131f",
+      "size": 25223
     },
     {
       "path": "integrated.html",
-      "sha256": "fcaff2f17216cb4f4781c8c4e4315f64f1646c7a178f69a36fbe07e82767a3ff",
-      "size": 1905
+      "sha256": "b8bc34178abf0b6b4e3b66053908756f41dbfd44dd057c5c345c9ee553400b7d",
+      "size": 1901
     },
     {
       "path": "manifest.webmanifest",
@@ -682,13 +682,13 @@
     },
     {
       "path": "sw.js",
-      "sha256": "26671a2728e83b7d6bd68c351cb791018894736def52638f9854d59143093b05",
-      "size": 19649
+      "sha256": "1f09b4e116f597c5dc81bb408411a095c89a029daa53524ead4f04949e41d285",
+      "size": 19785
     },
     {
       "path": "twin/coating-line-cockpit.html",
-      "sha256": "8250e7e84e7e632fd6c321680c0ebc63b3c5bf461a6b26737bbcc7daeabcce57",
-      "size": 178995
+      "sha256": "2d206d6b3b46208cc1979563463b55bdc51f3032c2033fed899424ecb199faad",
+      "size": 178991
     }
   ]
 }

@@ -7,7 +7,7 @@ const files=JSON.parse(src.match(/const FILES=(\{[\s\S]+?\n\});/)[1]);
 const release=JSON.parse(fs.readFileSync('version.json','utf8'));
 assert(!('version.json' in files),'The update manifest must never be precached');
 assert(!('app-update-manifest.json' in files),'The OTA update manifest must never be precached');
-for(const path of ['access-gate.js','access-gate.css','app-updater.js','app-updater.css','coating-native.js','calc-xlsx.js','xlsx-lite.min.js','lineage-tracker.js','material-trace.js','cockpit-compare.css','mobile-field.js','mobile-field.css']){
+for(const path of ['auth-gate.js','auth-gate.css','app-updater.js','app-updater.css','coating-native.js','calc-xlsx.js','xlsx-lite.min.js','lineage-tracker.js','material-trace.js','cockpit-compare.css','mobile-field.js','mobile-field.css']){
   assert(files['assets/'+path],path+' missing from offline package');
 }
 assert(!Object.keys(files).some(path=>path.startsWith('android-app')),'android-app must stay out of the offline package');

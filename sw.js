@@ -3,8 +3,8 @@
 const FILES={
   "assets/material-trace.js": "11da38295793e53fbc2dd3cb465419676c48022d50656365bfe288cb42de9278",
   "assets/cockpit-compare.css": "b8c195added08849e60628c1fad4c65b7152573df33fb89c913025703baf680e",
-  "assets/access-gate.js": "13b60c97070796466689bd61af891cf040349ec836df19fa1185b0539c1f2d51",
-  "assets/access-gate.css": "1b7a6d77cff86c83d7459c2962119ae60c57ab6693736f031ea4e40ac79f8efc",
+  "assets/auth-gate.js": "61ee5e61f16973ccb3e697c512221d4143d336f340a94265b7f68d6bd4a7615c",
+  "assets/auth-gate.css": "ad93d671f1e21706c6673e76213aabf1d6dcab0677af9cf649b8e44c1677b33d",
   "assets/app-updater.js": "eab4b2bddf58ee53e78e3cd0bc74b1344c2b12142b0263ad7608fec5fc5c256a",
   "assets/app-updater.css": "6c217fc182ea46566faf9b07d2b40859cfc6edaac8d2d2f52521262970d2d536",
   "app.webmanifest": "5f43b2ed16a8e425edbdeee8b2b68695539d35602e71427612480057a75e5d64",
@@ -122,7 +122,7 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "f2d352f0e58e159e0b6213bf18f055a44abf18dd1f988401dabe0a73902734f6",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "176c126de76286ba9ce363166caf4d26d515b10ebc95a4179fa10e000c87b745",
+  "assets/version.min.js": "6bc24513c550b9bdbb617c185b70d8b8286a43b55f3b5aad302d6c686d8fb9ee",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
   "assets/workspace.css": "612b1d0831dcbcfd743c538664b0c80c1b35df11f1694fdda23897fdb2ebe8a2",
   "assets/workspace-ui.js": "d9061a95c07e8a26791a38c92ebcdfe9854e8900f522d2c0d528423ae8c536ff",
@@ -132,12 +132,12 @@ const FILES={
   "assets/lineage-tracker.js": "2466f709901ddae4b6515f9148601a51ac84153a189bbb711b3093524c858cbe",
   "assets/xlsx-lite.min.js": "40c90d33888ffa30641f93b6d79611506646889b529099c68847f7eb868366e3",
   "charts/solvent-lel.html": "1ed22d0f046cf15cb27fafd385e0142a89802e76c391c8e631549fce258b7ca6",
-  "index.html": "1a07329465ae7df6f203835e0835e1040df40c7fec6a5542ce9bf4a7375fbbdf",
-  "integrated.html": "fcaff2f17216cb4f4781c8c4e4315f64f1646c7a178f69a36fbe07e82767a3ff",
-  "twin/coating-line-cockpit.html": "8250e7e84e7e632fd6c321680c0ebc63b3c5bf461a6b26737bbcc7daeabcce57"
+  "index.html": "6eaff53ce386cf17afcb97ed877fb919dd1b3bc9316523fceb1d2aba70e1131f",
+  "integrated.html": "b8bc34178abf0b6b4e3b66053908756f41dbfd44dd057c5c345c9ee553400b7d",
+  "twin/coating-line-cockpit.html": "2d206d6b3b46208cc1979563463b55bdc51f3032c2033fed899424ecb199faad"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'2bf14ec5e202f00f46a7';
+const CACHE=PREFIX+'99d5e95df55619bd0567';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');
@@ -253,6 +253,8 @@ self.addEventListener('fetch',e=>{
   target.search='';target.hash='';
   // version.json 与 app-update-manifest.json 由客户端 no-store 直连网络，不进入离线包。
   if(target.href===url('version.json')||target.href===url('app-update-manifest.json'))return;
+  // 认证接口必须直连网络，禁止进入 Service Worker 缓存。
+  if(target.hostname==='coating-passcode.apps.grok.bot')return;
   const path=allowed.get(target.href);
   if(!path)return;
   e.respondWith((async()=>{

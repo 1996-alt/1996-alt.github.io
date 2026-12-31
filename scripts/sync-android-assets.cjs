@@ -11,17 +11,17 @@ const root = path.join(__dirname, '..');
 const EXCLUDE = ['android-app/', 'tests/', 'docs/', '.github/', 'scripts/', 'node_modules/', '.git/'];
 const ALLOWED = /^(?:(?:assets|twin|charts)\/[a-z0-9.\/-]+\.(?:js|css|html|png|svg|webmanifest)|(?:integrated|index)\.html|app\.webmanifest|manifest\.webmanifest)$/;
 const SCHEMA_VERSION = 1;
-const WEB_VERSION = '2026.12.31-public-17.8.0';
-const VERSION_CODE = 170800;
+const WEB_VERSION = '2026.12.31-public-17.9.0';
+const VERSION_CODE = 170900;
 const MIN_NATIVE_VERSION_CODE = 170700;
-const RELEASE_DATE = '2026-12-31 16:30 UTC+8';
+const RELEASE_DATE = '2026-12-31 21:30 UTC+8';
 const BASE_URL = 'https://1996-alt.github.io/';
 const APK_URL = 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml';
 const CHANGELOG = [
-  '新增涂布方式智能选型模块。',
-  '覆盖 9 类工业涂布方式。',
-  '提供 SVG 工艺窗口落点图。',
-  '支持一键带入专用计算器。'
+  '接入全站在线口令门禁。',
+  '启动与回到前台时静默复验授权。',
+  '支持离线宽限期与到期锁定。',
+  '「我的」可查看授权状态并退出释放设备。'
 ];
 
 function argValue(flag) {

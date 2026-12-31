@@ -91,7 +91,7 @@ def exercise(browser, url):
         assert simulated.input_value() == '166666'
         f.locator('[data-ck-undo]').click()
         assert simulated.input_value() == '166666'
-        assert all('ck_' not in r and '8.1234567' not in r and r.startswith(url) for r in requests), requests[-10:]
+        assert all('ck_' not in r and '8.1234567' not in r and (r.startswith(url) or 'coating-passcode.apps.grok.bot' in r) for r in requests), requests[-10:]
         assert not errors, errors
         ctx.close()
         print(width, mode, 'six calculator imports, source precision, selective apply, undo and simulated trial passed')

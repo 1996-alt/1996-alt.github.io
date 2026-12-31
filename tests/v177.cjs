@@ -18,8 +18,8 @@ assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速
 const slotDefaults = Object.fromEntries(tools.slotwetpump.fields.map(f => [f.k, f.def]));
 assert.equal(tools.slotwetpump.calc(slotDefaults).rows.find(r => r.k === '所需泵速 n_req').v, '75.00');
 
-assert.match(read('index.html'), /V17\.8\.0/);
-assert.match(read('assets/version.min.js'), /2026\.12\.31-public-17\.8\.0/);
+assert.match(read('index.html'), /V17\.9\.0/);
+assert.match(read('assets/version.min.js'), /2026\.12\.31-public-17\.9\.0/);
 assert.match(read('android-app/app/build.gradle.kts'), /versionCode = 170700/);
 assert.match(read('android-app/app/build.gradle.kts'), /versionName = "17.7.0"/);
 assert.match(read('android-app/app/src/main/java/io/github/coating/MainActivity.kt'), /CODE = 170700/);
@@ -50,10 +50,10 @@ const update = JSON.parse(read('app-update-manifest.json'));
 const bundled = JSON.parse(read('android-app/app/src/main/assets/www-manifest.json'));
 assert.deepEqual(update, bundled);
 assert.equal(update.schemaVersion, 1);
-assert.equal(update.webVersion, '2026.12.31-public-17.8.0');
-assert.equal(update.versionCode, 170800);
+assert.equal(update.webVersion, '2026.12.31-public-17.9.0');
+assert.equal(update.versionCode, 170900);
 assert.equal(update.minNativeVersionCode, 170700);
-assert.equal(update.releaseDate, '2026-12-31 16:30 UTC+8');
+assert.equal(update.releaseDate, '2026-12-31 21:30 UTC+8');
 assert.equal(update.baseUrl, 'https://1996-alt.github.io/');
 assert.equal(update.apkUrl, 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml');
 assert.ok(Array.isArray(update.changelog) && update.changelog.length >= 4);

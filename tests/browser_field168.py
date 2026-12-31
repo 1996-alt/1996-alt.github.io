@@ -109,18 +109,9 @@ def exercise(browser, base):
     hit('关闭','dialog[open]')
     peer.close()
     go('admin')
-    L('#accessIdle').select_option('5')
-    p.evaluate("""()=>{const now=Date.now;Date.now=()=>now()+301000;
-        document.dispatchEvent(new Event('visibilitychange'));}""")
+    L('#accessLock').click()
     expect(L('#accessGate')).to_be_visible()
     unlock(p)
-    L('#accessIdle').select_option('0')
-    L('#accessBackground').check()
-    p.evaluate("""()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});
-        document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;}""")
-    expect(L('#accessGate')).to_be_visible()
-    unlock(p)
-    L('#accessBackground').uncheck()
     assert p.evaluate('Projects.data().trials.length===1')
     print('Live and late media tracks stopped, idle/background lock, safe resume passed')
 

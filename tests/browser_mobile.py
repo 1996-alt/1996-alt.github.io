@@ -30,7 +30,7 @@ def exercise(b,url,local):
  p.goto(url,wait_until='domcontentloaded',timeout=70000)
  unlock(p)
  p.wait_for_function('navigator.serviceWorker.controller && document.querySelector("#packInfo.ready")',timeout=100000)
- assert p.evaluate('APP_VERSION.v').endswith('public-17.8.0')
+ assert p.evaluate('APP_VERSION.v').endswith('public-17.9.0')
  cache=p.evaluate('caches.keys()')
  assert len(cache)==1,cache
  dock=lambda k:p.evaluate('key=>document.querySelector("#sideNav [data-key=\\""+key+"\\"]").click()',k)
@@ -99,7 +99,7 @@ def exercise(b,url,local):
   assert r and r.ok and r.from_service_worker and L(sel).is_visible(),dest
  p.goto(url)
  assert count()==2
- assert all('TEST-OFFLINE' not in path and method=='GET' for method,path in outgoing)
+ assert all('TEST-OFFLINE' not in path and (method=='GET' or 'coating-passcode.apps.grok.bot' in path) for method,path in outgoing)
  keys=p.evaluate('async()=> (await (await caches.open((await caches.keys())[0])).keys()).map(k=>k.url)')
  import re,json
  manifest=json.loads(re.search(r'const FILES=(\{[\s\S]+?\n\});',Path('sw.js').read_text(encoding='utf-8'))[1])
