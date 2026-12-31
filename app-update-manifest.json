@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "webVersion": "2026.12.31-public-17.8.0",
-  "versionCode": 170800,
+  "webVersion": "2026.12.31-public-17.10.0",
+  "versionCode": 171000,
   "minNativeVersionCode": 170700,
   "releaseDate": "2026-12-31 16:30 UTC+8",
   "baseUrl": "https://1996-alt.github.io/",
   "apkUrl": "https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml",
   "changelog": [
-    "新增涂布方式智能选型模块。",
-    "覆盖 9 类工业涂布方式。",
-    "提供 SVG 工艺窗口落点图。",
-    "支持一键带入专用计算器。"
+    "补全公开材料库仍缺的可核实物性。",
+    "补入部分 UV 树脂黏度、水性聚氨酯密度和黏度区间。",
+    "补入钛白粉比重与气相二氧化硅颗粒密度。",
+    "已有区间改为结构化范围，不取中值。"
   ],
-  "fileCount": 135,
-  "totalBytes": 2967778,
+  "fileCount": 136,
+  "totalBytes": 2974106,
   "files": [
     {
       "path": "app.webmanifest",
@@ -361,6 +361,11 @@
       "size": 16773
     },
     {
+      "path": "assets/material-fill-v1710.js",
+      "sha256": "3956d6f321500963e6e62630072fb0f32bebd243f5f571bc97b63c63cae07c7e",
+      "size": 6157
+    },
+    {
       "path": "assets/material-library.js",
       "sha256": "9e761993b49be5f6eca96634b9a27fc8f23ed68931ce197b29f90d2f2b7954b3",
       "size": 16335
@@ -622,8 +627,8 @@
     },
     {
       "path": "assets/version.min.js",
-      "sha256": "176c126de76286ba9ce363166caf4d26d515b10ebc95a4179fa10e000c87b745",
-      "size": 142
+      "sha256": "0af166ca0aee03ac9a5a0f4ba8e1bcb9b43541b3a6fd3d3c533820dd5629a0d0",
+      "size": 141
     },
     {
       "path": "assets/vhb-recipes.js",
@@ -667,8 +672,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "1a07329465ae7df6f203835e0835e1040df40c7fec6a5542ce9bf4a7375fbbdf",
-      "size": 25227
+      "sha256": "45fe6f08718d9dc01c86ed29be207c5a43a45e6de8b107616d0fb9736851702c",
+      "size": 25296
     },
     {
       "path": "integrated.html",
@@ -682,8 +687,8 @@
     },
     {
       "path": "sw.js",
-      "sha256": "26671a2728e83b7d6bd68c351cb791018894736def52638f9854d59143093b05",
-      "size": 19649
+      "sha256": "e9d368018ba4ab972180ede44b889ae609a5a70bc0f804366c3b37d0d49c8320",
+      "size": 19752
     },
     {
       "path": "twin/coating-line-cockpit.html",

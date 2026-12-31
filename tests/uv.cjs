@@ -15,7 +15,7 @@ const uv=['光引发剂','活性稀释剂','UV树脂'].flatMap((q,i)=>{
   return records;
 });
 const links=choices.filter(c=>uv.includes(c.r));
-assert.equal(links.length,542);
+assert.equal(links.length,546);
 for(const r of uv){
   assert.equal(find(r.name)[0],r);
   const options=links.filter(c=>c.r===r);

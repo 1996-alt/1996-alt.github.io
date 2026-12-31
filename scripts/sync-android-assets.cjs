@@ -11,17 +11,17 @@ const root = path.join(__dirname, '..');
 const EXCLUDE = ['android-app/', 'tests/', 'docs/', '.github/', 'scripts/', 'node_modules/', '.git/'];
 const ALLOWED = /^(?:(?:assets|twin|charts)\/[a-z0-9.\/-]+\.(?:js|css|html|png|svg|webmanifest)|(?:integrated|index)\.html|app\.webmanifest|manifest\.webmanifest)$/;
 const SCHEMA_VERSION = 1;
-const WEB_VERSION = '2026.12.31-public-17.8.0';
-const VERSION_CODE = 170800;
+const WEB_VERSION = '2026.12.31-public-17.10.0';
+const VERSION_CODE = 171000;
 const MIN_NATIVE_VERSION_CODE = 170700;
 const RELEASE_DATE = '2026-12-31 16:30 UTC+8';
 const BASE_URL = 'https://1996-alt.github.io/';
 const APK_URL = 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml';
 const CHANGELOG = [
-  '新增涂布方式智能选型模块。',
-  '覆盖 9 类工业涂布方式。',
-  '提供 SVG 工艺窗口落点图。',
-  '支持一键带入专用计算器。'
+  '补全公开材料库仍缺的可核实物性。',
+  '补入部分 UV 树脂黏度、水性聚氨酯密度和黏度区间。',
+  '补入钛白粉比重与气相二氧化硅颗粒密度。',
+  '已有区间改为结构化范围，不取中值。'
 ];
 
 function argValue(flag) {

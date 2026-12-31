@@ -239,6 +239,6 @@ for(const [grade,rho] of [['BYK-333',1.04],['DISPERBYK-180',1.08],['BYK-028',1.0
   assert.ok(!choices.some(c=>c.r===r&&['glue','glueuse','solid'].includes(c.tool)));
   close(result('units',{...pick(grade,'units')[1],val:10},'质量'),rho*10);
 }
-assert.equal(links,4477);
+assert.equal(links,4526);
 assert.equal(new Set(choices.map(c=>c.tool)).size,32);
 console.log('物性校验通过。'+count+' 个来源字段，'+links+' 个材料带入选项，32 项工具，混合跨页与新旧表往返通过。');

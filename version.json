@@ -1,17 +1,17 @@
 {
-  "webVersion": "2026.12.31-public-17.8.0",
-  "versionName": "17.8.0",
+  "webVersion": "2026.12.31-public-17.10.0",
+  "versionName": "17.10.0",
   "buildDate": "2026-12-31",
-  "androidVersionCode": 170800,
-  "androidVersionName": "17.8.0",
+  "androidVersionCode": 171000,
+  "androidVersionName": "17.10.0",
   "minSupportedVersion": "0.0.0",
   "forceUpdate": false,
   "apkUrl": "",
   "apkSha256": "",
   "changelog": [
-    "新增涂布方式智能选型模块。",
-    "覆盖 9 类工业涂布方式。",
-    "提供 SVG 工艺窗口落点图。",
-    "支持一键带入专用计算器。"
+    "补全公开材料库仍缺的可核实物性。",
+    "补入部分 UV 树脂黏度、水性聚氨酯密度和黏度区间。",
+    "补入钛白粉比重与气相二氧化硅颗粒密度。",
+    "已有区间改为结构化范围，不取中值。"
   ]
 }

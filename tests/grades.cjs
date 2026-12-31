@@ -24,7 +24,7 @@ for(const [name,total,added] of [['树脂',167,141],['填料',76,70],['颜料',6
   assert.equal(find(name).length,total);
   assert.equal(additions.filter(p=>p.kind===name).length,added);
 }
-assert.equal(w.CHEM_PRODUCTS.filter(p=>p.grade).reduce((n,p)=>n+p.kv.length,0),2330);
+assert.equal(w.CHEM_PRODUCTS.filter(p=>p.grade).reduce((n,p)=>n+p.kv.length,0),2344);
 for(const p of additions){
   assert.equal(find(p.name)[0],p);
   assert.ok(rows.includes(p));
