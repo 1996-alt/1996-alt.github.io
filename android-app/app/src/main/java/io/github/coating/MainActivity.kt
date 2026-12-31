@@ -228,7 +228,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     object BuildVersion {
-        const val CODE = 170200
-        const val NAME = "17.2.0"
+        const val CODE = 170300
+        const val NAME = "17.3.0"
     }
 }

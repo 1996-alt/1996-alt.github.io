@@ -25,12 +25,14 @@ const FILES={
   "assets/app-180.png": "30ec812d18ff2a87e7f46245df6a43e984ca72e7373eab3de908d8ed801ac1bf",
   "assets/app-192.png": "a9b48923c1e7b134e931aa87b91ad87d856b44e2b79c773b256e8eedecb8d3e7",
   "assets/app-512.png": "46ed2eb2b3f87646cc3ce40aa155b6c42f7f62453aa1eca00ec7da142454660a",
-  "assets/app.min.js": "d0fa1e7f76afc78515c0db4c02c8decddd1e4d8cdbaed5b4a8c2a9a5433cf726",
+  "assets/app.min.js": "523dba3e1254c433ab56985016fc06b3a1a62ad95c5e3c8c456643e1a1217879",
   "assets/calc-cockpit-link.js": "a3027af1412ef8c270fbf05b1b8fff6cfc4179c462dcc807ee9081702a53973a",
+  "assets/calc-guides.css": "52df184201cf39dd8c6dc8c598d1a9f338e9ab61b219908ae901f1047e5a203a",
+  "assets/calc-guides.js": "5e9d0bc37da68c4381305f79f46519248ba95e91d4f0a8b678df22374660c623",
   "assets/calculators-chem.js": "578cdaa91253f9d378b430bb08463ffa6e345df5ff4833423f77ebfbcb719469",
   "assets/calculators-industry.js": "ba642ded668579c094976c61679b7431c677446160c3308c965b87f6d0588dc7",
   "assets/calculators-industry-pro.js": "8a80a3a8890a8b6256f3963093908ed201bab004d1662a0fad2763734b97222f",
-  "assets/calculators-rollcure.js": "770b0b8605e8a298875df8abe34c527a756590613fa0690988047f029fd10fb4",
+  "assets/calculators-rollcure.js": "5e91633693a3db587ddd8f7e6b3fce53e07632eecdeeb6a14a68ee42f06565a2",
   "assets/calculators-lab.min.js": "270b8a22603ed1a340a0951d018d6ce16f4506dc289d458778e904daf61983b2",
   "assets/calculators-pro.min.js": "3b2f8048b9b27fd2cdc0f74ea16c711a57c6a9c139ca1cfd9ef975e8aead9b44",
   "assets/calculators-vhb.js": "8c28b62459fdb2e1eb488f00c8cd698341203e458b2c25df8c035e286ee543e2",
@@ -115,7 +117,7 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "f2d352f0e58e159e0b6213bf18f055a44abf18dd1f988401dabe0a73902734f6",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "a00a42a7385786b8885482e50b3809fbd7c8c0b1b9ed52214b845124d083f216",
+  "assets/version.min.js": "2646b3ce771d546b6c3017f2349cc8190a52f9bf66c17996f84b5aff402d2576",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
   "assets/workspace.css": "612b1d0831dcbcfd743c538664b0c80c1b35df11f1694fdda23897fdb2ebe8a2",
   "assets/workspace-ui.js": "d9061a95c07e8a26791a38c92ebcdfe9854e8900f522d2c0d528423ae8c536ff",
@@ -125,12 +127,12 @@ const FILES={
   "assets/lineage-tracker.js": "2466f709901ddae4b6515f9148601a51ac84153a189bbb711b3093524c858cbe",
   "assets/xlsx-lite.min.js": "40c90d33888ffa30641f93b6d79611506646889b529099c68847f7eb868366e3",
   "charts/solvent-lel.html": "1ed22d0f046cf15cb27fafd385e0142a89802e76c391c8e631549fce258b7ca6",
-  "index.html": "9bf7aa9ada97eb4b307fee8fab232ce3810d2758221cd1f348b595509ba453c1",
+  "index.html": "a61b2482b5865c9b36497294b72efadee8c9bc9d3eee584f50d5573b02cbef91",
   "integrated.html": "fcaff2f17216cb4f4781c8c4e4315f64f1646c7a178f69a36fbe07e82767a3ff",
   "twin/coating-line-cockpit.html": "8250e7e84e7e632fd6c321680c0ebc63b3c5bf461a6b26737bbcc7daeabcce57"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'06adf976c51ea73585ed';
+const CACHE=PREFIX+'18eecb94030984836aae';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');
