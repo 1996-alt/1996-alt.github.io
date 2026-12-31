@@ -6,7 +6,7 @@ const tools = Object.fromEntries(w.CALCS.map(c => [c.id, c]));
 const defaults = id => Object.fromEntries(tools[id].fields.map(f => [f.k, f.def]));
 
 assert.equal(w.CALCS.length, 72);
-assert.equal(w.MaterialLibrary.rows.length, 800);
+assert.equal(w.MaterialLibrary.rows.length, 805);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 for (const id of ['slotwetpump', 'rollcure', 'thermline', 'uvline', 'coat', 'drying', 'cost', 'window', 'curing', 'corona', 'chillroll', 'airlub', 'wrinkle', 'rollerbend', 'tension']) {
   const data = tools[id].calc(defaults(id));
@@ -16,10 +16,10 @@ for (const id of ['slotwetpump', 'rollcure', 'thermline', 'uvline', 'coat', 'dry
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 assert.match(html, /assets\/calc-workflow\.js/);
 assert.match(html, /assets\/calc-workflow\.css/);
-assert.match(html, /V17\.10\.0/);
+assert.match(html, /V17\.11\.0/);
 assert.match(html, /assets\/app\.min\.js\?v=1740/);
 const version = fs.readFileSync(path.join(__dirname, '..', 'assets/version.min.js'), 'utf8');
-assert.match(version, /2026\.12\.31-public-17\.10\.0/);
+assert.match(version, /2027\.01\.01-public-17\.11\.0/);
 assert.match(fs.readFileSync(path.join(__dirname, '..', 'assets/calc-workflow.js'), 'utf8'), /星标收藏、工艺组合向导与调参 A\/B 对比/);
 const app = fs.readFileSync(path.join(__dirname, '..', 'assets/app.min.js'), 'utf8');
 assert.match(app, /requestIdleCallback/);

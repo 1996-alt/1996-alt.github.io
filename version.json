@@ -1,17 +1,18 @@
 {
-  "webVersion": "2026.12.31-public-17.10.0",
-  "versionName": "17.10.0",
-  "buildDate": "2026-12-31",
-  "androidVersionCode": 171000,
-  "androidVersionName": "17.10.0",
+  "webVersion": "2027.01.01-public-17.11.0",
+  "versionName": "17.11.0",
+  "buildDate": "2027-01-01",
+  "androidVersionCode": 171100,
+  "androidVersionName": "17.11.0",
   "minSupportedVersion": "0.0.0",
   "forceUpdate": false,
   "apkUrl": "",
   "apkSha256": "",
   "changelog": [
-    "补全公开材料库仍缺的可核实物性。",
-    "补入部分 UV 树脂黏度、水性聚氨酯密度和黏度区间。",
-    "补入钛白粉比重与气相二氧化硅颗粒密度。",
-    "已有区间改为结构化范围，不取中值。"
+    "补全仍可核实的公开物性，并标明未收录或不适用。",
+    "补入 1,4-二氧六环和 2-甲基四氢呋喃动力黏度。",
+    "按各牌号 SDS 补入气相二氧化硅颗粒密度，并补勃姆石比重。",
+    "新增有机硅压敏胶、离型交联剂和 SIS/SBS 公开牌号。",
+    "烘箱排风可区分水与有机挥发物，默认结果不变。"
   ]
 }

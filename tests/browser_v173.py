@@ -45,7 +45,7 @@ def exercise(browser, url, width, height, theme):
     page.goto(url + 'index.html?view=calc&calc=pump', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===72 && window.CALC_GUIDES')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.10.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.11.0')
     assert page.evaluate('Object.keys(CALC_GUIDES).length') == 72
     expect(page.locator('#calcResult')).to_contain_text('111.1')
     expect(page.locator('#calcGuide')).to_be_visible()
@@ -119,7 +119,7 @@ def exercise(browser, url, width, height, theme):
 
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded')
     unlock(page)
-    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===800')
+    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
     assert not errors, errors
     ctx.close()
 

@@ -11,7 +11,7 @@ const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
 assert.equal(w.CALCS.length, 72);
-assert.equal(w.MaterialLibrary.rows.length, 800);
+assert.equal(w.MaterialLibrary.rows.length, 805);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 
 const gradle = read('android-app/app/build.gradle.kts');
@@ -125,13 +125,13 @@ const sandbox = {
   addEventListener() {}
 };
 sandbox.window = sandbox;
-sandbox.APP_VERSION = { v: '2026.12.31-public-17.10.0' };
+sandbox.APP_VERSION = { v: '2027.01.01-public-17.11.0' };
 vm.runInNewContext(runtime, sandbox);
 assert.throws(() => sandbox.AppRuntime.parseBackup('{'), /JSON/);
 assert.throws(() => sandbox.AppRuntime.parseBackup('{"app":"other"}'), /全量工程备份/);
 const good = sandbox.AppRuntime.parseBackup(JSON.stringify({
   app: 'coating-assistant-full-backup',
-  version: '2026.12.31-public-17.10.0',
+  version: '2027.01.01-public-17.11.0',
   exportedAt: '2026-12-31T00:00:00.000Z',
   localStorage: { wb_favs: 'pump' },
   projects: []
@@ -139,13 +139,13 @@ const good = sandbox.AppRuntime.parseBackup(JSON.stringify({
 const preview = sandbox.AppRuntime.previewBackup(good);
 assert.equal(preview.localCount, 1);
 assert.equal(preview.projectCount, 0);
-assert.equal(preview.version, '2026.12.31-public-17.10.0');
+assert.equal(preview.version, '2027.01.01-public-17.11.0');
 
 const sw = read('sw.js');
 assert.doesNotMatch(sw, /android-app/);
 assert.doesNotMatch(sw, /\.github/);
 assert.doesNotMatch(sw, /scripts\//);
-assert.match(read('assets/version.min.js'), /2026\.12\.31-public-17\.10\.0/);
-assert.match(read('index.html'), /V17\.10\.0/);
+assert.match(read('assets/version.min.js'), /2027\.01\.01-public-17\.11\.0/);
+assert.match(read('index.html'), /V17\.11\.0/);
 
 console.log('V17.7.0 安卓资源引用、备份校验与默认结果校验通过。');

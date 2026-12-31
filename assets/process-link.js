@@ -55,7 +55,8 @@
     residual:{...common,wet:'wet',solid:'solid'},roller:common,tension:common,
     rheology:{flow:'flowML',slotW:'width'},window:{vNow:'speed',hNow:'film',width:'width'},
     glue:{yieldRate:'yieldRate',twet:'film',rdry:'dryRho',dry:'dry',area:'area',loss:'loss'},glueuse:{width:'width',loss:'loss',rhoWet:'rho',rhoDry:'dryRho',thick:'dryFilm'},
-    uvlight:{speed:'speed'},edgebead:{center:'dryFilm'}
+    uvlight:{speed:'speed'},edgebead:{center:'dryFilm'},
+    splice:{width0:'width'}
   };
   function propose(id,g,current={}){
     const t=tools[id],d=derive(g),patch={},warn=[];

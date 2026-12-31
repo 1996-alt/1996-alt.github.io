@@ -11,17 +11,18 @@ const root = path.join(__dirname, '..');
 const EXCLUDE = ['android-app/', 'tests/', 'docs/', '.github/', 'scripts/', 'node_modules/', '.git/'];
 const ALLOWED = /^(?:(?:assets|twin|charts)\/[a-z0-9.\/-]+\.(?:js|css|html|png|svg|webmanifest)|(?:integrated|index)\.html|app\.webmanifest|manifest\.webmanifest)$/;
 const SCHEMA_VERSION = 1;
-const WEB_VERSION = '2026.12.31-public-17.10.0';
-const VERSION_CODE = 171000;
+const WEB_VERSION = '2027.01.01-public-17.11.0';
+const VERSION_CODE = 171100;
 const MIN_NATIVE_VERSION_CODE = 170700;
-const RELEASE_DATE = '2026-12-31 16:30 UTC+8';
+const RELEASE_DATE = '2027-01-01 00:40 UTC+8';
 const BASE_URL = 'https://1996-alt.github.io/';
 const APK_URL = 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml';
 const CHANGELOG = [
-  '补全公开材料库仍缺的可核实物性。',
-  '补入部分 UV 树脂黏度、水性聚氨酯密度和黏度区间。',
-  '补入钛白粉比重与气相二氧化硅颗粒密度。',
-  '已有区间改为结构化范围，不取中值。'
+  '补全仍可核实的公开物性，并标明未收录或不适用。',
+  '补入 1,4-二氧六环和 2-甲基四氢呋喃动力黏度。',
+  '按各牌号 SDS 补入气相二氧化硅颗粒密度，并补勃姆石比重。',
+  '新增有机硅压敏胶、离型交联剂和 SIS/SBS 公开牌号。',
+  '烘箱排风可区分水与有机挥发物，默认结果不变。'
 ];
 
 function argValue(flag) {

@@ -10,14 +10,14 @@ const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
 assert.equal(w.CALCS.length, 72);
-assert.equal(rows.length, 800);
+assert.equal(rows.length, 805);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 assert.equal(tools.slotwetpump.calc(defaults('slotwetpump')).rows.find(r => r.k === '所需泵速 n_req').v, '75.00');
 assert.equal(w.SOLVENTS.slice(0, 40).map(s => s.id).join(','), 'tol,xyl,ea,bac,mek,ace,ipa,etoh,meoh,hex,cyc,pma,nmp,water,s107982,s34590948,s5131668,s29911282,s111762,s112345,s2807309,s6881943,s106365,s590012,s88917220,s770354,s763699,npa,s71363,s78831,s71238,s108101,s110190,s142825,s109999,s68122,s57556,s1569013,s29911271,s25498491');
 
-assert.match(read('index.html'), /V17\.10\.0/);
+assert.match(read('index.html'), /V17\.11\.0/);
 assert.match(read('index.html'), /assets\/material-fill-v1710\.js/);
-assert.match(read('assets/version.min.js'), /2026\.12\.31-public-17\.10\.0/);
+assert.match(read('assets/version.min.js'), /2027\.01\.01-public-17\.11\.0/);
 assert.doesNotMatch(read('index.html'), /auth-gate/);
 assert.equal(fs.existsSync(path.join(root, 'assets/auth-gate.js')), false);
 

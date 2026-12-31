@@ -27,7 +27,8 @@ for(const r of find('填料')){
 }
 assert.equal(pick('AEROSIL 200','pvc').rho1,2.2);
 assert.equal(pick('BILLIONS R-996','pvc').rho1,4.1);
-assert.throws(()=>run('pvc',pick('AEROSIL R 974','pvc')));
+assert.equal(pick('AEROSIL R 974','pvc').rho1,2);
+assert.throws(()=>run('pvc',pick('AEROSIL R 976','pvc')));
 assert.equal(pick('HT100','units').rho,1.16);
 close(bounds('HT100','vis')[0],1.75);
 close(bounds('HT100','vis')[1],3.25);

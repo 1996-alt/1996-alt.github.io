@@ -31,7 +31,7 @@ def exercise(browser, url, width, height):
     page.goto(url + 'index.html?view=calc&calc=coatselect', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===72 && window.CALC_GUIDES && window.CoatSelectNav')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.10.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.11.0')
     expect(page.locator('#calcTitle')).to_have_text('涂布方式智能选型')
     expect(page.locator('#calcResult')).to_contain_text('1500.00')
     expect(page.locator('#calcResult')).to_contain_text('54.00')
@@ -75,10 +75,10 @@ def exercise(browser, url, width, height):
 
 def check_manifest():
     doc = json.loads(Path('app-update-manifest.json').read_text(encoding='utf8'))
-    assert doc['versionCode'] == 171000
+    assert doc['versionCode'] == 171100
     assert doc['minNativeVersionCode'] == 170700
-    assert doc['webVersion'] == '2026.12.31-public-17.10.0'
-    assert any('公开材料库' in line for line in doc['changelog'])
+    assert doc['webVersion'] == '2027.01.01-public-17.11.0'
+    assert any('未收录' in line or '公开物性' in line for line in doc['changelog'])
     assert any(item['path'] == 'assets/calculators-coatselect.js' for item in doc['files'])
 
 

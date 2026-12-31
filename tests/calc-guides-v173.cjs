@@ -15,7 +15,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'assets/calc-guide
 const tools = Object.fromEntries(w.CALCS.map(c => [c.id, c]));
 const defaults = id => Object.fromEntries(tools[id].fields.map(f => [f.k, f.def]));
 assert.equal(w.CALCS.length, 72);
-assert.equal(w.MaterialLibrary.rows.length, 800);
+assert.equal(w.MaterialLibrary.rows.length, 805);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 for (const id of ['slotwetpump', 'rollcure', 'thermline', 'uvline', 'coat', 'drying', 'cost']) {
   const data = tools[id].calc(defaults(id));
@@ -74,10 +74,10 @@ assert.match(guides.calender.fill, /真密度|孔隙/);
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 assert.match(html, /assets\/calc-guides\.js/);
 assert.match(html, /assets\/calc-guides\.css/);
-assert.match(html, /V17\.10\.0/);
+assert.match(html, /V17\.11\.0/);
 const version = fs.readFileSync(path.join(__dirname, '..', 'assets/version.min.js'), 'utf8');
-assert.match(version, /2026\.12\.31-public-17\.10\.0/);
-assert.match(version, /补全公开材料库缺项物性/);
+assert.match(version, /2027\.01\.01-public-17\.11\.0/);
+assert.match(version, /补全可核实物性并标明缺项口径/);
 const app = fs.readFileSync(path.join(__dirname, '..', 'assets/app.min.js'), 'utf8');
 assert.match(app, /slice\(0,5\)/);
 assert.match(app, /recent\.slice\(0, 5\)/);

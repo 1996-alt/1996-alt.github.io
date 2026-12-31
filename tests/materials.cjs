@@ -30,8 +30,8 @@ for (const r of rows){
     ++count;
   }
 }
-assert.equal(rows.length,800);
-assert.equal(count,1092);
+assert.equal(rows.length,805);
+assert.equal(count,1094);
 assert.equal(find('BA').length,2);
 assert.equal(find('PMA').length,1);
 assert.equal(find('PM')[0].cas,'107-98-2');
@@ -58,7 +58,7 @@ for (const p of w.CHEM_PRODUCTS){
   else {secure(p.url);assert.ok(p.kv.length&&p.limit&&p.source);}
   if(p.eew)assert.ok(p.kv.find(([k])=>k==='环氧当量')[1].includes(p.eew.join('–')));
 }
-assert.equal(w.CHEM_PRODUCTS.filter(r=>r.grade).length,645);
+assert.equal(w.CHEM_PRODUCTS.filter(r=>r.grade).length,650);
 assert.equal(w.HARDENERS.length,15);
 assert.equal(w.CHEM_MONOMERS.filter(r=>r.props.tg).length,26);
 assert.ok(!choices.some(c=>c.r.cas==='112-55-0'&&c.tool==='tg'));
@@ -239,6 +239,6 @@ for(const [grade,rho] of [['BYK-333',1.04],['DISPERBYK-180',1.08],['BYK-028',1.0
   assert.ok(!choices.some(c=>c.r===r&&['glue','glueuse','solid'].includes(c.tool)));
   close(result('units',{...pick(grade,'units')[1],val:10},'质量'),rho*10);
 }
-assert.equal(links,4526);
+assert.equal(links,4579);
 assert.equal(new Set(choices.map(c=>c.tool)).size,32);
 console.log('物性校验通过。'+count+' 个来源字段，'+links+' 个材料带入选项，32 项工具，混合跨页与新旧表往返通过。');

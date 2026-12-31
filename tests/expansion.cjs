@@ -46,8 +46,8 @@ assert.equal(w.SOLVENTS.length,65);
 assert.equal(w.CHEM_MONOMERS.length,49);
 assert.equal(w.CHEM_FILM_TYPES.length,42);
 assert.equal(w.FILM_REFS.length,42);
-assert.equal(w.CHEM_PRODUCTS.length,653);
-assert.equal(rows.length,800);
+assert.equal(w.CHEM_PRODUCTS.length,658);
+assert.equal(rows.length,805);
 assert.equal(rows.filter(r=>r.kind==='固化剂').length,44);
 assert.equal(rows.filter(r=>r.kind==='活性稀释剂').length,48);
 assert.ok(rows.filter(r=>r.kind==='膜材').every(r=>r.cas===''));
@@ -67,4 +67,4 @@ for(const r of rows){
 const pump=w.CALCS.find(t=>t.id==='pump');
 assert.equal(pump.calc(Object.fromEntries(pump.fields.map(f=>[f.k,f.def]))).rows.find(r=>r.k==='泵转速 n').v,'111.1');
 assert.equal(w.CALCS.length,72);
-console.log('扩充校验通过：原 673 条核心字段未变，全库 800 条，CAS 与名称唯一，前 40 种溶剂顺序不变。');
+console.log('扩充校验通过：原 673 条核心字段未变，全库 805 条，CAS 与名称唯一，前 40 种溶剂顺序不变。');
