@@ -2,7 +2,7 @@
 // 热固化产线反推与 UV 能量转化：互逆一致性、升温段扣除、耐温和波段预警。
 const assert = require('node:assert/strict');
 const w = require('./load-materials.cjs')();
-assert.equal(w.CALCS.length, 71);
+assert.equal(w.CALCS.length, 72);
 const tools = Object.fromEntries(w.CALCS.map(c => [c.id, c]));
 assert.ok(tools.thermline && tools.uvline && tools.rollcure);
 assert.equal(tools.pump.calc(Object.fromEntries(tools.pump.fields.map(f => [f.k, f.def]))).rows.find(r => r.k === '泵转速 n').v, '111.1');

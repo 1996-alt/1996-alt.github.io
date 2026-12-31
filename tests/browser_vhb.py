@@ -40,7 +40,7 @@ def exercise(page, url):
 
     unlock(p)
     expect(L('#calcTitle')).to_contain_text('VHB')
-    expect(L('#calcNavMeta')).to_contain_text('71')
+    expect(L('#calcNavMeta')).to_contain_text('72')
     cloud = L('#vhb-cloud')
     expect(cloud).to_be_visible()
     expect(cloud).to_have_attribute('href', 'https://vhb-private-recipes.jack-jack-8260.chatgpt.site/')

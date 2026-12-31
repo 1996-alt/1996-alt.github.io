@@ -66,5 +66,5 @@ for(const r of rows){
 }
 const pump=w.CALCS.find(t=>t.id==='pump');
 assert.equal(pump.calc(Object.fromEntries(pump.fields.map(f=>[f.k,f.def]))).rows.find(r=>r.k==='泵转速 n').v,'111.1');
-assert.equal(w.CALCS.length,71);
+assert.equal(w.CALCS.length,72);
 console.log('扩充校验通过：原 673 条核心字段未变，全库 800 条，CAS 与名称唯一，前 40 种溶剂顺序不变。');

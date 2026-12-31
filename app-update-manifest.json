@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "webVersion": "2026.12.31-public-17.7.0",
-  "versionCode": 170700,
+  "webVersion": "2026.12.31-public-17.8.0",
+  "versionCode": 170800,
   "minNativeVersionCode": 170700,
   "releaseDate": "2026-12-31 16:30 UTC+8",
   "baseUrl": "https://1996-alt.github.io/",
   "apkUrl": "https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml",
   "changelog": [
-    "APP 内可一键在线热更新网页内容包，安装本版基座后无需每次重装 APK。",
-    "增量下载后全量 SHA-256 校验，失败时保持当前生效版本。",
-    "可一键回退到 APK 内置离线包。",
-    "网页与 PWA 端可检查更新清单并刷新加载最新版。"
+    "新增涂布方式智能选型模块。",
+    "覆盖 9 类工业涂布方式。",
+    "提供 SVG 工艺窗口落点图。",
+    "支持一键带入专用计算器。"
   ],
-  "fileCount": 134,
-  "totalBytes": 2931749,
+  "fileCount": 135,
+  "totalBytes": 2967778,
   "files": [
     {
       "path": "app.webmanifest",
@@ -87,8 +87,8 @@
     },
     {
       "path": "assets/app.min.js",
-      "sha256": "5eaf66c683aab14fdf6a38e2c08eb9fa38fbe18a503fc9582f60c2bcca14d3e7",
-      "size": 83943
+      "sha256": "3b48811d9d56ea52693dbe592299ad09436b7c9d4fe6a01f5bf3540fb69f536a",
+      "size": 84159
     },
     {
       "path": "assets/attachment-store.js",
@@ -112,8 +112,8 @@
     },
     {
       "path": "assets/calc-guides.js",
-      "sha256": "5e9d0bc37da68c4381305f79f46519248ba95e91d4f0a8b678df22374660c623",
-      "size": 56512
+      "sha256": "7f4194cf9bab29192d5351fbac3f4181e8d6f891f3c56ce1ec2c5ffa32fa2f3e",
+      "size": 58194
     },
     {
       "path": "assets/calc-workflow.css",
@@ -134,6 +134,11 @@
       "path": "assets/calculators-chem.js",
       "sha256": "578cdaa91253f9d378b430bb08463ffa6e345df5ff4833423f77ebfbcb719469",
       "size": 24415
+    },
+    {
+      "path": "assets/calculators-coatselect.js",
+      "sha256": "dc06c3880309188ffbc467cafc20141ce5eeb12b988cedba9188166a600bc8d0",
+      "size": 33989
     },
     {
       "path": "assets/calculators-industry-pro.js",
@@ -617,8 +622,8 @@
     },
     {
       "path": "assets/version.min.js",
-      "sha256": "295ecb79e2a295a7e3e5456a1a7f318b1c73f616dbea7cce4b3c58c825426691",
-      "size": 176
+      "sha256": "176c126de76286ba9ce363166caf4d26d515b10ebc95a4179fa10e000c87b745",
+      "size": 142
     },
     {
       "path": "assets/vhb-recipes.js",
@@ -662,8 +667,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "9da8e5ffd581db91e1b9a38bac8ab3a0aee7ad87b6ba56ecc40da3ff16d9b85c",
-      "size": 25157
+      "sha256": "1a07329465ae7df6f203835e0835e1040df40c7fec6a5542ce9bf4a7375fbbdf",
+      "size": 25227
     },
     {
       "path": "integrated.html",
@@ -677,8 +682,8 @@
     },
     {
       "path": "sw.js",
-      "sha256": "ea81542ee916738d267919c7ffe6ef873d649392421aeaa298e2e93967d84706",
-      "size": 19543
+      "sha256": "26671a2728e83b7d6bd68c351cb791018894736def52638f9854d59143093b05",
+      "size": 19649
     },
     {
       "path": "twin/coating-line-cockpit.html",

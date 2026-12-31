@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const w=require('./load-materials.cjs')();
 const store=new Map();
 global.localStorage=w.localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i],get length(){return store.size;}};
-w.APP_VERSION={v:'2026.12.31-public-17.7.0'};
+w.APP_VERSION={v:'2026.12.31-public-17.8.0'};
 const L=w.LineageTracker;
 assert.ok(L);
 const meta=L.stamp({entityType:'formula',entityId:'F1',version:2,sourceType:'formula',sourceId:'1',sourceLabel:'配方#1',sourceVersion:'v3',payload:{a:1}});
@@ -48,7 +48,7 @@ assert.ok(check.items.some(x=>x.view==='calc'||x.view==='chem'||x.view==='projec
 
 const pump=w.CALCS.find(c=>c.id==='pump');
 assert.equal(pump.calc(Object.fromEntries(pump.fields.map(f=>[f.k,f.def]))).rows.find(r=>r.k==='泵转速 n').v,'111.1');
-assert.equal(w.CALCS.length,71);
+assert.equal(w.CALCS.length,72);
 assert.equal(w.MaterialLibrary.rows.length,800);
 for(const id of ['slotwetpump','rollcure','thermline','uvline'])assert.ok(w.CALCS.find(c=>c.id===id).calc(Object.fromEntries(w.CALCS.find(c=>c.id===id).fields.map(f=>[f.k,f.def]))).rows.length);
 console.log('lineage-v17: version bump marks stale records, review clears flags, completeness lists missing items');

@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const w = require('./load-materials.cjs')();
 const tools = Object.fromEntries(w.CALCS.map(c => [c.id, c]));
 const ids = ['comma', 'microgravure', 'corona', 'pipefilter', 'curing', 'splice', 'dewpoint', 'spc'];
-assert.equal(w.CALCS.length, 71);
-assert.equal(new Set(w.CALCS.map(c => c.id)).size, 71);
+assert.equal(w.CALCS.length, 72);
+assert.equal(new Set(w.CALCS.map(c => c.id)).size, 72);
 for (const id of ids) assert.ok(tools[id], id);
 assert.equal(tools.pump.fields.find(f => f.k === 'width').def, 1000);
 

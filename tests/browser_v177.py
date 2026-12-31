@@ -18,8 +18,8 @@ class Quiet(SimpleHTTPRequestHandler):
         path = self.path.split('?')[0]
         if path == '/app-update-manifest.json' and self.serve_newer:
             doc = json.loads(Path('app-update-manifest.json').read_text(encoding='utf8'))
-            doc['webVersion'] = '2026.12.31-public-17.8.0'
-            doc['versionCode'] = 170800
+            doc['webVersion'] = '2026.12.31-public-17.9.0'
+            doc['versionCode'] = 170900
             doc['changelog'] = ['网页端发现新版本测试']
             body = json.dumps(doc, ensure_ascii=False).encode()
             self.send_response(200)
@@ -49,8 +49,8 @@ window.CoatingAndroidBridge = {
       appVersionCode: 170700,
       bundledWebVersion: '2026.12.31-public-17.7.0',
       bundledVersionCode: 170700,
-      activeWebVersion: ota ? '2026.12.31-public-17.8.0' : '2026.12.31-public-17.7.0',
-      activeVersionCode: ota ? 170800 : 170700,
+      activeWebVersion: ota ? '2026.12.31-public-17.9.0' : '2026.12.31-public-17.8.0',
+      activeVersionCode: ota ? 170900 : 170800,
       activeSource: ota ? 'ota' : 'bundled',
       canRollback: ota,
       manifestUrl: 'https://1996-alt.github.io/app-update-manifest.json'
@@ -69,8 +69,8 @@ window.CoatingAndroidBridge = {
         type: 'checked',
         updateAvailable: !native,
         hasNativeUpdate: native,
-        webVersion: native ? '2026.12.31-public-17.7.0' : '2026.12.31-public-17.8.0',
-        versionCode: native ? 170700 : 170800,
+        webVersion: native ? '2026.12.31-public-17.8.0' : '2026.12.31-public-17.9.0',
+        versionCode: native ? 170800 : 170900,
         minNativeVersionCode: native ? 170800 : 170700,
         fileCount: 12,
         totalBytes: 34567,
@@ -88,7 +88,7 @@ window.CoatingAndroidBridge = {
     emit(JSON.stringify({type:'verifying', total:2}));
     window.__otaMock.source = 'ota';
     window.__otaMock.applied = true;
-    emit(JSON.stringify({type:'applied', webVersion:'2026.12.31-public-17.8.0', versionCode:170800, downloadedCount:1, reusedCount:1, fileCount:2}));
+    emit(JSON.stringify({type:'applied', webVersion:'2026.12.31-public-17.9.0', versionCode:170900, downloadedCount:1, reusedCount:1, fileCount:2}));
   },
   rollbackOtaUpdate(){
     window.__otaMock.source = 'bundled';
@@ -102,7 +102,7 @@ window.CoatingAndroidBridge = {
 def open_admin(page, url):
     page.goto(url + 'index.html?view=admin', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
-    page.wait_for_function('window.CALCS && CALCS.length===71 && window.OtaUpdateUi')
+    page.wait_for_function('window.CALCS && CALCS.length===72 && window.OtaUpdateUi')
     page.evaluate('OtaUpdateUi.paint()')
     page.wait_for_selector('#otaUpdateCard')
 
@@ -128,7 +128,7 @@ def exercise_web(browser, url, width, height):
     expect(page.locator('#otaReloadBtn')).to_be_visible()
     Quiet.serve_newer = False
     no_overflow(page)
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.7.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.8.0')
     assert page.evaluate("CALCS.find(c=>c.id==='pump').calc(Object.fromEntries(CALCS.find(c=>c.id==='pump').fields.map(f=>[f.k,f.def]))).rows.find(r=>r.k==='泵转速 n').v") == '111.1'
     assert not errors, errors
     ctx.close()
@@ -143,7 +143,7 @@ def exercise_native(browser, url):
     open_admin(page, url)
     expect(page.locator('#otaSourceTag')).to_have_text('内置离线包')
     page.wait_for_selector('#otaUpdateBanner:not([hidden])', timeout=8000)
-    expect(page.locator('#otaUpdateBannerText')).to_contain_text('发现新版本 V17.8.0')
+    expect(page.locator('#otaUpdateBannerText')).to_contain_text('发现新版本 V17.9.0')
     expect(page.locator('#otaBannerApply')).to_have_text('立即更新')
     expect(page.locator('#otaBannerLater')).to_have_text('稍后')
     page.locator('#otaBannerLater').click()

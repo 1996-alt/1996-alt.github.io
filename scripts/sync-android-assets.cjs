@@ -11,17 +11,17 @@ const root = path.join(__dirname, '..');
 const EXCLUDE = ['android-app/', 'tests/', 'docs/', '.github/', 'scripts/', 'node_modules/', '.git/'];
 const ALLOWED = /^(?:(?:assets|twin|charts)\/[a-z0-9.\/-]+\.(?:js|css|html|png|svg|webmanifest)|(?:integrated|index)\.html|app\.webmanifest|manifest\.webmanifest)$/;
 const SCHEMA_VERSION = 1;
-const WEB_VERSION = '2026.12.31-public-17.7.0';
-const VERSION_CODE = 170700;
+const WEB_VERSION = '2026.12.31-public-17.8.0';
+const VERSION_CODE = 170800;
 const MIN_NATIVE_VERSION_CODE = 170700;
 const RELEASE_DATE = '2026-12-31 16:30 UTC+8';
 const BASE_URL = 'https://1996-alt.github.io/';
 const APK_URL = 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml';
 const CHANGELOG = [
-  'APP 内可一键在线热更新网页内容包，安装本版基座后无需每次重装 APK。',
-  '增量下载后全量 SHA-256 校验，失败时保持当前生效版本。',
-  '可一键回退到 APK 内置离线包。',
-  '网页与 PWA 端可检查更新清单并刷新加载最新版。'
+  '新增涂布方式智能选型模块。',
+  '覆盖 9 类工业涂布方式。',
+  '提供 SVG 工艺窗口落点图。',
+  '支持一键带入专用计算器。'
 ];
 
 function argValue(flag) {

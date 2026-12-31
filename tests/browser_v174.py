@@ -52,19 +52,19 @@ def exercise(browser, url, width, height, theme):
     page.add_init_script("localStorage.setItem('coating_theme_mode', '%s')" % theme)
     page.goto(url + 'index.html?view=calc&calc=pump', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
-    page.wait_for_function('window.CALCS && CALCS.length===71 && window.CalcWorkflow')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.7.0')
+    page.wait_for_function('window.CALCS && CALCS.length===72 && window.CalcWorkflow')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.8.0')
     expect(page.locator('#calcResult')).to_contain_text('111.1')
     expect(page.locator('#calcFlowBar')).to_contain_text('常用工艺流程')
     expect(page.locator('#calcFavStar')).to_be_visible()
     expect(page.locator('#calcLockA')).to_contain_text('锁定为方案 A 对比')
-    assert page.locator('#calcNav button').count() == 71
+    assert page.locator('#calcNav button').count() == 72
 
     page.locator('#calcFavStar').click()
     page.wait_for_function("localStorage.getItem('wb_favs')==='pump'")
     expect(page.locator('#calcNav')).to_contain_text('我的收藏')
     expect(page.locator('#calcFavStrip')).to_contain_text('泵速')
-    assert page.locator('#calcNav button').count() == 71
+    assert page.locator('#calcNav button').count() == 72
     page.reload(wait_until='domcontentloaded')
     unlock(page)
     page.wait_for_function("localStorage.getItem('wb_favs')==='pump'")

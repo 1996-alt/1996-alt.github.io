@@ -43,7 +43,7 @@ def run(browser, url, mobile, theme):
     page.add_init_script("localStorage.setItem('coating_theme_mode', '%s')" % theme)
     page.goto(url + 'index.html?view=calc&calc=pump', timeout=65000)
     unlock(page)
-    page.wait_for_function("window.CalcExcel && window.LineageTracker && window.CALCS.length===71", timeout=90000)
+    page.wait_for_function("window.CalcExcel && window.LineageTracker && window.CALCS.length===72", timeout=90000)
     expect(page.locator('#calcResult')).to_contain_text('111.1')
     calc = page.evaluate("()=>{const c=CALCS.find(x=>x.id==='pump');return {fields:c.fields.map(f=>({k:f.k,def:f.def}))}}")
     page.locator('#excelFile').set_input_files(dict(name='BATCH.xlsx', mimeType=MIME, buffer=long_book(calc, 16)))
