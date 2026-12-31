@@ -36,12 +36,12 @@ def exercise(browser, url, width, mode):
     page.add_init_script(f"localStorage.setItem('coating_theme_mode','{mode}')")
     page.goto(url + 'index.html?view=calc', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
-    page.wait_for_function('window.CALCS && window.CALCS.length===71')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.7.0')
+    page.wait_for_function('window.CALCS && window.CALCS.length===72')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.8.0')
     assert page.evaluate('document.documentElement.dataset.theme') == mode
     if width < 800:
         page.get_by_role('button', name='切换计算工具').click()
-    assert page.locator('#calcNav button').count() == 71
+    assert page.locator('#calcNav button').count() == 72
     for word in ['thermline', 'uvline', '二次熟化', '产线烘箱', '实验室能量']:
         page.locator('#calcSearch').fill(word)
         assert page.locator('#calcNav button').count() >= 1, word

@@ -14,7 +14,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'assets/calc-guide
 
 const tools = Object.fromEntries(w.CALCS.map(c => [c.id, c]));
 const defaults = id => Object.fromEntries(tools[id].fields.map(f => [f.k, f.def]));
-assert.equal(w.CALCS.length, 71);
+assert.equal(w.CALCS.length, 72);
 assert.equal(w.MaterialLibrary.rows.length, 800);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 for (const id of ['slotwetpump', 'rollcure', 'thermline', 'uvline', 'coat', 'drying', 'cost']) {
@@ -23,7 +23,7 @@ for (const id of ['slotwetpump', 'rollcure', 'thermline', 'uvline', 'coat', 'dry
 }
 
 const guides = w.CALC_GUIDES;
-assert.equal(Object.keys(guides).length, 71);
+assert.equal(Object.keys(guides).length, 72);
 const texts = [];
 for (const calc of w.CALCS) {
   const g = guides[calc.id];
@@ -36,7 +36,7 @@ for (const calc of w.CALCS) {
   assert.ok(text.includes(calc.name) || text.length > 80, calc.id);
   texts.push(text);
 }
-assert.equal(new Set(texts).size, 71);
+assert.equal(new Set(texts).size, 72);
 
 const roll = guides.rollcure;
 assert.match(roll.fill, /半径/);
@@ -74,10 +74,10 @@ assert.match(guides.calender.fill, /真密度|孔隙/);
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 assert.match(html, /assets\/calc-guides\.js/);
 assert.match(html, /assets\/calc-guides\.css/);
-assert.match(html, /V17\.7\.0/);
+assert.match(html, /V17\.8\.0/);
 const version = fs.readFileSync(path.join(__dirname, '..', 'assets/version.min.js'), 'utf8');
-assert.match(version, /2026\.12\.31-public-17\.7\.0/);
-assert.match(version, /APP 内一键在线热更新、SHA-256 校验与一键回退内置包/);
+assert.match(version, /2026\.12\.31-public-17\.8\.0/);
+assert.match(version, /新增涂布方式智能选型模块/);
 const app = fs.readFileSync(path.join(__dirname, '..', 'assets/app.min.js'), 'utf8');
 assert.match(app, /slice\(0,5\)/);
 assert.match(app, /recent\.slice\(0, 5\)/);
@@ -87,4 +87,4 @@ assert.match(sw, /assets\/calc-guides\.js/);
 assert.match(sw, /assets\/calc-guides\.css/);
 assert.doesNotMatch(sw, /android-app/);
 
-console.log('V17.7.0 使用说明 71/71、卷材半径提示与默认结果零回归校验通过。');
+console.log('V17.7.0 使用说明 72/72、卷材半径提示与默认结果零回归校验通过。');
