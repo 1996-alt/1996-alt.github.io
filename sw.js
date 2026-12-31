@@ -22,8 +22,8 @@ const FILES={
   "assets/analysis-desk.js": "06cf5ee0e8596d7f33e287b47f98200f61781a33cb63005da7f48cb4a0cade68",
   "assets/analysis-model.js": "27aec48a94048f8222a2c47bdfaddf97d88d257ff7d8906483c7a141afe9e5d1",
   "assets/analysis.css": "16558c593d9b45ad7d14c6b7520cdaf0d4281b92405cb03f945675b5427743b2",
-  "assets/app-runtime.css": "d6e2fdb0cd2c682e9b2a3ee5648ed838b701916158698a2f1c606a443b8a9256",
-  "assets/app-runtime.js": "bef8b6c5138a917e1b87ae5ac49307e14836e2f743159e8ef300e36efa1a3766",
+  "assets/app-runtime.css": "d642a5e851b2d02db07606cce87117f8afadcee0d1fe8229cc2904c81febbd6d",
+  "assets/app-runtime.js": "cae18fd151f8b366978ee29b4a195d1e94545dcc4121f61ce604f521005d2583",
   "assets/app-180.png": "30ec812d18ff2a87e7f46245df6a43e984ca72e7373eab3de908d8ed801ac1bf",
   "assets/app-192.png": "a9b48923c1e7b134e931aa87b91ad87d856b44e2b79c773b256e8eedecb8d3e7",
   "assets/app-512.png": "46ed2eb2b3f87646cc3ce40aa155b6c42f7f62453aa1eca00ec7da142454660a",
@@ -121,7 +121,7 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "f2d352f0e58e159e0b6213bf18f055a44abf18dd1f988401dabe0a73902734f6",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "36862a01f6201056e895a480946547e44872a038cb10e259b66d5273c47d89af",
+  "assets/version.min.js": "42c19a6e70168d3446e1df1cf4a0262212cd36f52aa34afe673a584a4d05a892",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
   "assets/workspace.css": "612b1d0831dcbcfd743c538664b0c80c1b35df11f1694fdda23897fdb2ebe8a2",
   "assets/workspace-ui.js": "d9061a95c07e8a26791a38c92ebcdfe9854e8900f522d2c0d528423ae8c536ff",
@@ -131,12 +131,12 @@ const FILES={
   "assets/lineage-tracker.js": "2466f709901ddae4b6515f9148601a51ac84153a189bbb711b3093524c858cbe",
   "assets/xlsx-lite.min.js": "40c90d33888ffa30641f93b6d79611506646889b529099c68847f7eb868366e3",
   "charts/solvent-lel.html": "1ed22d0f046cf15cb27fafd385e0142a89802e76c391c8e631549fce258b7ca6",
-  "index.html": "3b05da346093c94c29bc9ee61f0d0df65d406ea3e0bacf6b2204a2da6ddd175b",
+  "index.html": "e49f71d0c6990ee3a1ce8539aca79e60aa2615e1c9df30671c9f959daf723bee",
   "integrated.html": "fcaff2f17216cb4f4781c8c4e4315f64f1646c7a178f69a36fbe07e82767a3ff",
   "twin/coating-line-cockpit.html": "8250e7e84e7e632fd6c321680c0ebc63b3c5bf461a6b26737bbcc7daeabcce57"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'21a530e71d9fc3f851c8';
+const CACHE=PREFIX+'063b300123f68858d886';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');

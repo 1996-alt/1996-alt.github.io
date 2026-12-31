@@ -28,7 +28,7 @@ def exercise(browser, url):
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===800')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.5.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.6.0')
     page.locator('#chemQ').fill('二氢左旋葡萄糖酮')
     expect(page.locator('#chemCount')).to_contain_text('匹配 1 条')
     page.locator('.mat-item details.mat-details summary').click()

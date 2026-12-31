@@ -2,6 +2,10 @@
 
 [打开工作台](https://1996-alt.github.io/) · [路线估算与报告](https://1996-alt.github.io/integrated.html) · [计算工具](https://1996-alt.github.io/index.html?view=calc) · [溶剂与材料](https://1996-alt.github.io/index.html?view=chem&sec=solvent)
 
+## 2026.12.31 V17.6.0 安卓真编译资源、全量备份恢复与真机验收
+
+安卓工程补齐自适应图标、昼夜主题和清单资源引用，可按 API 36 真编译。全量工程备份支持导入预览、安全合并、覆盖还原，覆盖前自动留下可撤销快照；非法 JSON 会拒绝且不改原数据。「我的」自检面板下方增加真机五项验收清单，可记录通过状态并复制报告。原有 71 项计算器默认结果、800 条材料、Excel 批量计算和手机快捷入口保持不变。`android-app/`、`.github/` 与 `scripts/` 不进入网页离线包。
+
 ## 2026.12.31 V17.5.0 安卓 APP 离线打包、云构建与环境自检
 
 仓库新增离线静态资源同步脚本，把公开网页包装入安卓 `assets/www/`，并由 `WebViewAssetLoader` 以本地 HTTPS 源加载，断网后 IndexedDB 与本地存储仍可用。GitHub Actions 可一键云构建 Debug APK，不必本机安装 Android Studio。页面补齐刘海屏与底部手势条安全区、PWA 快捷方式，并在「我的」提供 APP 运行环境与存储自检，可导出全量工程 JSON 备份。原有 71 项计算器默认结果、800 条材料、Excel 批量计算和手机快捷入口保持不变。`android-app/`、`.github/` 与 `scripts/` 不进入网页离线包。

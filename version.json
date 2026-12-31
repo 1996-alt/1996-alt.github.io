@@ -1,17 +1,17 @@
 {
-  "webVersion": "2026.12.31-public-17.5.0",
-  "versionName": "17.5.0",
+  "webVersion": "2026.12.31-public-17.6.0",
+  "versionName": "17.6.0",
   "buildDate": "2026-12-31",
-  "androidVersionCode": 170500,
-  "androidVersionName": "17.5.0",
+  "androidVersionCode": 170600,
+  "androidVersionName": "17.6.0",
   "minSupportedVersion": "0.0.0",
   "forceUpdate": false,
   "apkUrl": "",
   "apkSha256": "",
   "changelog": [
-    "新增离线静态资源同步脚本，安卓 WebView 通过本地 HTTPS 源加载页面，断网可用。",
-    "提供 GitHub Actions 一键云构建 Debug APK，无需本机安装 Android Studio。",
-    "补齐刘海屏与手势条安全区、PWA 快捷方式，并增加 APP 运行环境与存储自检面板。",
+    "补齐安卓自适应图标、昼夜主题与清单资源引用，工程可按 API 36 真编译。",
+    "全量工程备份支持导入预览、安全合并、覆盖还原和覆盖前自动回滚快照。",
+    "自检面板下方增加真机五项验收清单，可记录通过状态并复制验收报告。",
     "原有 71 项计算器默认结果、800 条材料库、Excel 批量计算与手机快捷入口保持不变。"
   ]
 }

@@ -8,6 +8,7 @@
 
 | versionName | versionCode |
 | --- | --- |
+| 17.6.0 | 170600 |
 | 17.5.0 | 170500 |
 | 17.4.0 | 170400 |
 | 17.3.0 | 170300 |
@@ -15,7 +16,7 @@
 | 17.1.1 | 170101 |
 | 18.0.0 | 180000 |
 
-`android-app/app/build.gradle.kts` 当前为 `versionCode = 170500`、`versionName = "17.5.0"`。每次上架必须递增 `versionCode`。
+`android-app/app/build.gradle.kts` 当前为 `versionCode = 170600`、`versionName = "17.6.0"`。每次上架必须递增 `versionCode`。
 
 ## 生成 Upload Key
 

@@ -1,4 +1,4 @@
-/* V17.5.0 安全区与 APP 运行环境自检。不改计算与材料主布局。 */
+/* V17.6.0 安全区、备份恢复与真机验收。不改计算与材料主布局。 */
 :root{
   --app-safe-top: env(safe-area-inset-top, 0px);
   --app-safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -46,6 +46,26 @@ html[data-theme="dark"] #appRuntimeGrid div{background:#0f172a}
 html[data-theme="dark"] #appRuntimeGrid span{color:#94a3b8}
 html[data-theme="dark"] #appRuntimeCaps th,
 html[data-theme="dark"] #appRuntimeCaps td{border-bottom-color:#334155}
+#appRuntimeStatus.app-runtime-bad{background:#fff1f0;color:#9f1239}
+#appRuntimePreview{margin-top:10px;padding:10px 12px;border-radius:12px;background:#f8fafc}
+#deviceQaPanel{margin-top:14px}
+#deviceQaPanel summary{cursor:pointer;font-weight:650;min-height:44px;display:flex;align-items:center;gap:8px}
+#deviceQaList{display:grid;gap:10px;margin-top:10px}
+.device-qa-item{border:1px solid #e1e9f3;border-radius:12px;padding:10px 12px}
+.device-qa-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.device-qa-go{min-height:36px;display:inline-flex;align-items:center}
+.device-qa-item p{margin:6px 0;color:#4b6280;font-size:13px}
+.device-qa-states{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.device-qa-states button{min-height:36px;padding:4px 10px;border-radius:999px;border:1px solid #d5e3df;background:#fff}
+.device-qa-states button[aria-pressed="true"]{background:#111827;color:#fff;border-color:#111827}
+.device-qa-item textarea{width:100%;min-height:56px;border:1px solid #d8e2ef;border-radius:10px;padding:8px;font:inherit}
+html[data-theme="dark"] #appRuntimeStatus.app-runtime-bad{background:#3f1d24;color:#fecdd3}
+html[data-theme="dark"] #appRuntimePreview,
+html[data-theme="dark"] .device-qa-item{background:#0f172a;border-color:#334155}
+html[data-theme="dark"] .device-qa-item p{color:#94a3b8}
+html[data-theme="dark"] .device-qa-states button{background:#111827;color:#e5e7eb;border-color:#334155}
+html[data-theme="dark"] .device-qa-states button[aria-pressed="true"]{background:#f8fafc;color:#111827}
+html[data-theme="dark"] .device-qa-item textarea{background:#111827;color:#e5e7eb;border-color:#334155}
 @media (max-width:768px){
   #appRuntimeCaps td:last-child{white-space:normal}
 }

@@ -21,7 +21,7 @@ def serve():
 
 BRIDGE = '''
 window.CoatingAndroidBridge = {
-  getRuntimeInfo(){ return JSON.stringify({appVersion:'17.5.0', versionCode:170500, apiLevel:36, bridgeVersion:2}); },
+  getRuntimeInfo(){ return JSON.stringify({appVersion:'17.6.0', versionCode:170600, apiLevel:36, bridgeVersion:2}); },
   checkUpdateUrl(){ return 'https://1996-alt.github.io/version.json'; },
   handleBackGesture(){ return true; },
   handleBack(){ return false; },
@@ -35,7 +35,7 @@ window.CoatingAndroidBridge = {
   shareFile(){},
   importFile(){ return null; },
   requestPermission(){ return true; },
-  checkAppUpdate(){ return JSON.stringify({currentVersionCode:170500, androidVersionCode:170500, androidVersionName:'17.5.0', updateAvailable:false}); },
+  checkAppUpdate(){ return JSON.stringify({currentVersionCode:170600, androidVersionCode:170600, androidVersionName:'17.6.0', updateAvailable:false}); },
   applyWebUpdate(){ return false; },
   openApkUpdate(){ return false; }
 };
@@ -80,7 +80,7 @@ def exercise(browser, url, width, height, theme, native=False):
     page.goto(url + 'index.html?view=calc&calc=pump', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===71')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.5.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.6.0')
     expect(page.locator('#calcResult')).to_contain_text('111.1')
     assert 'viewport-fit=cover' in page.evaluate("document.querySelector('meta[name=viewport]').content")
     manifest = page.evaluate("fetch('manifest.webmanifest').then(r=>r.json())")
@@ -94,7 +94,7 @@ def exercise(browser, url, width, height, theme, native=False):
         assert kind == 'Android 原生 APP', kind
         states = page.locator('#appRuntimeCaps td:last-child').all_inner_texts()
         assert states == ['原生已就绪'] * 5, states
-        expect(page.locator('#appRuntimeGrid')).to_contain_text('170500')
+        expect(page.locator('#appRuntimeGrid')).to_contain_text('170600')
     else:
         assert kind in ('普通浏览器', '独立 PWA'), kind
         states = page.locator('#appRuntimeCaps td:last-child').all_inner_texts()

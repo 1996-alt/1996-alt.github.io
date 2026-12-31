@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0F6C62</color>
+    <color name="coating_primary">#2563EB</color>
+    <color name="coating_status_bar">#2563EB</color>
+    <color name="coating_status_bar_night">#0F172A</color>
+    <color name="coating_window_light">#F5F7FA</color>
+    <color name="coating_window_night">#0F141C</color>
+</resources>
