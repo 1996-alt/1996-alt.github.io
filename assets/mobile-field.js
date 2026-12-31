@@ -513,3 +513,361 @@
   else setTimeout(boot, 0);
   w.addEventListener('load', function () { setTimeout(function () { maybeOfferDraft(); tick(); }, 200); });
 })();
+
+/* V17.7.0 APP 内热更新、网页/PWA 检查更新。不改计算内核。 */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || typeof document === 'undefined' || window.OtaUpdateUi) return;
+  var w = window, d = document;
+  var SESSION_KEY = 'coating.ota.silentCheck.v177';
+  var LAST_CHECK_KEY = 'coating.ota.lastCheck.v177';
+  var MANIFEST_URL = 'https://1996-alt.github.io/app-update-manifest.json';
+  var APK_URL = 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml';
+  var silentStarted = false;
+  var lastRemote = null;
+  var busy = false;
+
+  function $(id) { return d.getElementById(id); }
+  function bridge() {
+    var api = w.CoatingAndroidBridge;
+    return api && typeof api.checkForUpdate === 'function' ? api : null;
+  }
+  function parseMaybe(value) {
+    if (value == null) return null;
+    if (typeof value === 'object') return value;
+    try { return JSON.parse(String(value)); } catch (e) { return null; }
+  }
+  function utc8Now() {
+    var shifted = new Date(Date.now() + 8 * 3600 * 1000);
+    return shifted.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC+8');
+  }
+  function versionLabel(webVersion, versionCode) {
+    var text = String(webVersion || '');
+    var m = text.match(/(\d+\.\d+\.\d+)\s*$/);
+    if (m) return 'V' + m[1];
+    if (versionCode) return 'V' + String(versionCode);
+    return text || '未知版本';
+  }
+  function localWebVersion() {
+    return (w.APP_VERSION && w.APP_VERSION.v) || '';
+  }
+  function sizeText(n) {
+    n = Number(n) || 0;
+    if (n >= 1048576) return (n / 1048576).toFixed(2) + ' MB';
+    if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+    return n + ' B';
+  }
+  function nativeInfo() {
+    var api = bridge();
+    if (!api || typeof api.getAppVersionInfo !== 'function') return null;
+    return parseMaybe(api.getAppVersionInfo());
+  }
+  function setLastCheck() {
+    try { localStorage.setItem(LAST_CHECK_KEY, utc8Now()); } catch (e) {}
+  }
+  function lastCheckText() {
+    try { return localStorage.getItem(LAST_CHECK_KEY) || '尚未检查'; } catch (e) { return '尚未检查'; }
+  }
+
+  function ensureBanner() {
+    var banner = $('otaUpdateBanner');
+    if (banner) return banner;
+    banner = d.createElement('div');
+    banner.id = 'otaUpdateBanner';
+    banner.hidden = true;
+    banner.setAttribute('role', 'status');
+    banner.innerHTML = '<span id="otaUpdateBannerText">发现新版本</span>' +
+      '<button type="button" id="otaBannerApply">立即更新</button>' +
+      '<button type="button" id="otaBannerLater">稍后</button>';
+    d.body.prepend(banner);
+    $('otaBannerApply').onclick = function () { applyUpdate(); };
+    $('otaBannerLater').onclick = function () { banner.hidden = true; };
+    return banner;
+  }
+
+  function showBanner(remote) {
+    var banner = ensureBanner();
+    $('otaUpdateBannerText').textContent = '发现新版本 ' + versionLabel(remote.webVersion, remote.versionCode) + ' —';
+    banner.hidden = false;
+  }
+
+  function ensureCard() {
+    var card = $('otaUpdateCard');
+    if (card) return card;
+    var host = $('appRuntimePanel') || d.querySelector('#view-admin .install-card') || $('view-admin');
+    if (!host) return null;
+    card = d.createElement('section');
+    card.id = 'otaUpdateCard';
+    card.className = 'card';
+    card.setAttribute('aria-labelledby', 'otaUpdateHeading');
+    card.innerHTML = '<h2 id="otaUpdateHeading">版本与在线更新</h2>' +
+      '<div id="otaUpdateSummary" class="ota-update-summary"></div>' +
+      '<p id="otaUpdateStatus" role="status">尚未检查更新。</p>' +
+      '<div id="otaChangelog" hidden></div>' +
+      '<div id="otaProgressWrap" hidden><div id="otaProgressBar"><span id="otaProgressFill"></span></div>' +
+      '<p id="otaProgressText"></p></div>' +
+      '<p id="otaNativeHint" hidden></p>' +
+      '<div class="pl-bar ota-update-actions">' +
+      '<button type="button" id="otaCheckBtn" class="pl-primary">检查更新</button>' +
+      '<button type="button" id="otaApplyBtn" hidden>一键下载并应用更新</button>' +
+      '<button type="button" id="otaRollbackBtn" hidden>回退到内置版本</button>' +
+      '<button type="button" id="otaReloadBtn" hidden>立即刷新加载最新版</button>' +
+      '<a id="otaApkLink" hidden href="' + APK_URL + '" target="_blank" rel="noreferrer">前往下载新版 APK</a>' +
+      '</div>';
+    if (host.id === 'appRuntimePanel') host.after(card);
+    else host.append(card);
+    $('otaCheckBtn').onclick = function () { checkUpdate(true); };
+    $('otaApplyBtn').onclick = function () { applyUpdate(); };
+    $('otaRollbackBtn').onclick = function () { rollbackUpdate(); };
+    $('otaReloadBtn').onclick = function () { reloadFresh(); };
+    paintCard();
+    return card;
+  }
+
+  function paintCard() {
+    var card = ensureCard();
+    if (!card) return;
+    var info = nativeInfo();
+    var summary = $('otaUpdateSummary');
+    var source = info ? (info.activeSource === 'ota' ? '在线热更新包' : '内置离线包') : (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '独立 PWA' : '网页');
+    var shell = info ? ((info.appVersionName || '') + ' / ' + (info.appVersionCode || 0)) : '网页端';
+    var pack = info ? ((info.activeWebVersion || localWebVersion()) + ' · ' + (info.activeVersionCode || '')) : localWebVersion();
+    summary.innerHTML = '<div><span>APP 壳版本</span><strong>' + shell + '</strong></div>' +
+      '<div><span>当前前端内容包版本</span><strong>' + pack + '</strong></div>' +
+      '<div><span>运行来源</span><strong id="otaSourceTag">' + source + '</strong></div>' +
+      '<div><span>最近检查时间</span><strong>' + lastCheckText() + '</strong></div>';
+    var rollback = $('otaRollbackBtn');
+    if (rollback) rollback.hidden = !(info && info.activeSource === 'ota' && info.canRollback);
+  }
+
+  function setStatus(text, bad) {
+    var el = $('otaUpdateStatus');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle('ota-update-bad', !!bad);
+  }
+
+  function showChangelog(remote) {
+    var box = $('otaChangelog');
+    if (!box) return;
+    var lines = Array.isArray(remote && remote.changelog) ? remote.changelog : [];
+    box.hidden = !lines.length && !(remote && remote.fileCount);
+    box.replaceChildren();
+    if (remote) {
+      var meta = d.createElement('p');
+      meta.textContent = '新版本 ' + versionLabel(remote.webVersion, remote.versionCode) +
+        ' · ' + (remote.fileCount || 0) + ' 个文件 · ' + sizeText(remote.totalBytes);
+      box.append(meta);
+    }
+    if (lines.length) {
+      var ul = d.createElement('ul');
+      lines.slice(0, 8).forEach(function (line) {
+        var li = d.createElement('li');
+        li.textContent = String(line).slice(0, 300);
+        ul.append(li);
+      });
+      box.append(ul);
+    }
+  }
+
+  function showNativeHint(remote) {
+    var hint = $('otaNativeHint');
+    var link = $('otaApkLink');
+    if (!hint || !link) return;
+    var need = !!(remote && remote.hasNativeUpdate);
+    hint.hidden = !need;
+    link.hidden = !need;
+    if (need) {
+      hint.textContent = '当前安装包版本低于本次内容包要求，请先升级安装包。';
+      if (remote.apkUrl && /^https:\/\//.test(remote.apkUrl)) link.href = remote.apkUrl;
+    }
+  }
+
+  function onChecked(payload, fromBanner) {
+    lastRemote = payload;
+    setLastCheck();
+    paintCard();
+    var applyBtn = $('otaApplyBtn');
+    var reloadBtn = $('otaReloadBtn');
+    if (payload.updateAvailable) {
+      showChangelog(payload);
+      showNativeHint(payload);
+      if (bridge()) {
+        if (applyBtn) applyBtn.hidden = !!payload.hasNativeUpdate;
+        if (reloadBtn) reloadBtn.hidden = true;
+        if (!fromBanner) showBanner(payload);
+        setStatus('发现新版本 ' + versionLabel(payload.webVersion, payload.versionCode) + '。');
+      } else {
+        if (applyBtn) applyBtn.hidden = true;
+        if (reloadBtn) reloadBtn.hidden = false;
+        setStatus('发现新版本 ' + versionLabel(payload.webVersion, payload.versionCode) + '，可刷新加载最新版。');
+      }
+    } else {
+      if (applyBtn) applyBtn.hidden = true;
+      if (reloadBtn) reloadBtn.hidden = true;
+      showNativeHint(payload);
+      showChangelog(null);
+      setStatus(payload.hasNativeUpdate ? '内容包已是当前版本，但需要升级安装包。' : '已是最新版本。');
+    }
+  }
+
+  function handleEvent(raw) {
+    var payload = parseMaybe(raw) || {};
+    var type = payload.type || '';
+    if (type === 'checking') {
+      setStatus('正在检查更新…');
+      return;
+    }
+    if (type === 'checked') {
+      busy = false;
+      onChecked(payload, false);
+      return;
+    }
+    if (type === 'downloading') {
+      var wrap = $('otaProgressWrap');
+      if (wrap) wrap.hidden = false;
+      var fill = $('otaProgressFill');
+      if (fill) fill.style.width = Math.max(0, Math.min(100, payload.percent || 0)) + '%';
+      var text = $('otaProgressText');
+      if (text) {
+        text.textContent = (payload.percent || 0) + '% · 已处理 ' + (payload.done || 0) + '/' + (payload.total || 0) +
+          ' · 下载 ' + (payload.downloadedCount || 0) + ' · 本地复用 ' + (payload.reusedCount || 0) +
+          (payload.currentFile ? ' · ' + payload.currentFile : '');
+      }
+      setStatus('正在下载并校验更新…');
+      return;
+    }
+    if (type === 'verifying') {
+      setStatus('正在核验文件完整性…');
+      return;
+    }
+    if (type === 'applied') {
+      busy = false;
+      setStatus('更新已应用，正在重新加载。');
+      return;
+    }
+    if (type === 'error') {
+      busy = false;
+      setStatus('更新未完成：' + (payload.message || '请稍后重试'), true);
+    }
+  }
+
+  w.__onCoatingUpdateEvent = handleEvent;
+
+  function checkWeb() {
+    busy = true;
+    setStatus('正在检查更新…');
+    return fetch('./app-update-manifest.json?t=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
+      .then(function (res) { if (!res.ok) throw new Error('清单读取失败'); return res.json(); })
+      .then(function (remote) {
+        busy = false;
+        var local = localWebVersion();
+        var updateAvailable = !!(remote && remote.webVersion && remote.webVersion !== local);
+        onChecked({
+          type: 'checked',
+          updateAvailable: updateAvailable,
+          hasNativeUpdate: false,
+          webVersion: remote.webVersion,
+          versionCode: remote.versionCode,
+          fileCount: remote.fileCount,
+          totalBytes: remote.totalBytes,
+          changelog: remote.changelog,
+          apkUrl: remote.apkUrl
+        }, true);
+      })
+      .catch(function () {
+        busy = false;
+        setStatus('暂时无法检查更新，请稍后重试。', true);
+      });
+  }
+
+  function checkUpdate(manual) {
+    ensureCard();
+    if (busy) return;
+    if (!navigator.onLine) {
+      setStatus('当前离线，继续使用本机版本。', true);
+      return;
+    }
+    var api = bridge();
+    if (api) {
+      busy = true;
+      setStatus('正在检查更新…');
+      try { api.checkForUpdate(MANIFEST_URL); } catch (e) {
+        busy = false;
+        setStatus('检查更新失败。', true);
+      }
+      return;
+    }
+    checkWeb();
+  }
+
+  function applyUpdate() {
+    var api = bridge();
+    if (!api) {
+      reloadFresh();
+      return;
+    }
+    if (lastRemote && lastRemote.hasNativeUpdate) {
+      setStatus('请先升级安装包后再更新内容包。', true);
+      return;
+    }
+    busy = true;
+    var wrap = $('otaProgressWrap');
+    if (wrap) wrap.hidden = false;
+    setStatus('正在下载并应用更新…');
+    try { api.downloadAndApplyUpdate(MANIFEST_URL); } catch (e) {
+      busy = false;
+      setStatus('无法开始下载更新。', true);
+    }
+  }
+
+  function rollbackUpdate() {
+    var api = bridge();
+    if (!api || typeof api.rollbackOtaUpdate !== 'function') return;
+    try { api.rollbackOtaUpdate(); } catch (e) { setStatus('回退失败。', true); }
+  }
+
+  function reloadFresh() {
+    var jobs = [];
+    if (w.caches && caches.keys) {
+      jobs.push(caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+      }));
+    }
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+        return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+      }));
+    }
+    Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+  }
+
+  function silentCheck() {
+    if (silentStarted) return;
+    if (!bridge() || !navigator.onLine) return;
+    try { if (sessionStorage.getItem(SESSION_KEY) === '1') return; } catch (e) {}
+    silentStarted = true;
+    setTimeout(function () {
+      if (!bridge() || !navigator.onLine) return;
+      try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) {}
+      try { bridge().checkForUpdate(MANIFEST_URL); } catch (e) {}
+    }, 2500);
+  }
+
+  function bootOta() {
+    ensureBanner();
+    var tries = 0;
+    (function waitCard() {
+      if ($('appRuntimePanel') || $('view-admin')) ensureCard();
+      if (!$('otaUpdateCard') && ++tries < 40) setTimeout(waitCard, 120);
+    })();
+    d.addEventListener('click', function (e) {
+      if (e.target.closest('[data-view="admin"],[data-key="admin"],#dataEntry')) setTimeout(function () { ensureCard(); paintCard(); }, 0);
+    });
+    silentCheck();
+  }
+
+  w.OtaUpdateUi = { check: checkUpdate, apply: applyUpdate, rollback: rollbackUpdate, paint: paintCard, handleEvent: handleEvent };
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { setTimeout(bootOta, 0); });
+  else setTimeout(bootOta, 0);
+})();

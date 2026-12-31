@@ -18,9 +18,9 @@ const html = read('index.html');
 assert.match(html, /viewport-fit=cover/);
 assert.match(html, /assets\/app-runtime\.js/);
 assert.match(html, /assets\/app-runtime\.css/);
-assert.match(html, /V17\.6\.0/);
-assert.match(read('assets/version.min.js'), /2026\.12\.31-public-17\.6\.0/);
-assert.match(read('assets/version.min.js'), /安卓真编译资源加固、全量备份恢复闭环与内置真机验收面板/);
+assert.match(html, /V17\.7\.0/);
+assert.match(read('assets/version.min.js'), /2026\.12\.31-public-17\.7\.0/);
+assert.match(read('assets/version.min.js'), /APP 内一键在线热更新、SHA-256 校验与一键回退内置包/);
 
 const manifest = JSON.parse(read('manifest.webmanifest'));
 assert.equal(manifest.display, 'standalone');
@@ -29,8 +29,8 @@ assert.deepEqual(manifest.shortcuts.map(s => s.name), ['计算工具', '材料�
 
 const gradle = read('android-app/app/build.gradle.kts');
 assert.match(gradle, /targetSdk = 36/);
-assert.match(gradle, /versionCode = 170600/);
-assert.match(gradle, /versionName = "17.6.0"/);
+assert.match(gradle, /versionCode = 170700/);
+assert.match(gradle, /versionName = "17.7.0"/);
 
 const main = read('android-app/app/src/main/java/io/github/coating/MainActivity.kt');
 assert.match(main, /WebViewAssetLoader/);
@@ -38,7 +38,7 @@ assert.match(main, /https:\/\/appassets\.androidplatform\.net\/assets\/www\/inde
 assert.match(main, /fun getRuntimeInfo/);
 assert.match(main, /fun checkUpdateUrl/);
 assert.match(main, /fun handleBackGesture/);
-assert.match(main, /CODE = 170600/);
+assert.match(main, /CODE = 170700/);
 
 const spec = read('android-app/BRIDGE_SPEC.md');
 assert.match(spec, /getRuntimeInfo/);
@@ -78,19 +78,21 @@ assert.equal(check.status, 0, check.stderr || check.stdout);
 const packed = JSON.parse(sw.match(/const FILES=(\{[\s\S]+?\n\});/)[1]);
 const manifestPath = path.join(out, 'www-manifest.json');
 const wwwManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-assert.equal(wwwManifest.webVersion, '2026.12.31-public-17.6.0');
-assert.equal(wwwManifest.timezone, 'UTC+8');
-assert.match(wwwManifest.syncedAt, /\+08:00$/);
+assert.equal(wwwManifest.webVersion, '2026.12.31-public-17.7.0');
+assert.equal(wwwManifest.schemaVersion, 1);
+assert.equal(wwwManifest.versionCode, 170700);
+assert.equal(wwwManifest.releaseDate, '2026-12-31 16:30 UTC+8');
 assert.ok(wwwManifest.fileCount >= Object.keys(packed).length);
 assert.ok(fs.existsSync(path.join(out, 'www/index.html')));
 assert.ok(!fs.existsSync(path.join(out, 'www/tests')));
 assert.ok(!fs.existsSync(path.join(out, 'www/android-app')));
 assert.ok(!fs.existsSync(path.join(out, 'www/scripts')));
 assert.ok(!fs.existsSync(path.join(out, 'www/.github')));
+const hashed = Object.fromEntries(wwwManifest.files.map(item => [item.path, item]));
 for (const rel of Object.keys(packed)) {
   assert.ok(fs.existsSync(path.join(out, 'www', rel)), rel);
-  assert.equal(typeof wwwManifest.files[rel], 'string');
-  assert.equal(wwwManifest.files[rel].length, 64);
+  assert.equal(typeof hashed[rel].sha256, 'string');
+  assert.equal(hashed[rel].sha256.length, 64);
 }
 fs.rmSync(out, { recursive: true, force: true });
 
@@ -100,4 +102,4 @@ assert.match(runtime, /一键导出全量工程备份（JSON）/);
 assert.match(runtime, /立即检查版本更新/);
 assert.match(read('assets/coating-native.js'), /getRuntimeInfo/);
 
-console.log('V17.6.0 同步脚本、云构建清单、清单快捷方式与默认结果校验通过。');
+console.log('V17.7.0 同步脚本、云构建清单、清单快捷方式与默认结果校验通过。');

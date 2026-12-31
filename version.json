@@ -1,17 +1,17 @@
 {
-  "webVersion": "2026.12.31-public-17.6.0",
-  "versionName": "17.6.0",
+  "webVersion": "2026.12.31-public-17.7.0",
+  "versionName": "17.7.0",
   "buildDate": "2026-12-31",
-  "androidVersionCode": 170600,
-  "androidVersionName": "17.6.0",
+  "androidVersionCode": 170700,
+  "androidVersionName": "17.7.0",
   "minSupportedVersion": "0.0.0",
   "forceUpdate": false,
   "apkUrl": "",
   "apkSha256": "",
   "changelog": [
-    "补齐安卓自适应图标、昼夜主题与清单资源引用，工程可按 API 36 真编译。",
-    "全量工程备份支持导入预览、安全合并、覆盖还原和覆盖前自动回滚快照。",
-    "自检面板下方增加真机五项验收清单，可记录通过状态并复制验收报告。",
-    "原有 71 项计算器默认结果、800 条材料库、Excel 批量计算与手机快捷入口保持不变。"
+    "APP 内可一键在线热更新网页内容包，安装本版基座后无需每次重装 APK。",
+    "增量下载后全量 SHA-256 校验，失败时保持当前生效版本。",
+    "可一键回退到 APK 内置离线包。",
+    "网页与 PWA 端可检查更新清单并刷新加载最新版。"
   ]
 }

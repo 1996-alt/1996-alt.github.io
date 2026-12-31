@@ -16,14 +16,14 @@ const FILES={
   "assets/icons/apple-touch-icon-180.png": "89e6ece1eff67d60b59f035dd8f283d28193a9dcba3ec193e98e62bae618f1cb",
   "assets/mobile-pwa.css": "1d8e25826c408bf53f1d2c8fc2bf6d4480dfdfa78a702b7afe5054166a4fbb74",
   "assets/mobile-pwa.js": "abf9cf9c4f34526716a77a0ede092815d9eb1892c1d1178fd378e53bfd32c66b",
-  "assets/mobile-field.css": "14214e6987c83137c49ddad3676d8ea109111ea7ee4bdca2048fb9ebbb32a60f",
-  "assets/mobile-field.js": "384890e271cf0486c56c816ac73749c823d93655a92e9a554b3835abe1ddb00e",
+  "assets/mobile-field.css": "d0c947fe9fdf4c355a234d4ba319cd775428a849db2d729a3d96e3eed03b71ce",
+  "assets/mobile-field.js": "d43fa0f8a1b62fd3b0d2080ef4b33ac6377f15d18760129c43ba2b8531079dc6",
   "assets/amine-refs.js": "a7fa484c83c77849b83c1d14b4614a88a5760bf5e2b1071f970bf5250cb586e4",
   "assets/analysis-desk.js": "06cf5ee0e8596d7f33e287b47f98200f61781a33cb63005da7f48cb4a0cade68",
   "assets/analysis-model.js": "27aec48a94048f8222a2c47bdfaddf97d88d257ff7d8906483c7a141afe9e5d1",
   "assets/analysis.css": "16558c593d9b45ad7d14c6b7520cdaf0d4281b92405cb03f945675b5427743b2",
   "assets/app-runtime.css": "d642a5e851b2d02db07606cce87117f8afadcee0d1fe8229cc2904c81febbd6d",
-  "assets/app-runtime.js": "cae18fd151f8b366978ee29b4a195d1e94545dcc4121f61ce604f521005d2583",
+  "assets/app-runtime.js": "b43e4e2d3ef520280241f0269bcdca53f534011a778335c4cbd3b51aed7662e7",
   "assets/app-180.png": "30ec812d18ff2a87e7f46245df6a43e984ca72e7373eab3de908d8ed801ac1bf",
   "assets/app-192.png": "a9b48923c1e7b134e931aa87b91ad87d856b44e2b79c773b256e8eedecb8d3e7",
   "assets/app-512.png": "46ed2eb2b3f87646cc3ce40aa155b6c42f7f62453aa1eca00ec7da142454660a",
@@ -121,7 +121,7 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "f2d352f0e58e159e0b6213bf18f055a44abf18dd1f988401dabe0a73902734f6",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "42c19a6e70168d3446e1df1cf4a0262212cd36f52aa34afe673a584a4d05a892",
+  "assets/version.min.js": "295ecb79e2a295a7e3e5456a1a7f318b1c73f616dbea7cce4b3c58c825426691",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
   "assets/workspace.css": "612b1d0831dcbcfd743c538664b0c80c1b35df11f1694fdda23897fdb2ebe8a2",
   "assets/workspace-ui.js": "d9061a95c07e8a26791a38c92ebcdfe9854e8900f522d2c0d528423ae8c536ff",
@@ -131,12 +131,12 @@ const FILES={
   "assets/lineage-tracker.js": "2466f709901ddae4b6515f9148601a51ac84153a189bbb711b3093524c858cbe",
   "assets/xlsx-lite.min.js": "40c90d33888ffa30641f93b6d79611506646889b529099c68847f7eb868366e3",
   "charts/solvent-lel.html": "1ed22d0f046cf15cb27fafd385e0142a89802e76c391c8e631549fce258b7ca6",
-  "index.html": "e49f71d0c6990ee3a1ce8539aca79e60aa2615e1c9df30671c9f959daf723bee",
+  "index.html": "9da8e5ffd581db91e1b9a38bac8ab3a0aee7ad87b6ba56ecc40da3ff16d9b85c",
   "integrated.html": "fcaff2f17216cb4f4781c8c4e4315f64f1646c7a178f69a36fbe07e82767a3ff",
   "twin/coating-line-cockpit.html": "8250e7e84e7e632fd6c321680c0ebc63b3c5bf461a6b26737bbcc7daeabcce57"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'063b300123f68858d886';
+const CACHE=PREFIX+'8d38de491fcced542b7b';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');
@@ -250,8 +250,8 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||e.request.headers.has('Range'))return;
   const target=new URL(e.request.url);
   target.search='';target.hash='';
-  // version.json 由客户端 no-store 直连网络，不进入离线包，离线展示已安装版本。
-  if(target.href===url('version.json'))return;
+  // version.json 与 app-update-manifest.json 由客户端 no-store 直连网络，不进入离线包。
+  if(target.href===url('version.json')||target.href===url('app-update-manifest.json'))return;
   const path=allowed.get(target.href);
   if(!path)return;
   e.respondWith((async()=>{
