@@ -1,5 +1,6 @@
 """V16.8.0 integrity, standby bundle, and multiwindow safeguards. Synthetic data only."""
 import http.server, os, threading
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 from playwright.sync_api import sync_playwright, expect
 from browser_updates import Local, unlock
 
@@ -53,8 +54,8 @@ def exercise(browser, base):
         admin.evaluate('AppUpdater.apply(false)')
         expect(admin.locator('#updateStatus')).to_contain_text(text)
         admin.wait_for_function('!document.body.inert')
-        assert admin.evaluate("AppUpdater.state().waiting && APP_VERSION.v.endsWith('17.14.0')")
-        assert twin.evaluate("APP_VERSION.v.endsWith('17.14.0')")
+        assert admin.evaluate("AppUpdater.state().waiting && APP_VERSION.v.endsWith('" + NAME + "')")
+        assert twin.evaluate("APP_VERSION.v.endsWith('" + NAME + "')")
         assert admin.evaluate("caches.keys().then(k=>k.length===2)")
 
     admin.evaluate("document.querySelector('#sideNav [data-key=route]').click()")
@@ -119,7 +120,7 @@ def exercise(browser, base):
     with admin.expect_navigation(timeout=90000), twin.expect_navigation(timeout=90000), draft.expect_navigation(timeout=90000):
         admin.locator('#applyUpdate').click()
     for p in [admin, twin, draft]:
-        p.wait_for_function("APP_VERSION.v.endsWith('17.15.0') && AppUpdater.state().ready", timeout=60000)
+        p.wait_for_function("APP_VERSION.v.endsWith('99.0.0') && AppUpdater.state().ready", timeout=60000)
     assert field.input_value() == '123456'
     assert admin.evaluate(stored, [icon, True, False]) == original
     admin.wait_for_function('caches.keys().then(a=>a.length===1)', timeout=20000)
@@ -145,7 +146,7 @@ def exercise(browser, base):
         r.waiting.postMessage('skip-waiting');return done;}''')
     admin.reload()
     admin.wait_for_function("AppUpdater.state().ready && !AppUpdater.state().changing",timeout=60000)
-    assert admin.evaluate("!window.FieldSession && APP_VERSION.v.endsWith('17.14.0')")
+    assert admin.evaluate("!window.FieldSession && APP_VERSION.v.endsWith('" + NAME + "')")
     assert admin.evaluate("caches.keys().then(a=>a.length===2)")
     admin.reload()
     admin.wait_for_function("AppUpdater.state().ready && !AppUpdater.state().changing",timeout=60000)

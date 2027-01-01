@@ -1,5 +1,6 @@
 """Synthetic IndexedDB, transfer and failure tests. No real profiles or data."""
 from pathlib import Path
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 import os, secrets, http.server, threading
 from access_helper import unlock
 from playwright.sync_api import sync_playwright, expect
@@ -20,7 +21,7 @@ def exercise(browser,url,local=True):
   p.goto(url,timeout=60000)
   unlock(p)
   p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=90000)
-  assert p.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+  assert p.evaluate('APP_VERSION.v').endswith('public-' + NAME)
   return p
  p=new()
  def hit(name,scope=None):

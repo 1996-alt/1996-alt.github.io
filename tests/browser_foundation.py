@@ -1,5 +1,6 @@
 """V16.4.4 data foundation checks. Synthetic data only."""
 from pathlib import Path
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 import io, os, threading, http.server, json, time
 from PIL import Image, ImageDraw
 from access_helper import unlock
@@ -54,7 +55,7 @@ def exercise(browser, url):
         p.goto(url, timeout=70000)
         unlock(p)
         p.wait_for_function("document.querySelector('#packInfo.ready')", timeout=95000)
-        assert p.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+        assert p.evaluate('APP_VERSION.v').endswith('public-' + NAME)
         p.wait_for_function("window.AttachmentStore && window.CoatingStorageAdapter")
         p.evaluate('AttachmentStore.ready()')
         return p

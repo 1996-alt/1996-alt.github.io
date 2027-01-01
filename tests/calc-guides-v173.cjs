@@ -78,7 +78,7 @@ assert.match(html, /assets\/calc-guides\.css/);
 assert.ok(html.includes(V.tag));
 const version = fs.readFileSync(path.join(__dirname, '..', 'assets/version.min.js'), 'utf8');
 assert.ok(version.includes(V.web));
-assert.match(version, /门禁加固、缺陷宝典与知识库扩充/);
+assert.ok(version.includes("note:'公开版 " + V.tag));
 const app = fs.readFileSync(path.join(__dirname, '..', 'assets/app.min.js'), 'utf8');
 assert.match(app, /slice\(0,5\)/);
 assert.match(app, /recent\.slice\(0, 5\)/);

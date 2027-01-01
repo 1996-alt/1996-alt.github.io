@@ -21,7 +21,7 @@ assert.match(html, /assets\/app-runtime\.js/);
 assert.match(html, /assets\/app-runtime\.css/);
 assert.ok(html.includes(V.tag));
 assert.ok(read('assets/version.min.js').includes(V.web));
-assert.match(read('assets/version.min.js'), /门禁加固、缺陷宝典与知识库扩充/);
+assert.ok(read('assets/version.min.js').includes("note:'公开版 " + V.tag));
 
 const manifest = JSON.parse(read('manifest.webmanifest'));
 assert.equal(manifest.display, 'standalone');

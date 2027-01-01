@@ -1,5 +1,6 @@
 """V16 mobile checks. Fresh isolated profiles and synthetic project data only."""
 from pathlib import Path
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 from access_helper import unlock
 from playwright.sync_api import sync_playwright, expect
 import os, http.server, threading, secrets
@@ -30,7 +31,7 @@ def exercise(b,url,local):
  p.goto(url,wait_until='domcontentloaded',timeout=70000)
  unlock(p)
  p.wait_for_function('navigator.serviceWorker.controller && document.querySelector("#packInfo.ready")',timeout=100000)
- assert p.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+ assert p.evaluate('APP_VERSION.v').endswith('public-' + NAME)
  cache=p.evaluate('caches.keys()')
  assert len(cache)==1,cache
  dock=lambda k:p.evaluate('key=>document.querySelector("#sideNav [data-key=\\""+key+"\\"]").click()',k)

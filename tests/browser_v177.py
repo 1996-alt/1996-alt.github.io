@@ -1,5 +1,6 @@
 """V17.7 OTA banner, version card, mock native bridge and PWA check. Synthetic data only."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 from pathlib import Path
 import json, os, threading
 from playwright.sync_api import sync_playwright, expect
@@ -18,8 +19,8 @@ class Quiet(SimpleHTTPRequestHandler):
         path = self.path.split('?')[0]
         if path == '/app-update-manifest.json' and self.serve_newer:
             doc = json.loads(Path('app-update-manifest.json').read_text(encoding='utf8'))
-            doc['webVersion'] = '2027.01.01-public-17.15.0'
-            doc['versionCode'] = 171500
+            doc['webVersion'] = '2027.01.01-public-99.0.0'
+            doc['versionCode'] = 990000
             doc['changelog'] = ['网页端发现新版本测试']
             body = json.dumps(doc, ensure_ascii=False).encode()
             self.send_response(200)
@@ -49,8 +50,8 @@ window.CoatingAndroidBridge = {
       appVersionCode: 170700,
       bundledWebVersion: '2026.12.31-public-17.7.0',
       bundledVersionCode: 170700,
-      activeWebVersion: ota ? '2027.01.01-public-17.15.0' : '2027.01.01-public-17.14.0',
-      activeVersionCode: ota ? 171500 : 171400,
+      activeWebVersion: ota ? '2027.01.01-public-99.0.0' : 'CURRENT_WEB',
+      activeVersionCode: ota ? 990000 : CURRENT_CODE,
       activeSource: ota ? 'ota' : 'bundled',
       canRollback: ota,
       manifestUrl: 'https://1996-alt.github.io/app-update-manifest.json'
@@ -69,9 +70,9 @@ window.CoatingAndroidBridge = {
         type: 'checked',
         updateAvailable: !native,
         hasNativeUpdate: native,
-        webVersion: native ? '2027.01.01-public-17.14.0' : '2027.01.01-public-17.15.0',
-        versionCode: native ? 171400 : 171500,
-        minNativeVersionCode: native ? 171400 : 170700,
+        webVersion: native ? 'CURRENT_WEB' : '2027.01.01-public-99.0.0',
+        versionCode: native ? CURRENT_CODE : 990000,
+        minNativeVersionCode: native ? CURRENT_CODE : 170700,
         fileCount: 12,
         totalBytes: 34567,
         changelog: ['APP 内热更新测试', 'SHA-256 校验测试'],
@@ -88,7 +89,7 @@ window.CoatingAndroidBridge = {
     emit(JSON.stringify({type:'verifying', total:2}));
     window.__otaMock.source = 'ota';
     window.__otaMock.applied = true;
-    emit(JSON.stringify({type:'applied', webVersion:'2027.01.01-public-17.14.0', versionCode:171400, downloadedCount:1, reusedCount:1, fileCount:2}));
+    emit(JSON.stringify({type:'applied', webVersion:'CURRENT_WEB', versionCode:CURRENT_CODE, downloadedCount:1, reusedCount:1, fileCount:2}));
   },
   rollbackOtaUpdate(){
     window.__otaMock.source = 'bundled';
@@ -96,7 +97,7 @@ window.CoatingAndroidBridge = {
     return true;
   }
 };
-'''
+'''.replace("'CURRENT_WEB'", "'" + WEB + "'").replace('CURRENT_CODE', str(CODE))
 
 
 def open_admin(page, url):
@@ -128,7 +129,7 @@ def exercise_web(browser, url, width, height):
     expect(page.locator('#otaReloadBtn')).to_be_visible()
     Quiet.serve_newer = False
     no_overflow(page)
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-' + NAME)
     assert page.evaluate("CALCS.find(c=>c.id==='pump').calc(Object.fromEntries(CALCS.find(c=>c.id==='pump').fields.map(f=>[f.k,f.def]))).rows.find(r=>r.k==='泵转速 n').v") == '111.1'
     assert not errors, errors
     ctx.close()
@@ -143,7 +144,7 @@ def exercise_native(browser, url):
     open_admin(page, url)
     expect(page.locator('#otaSourceTag')).to_have_text('内置离线包')
     page.wait_for_selector('#otaUpdateBanner:not([hidden])', timeout=8000)
-    expect(page.locator('#otaUpdateBannerText')).to_contain_text('发现新版本 V17.15.0')
+    expect(page.locator('#otaUpdateBannerText')).to_contain_text('发现新版本 V99.0.0')
     expect(page.locator('#otaBannerApply')).to_have_text('立即更新')
     expect(page.locator('#otaBannerLater')).to_have_text('稍后')
     page.locator('#otaBannerLater').click()

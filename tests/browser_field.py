@@ -1,5 +1,6 @@
 """Offline field checks. Requires Playwright, Pillow, OpenCV and pypdf. Synthetic input only."""
 from pathlib import Path
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 import base64, io, json, os, threading, http.server
 import cv2
 from PIL import Image,ImageDraw
@@ -65,7 +66,7 @@ def exercise(b,url):
  p.goto(url,timeout=70000)
  unlock(p)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+ assert p.evaluate('APP_VERSION.v').endswith('public-' + NAME)
  c.set_offline(True);p.reload()
  new('FIELD-TEST1')
  hit('扫码查料');scanFile(qr())

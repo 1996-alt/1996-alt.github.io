@@ -1,5 +1,6 @@
 """V17.2 material caliber labels, pigment density warning and calculator notes."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 from pathlib import Path
 import os, threading
 from playwright.sync_api import sync_playwright, expect
@@ -28,7 +29,7 @@ def exercise(browser, url):
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-' + NAME)
     page.locator('#chemQ').fill('二氢左旋葡萄糖酮')
     expect(page.locator('#chemCount')).to_contain_text('匹配 1 条')
     page.locator('.mat-item details.mat-details summary').click()

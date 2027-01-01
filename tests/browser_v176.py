@@ -1,5 +1,6 @@
 """V17.6 full backup restore loop and device QA panel. Synthetic data only."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 from pathlib import Path
 import json, os, tempfile, threading
 from playwright.sync_api import sync_playwright, expect
@@ -52,7 +53,7 @@ def exercise(browser, url, width, height, theme):
     page.goto(url + 'index.html?view=calc&calc=pump', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===72')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-' + NAME)
     expect(page.locator('#calcResult')).to_contain_text('111.1')
 
     open_admin(page, url)
@@ -86,14 +87,14 @@ def exercise(browser, url, width, height, theme):
 
     merge = write_json({
         'app': 'coating-assistant-full-backup',
-        'version': '2027.01.01-public-17.14.0',
+        'version': WEB,
         'exportedAt': '2026-12-31T01:02:03.000Z',
         'localStorage': {'wb_favs': 'coat', 'v176_new': 'merged'},
         'projects': []
     })
     page.locator('#appRuntimeFile').set_input_files(merge)
     expect(page.locator('#appRuntimePreview')).to_contain_text('2026-12-31T01:02:03.000Z')
-    expect(page.locator('#appRuntimePreview')).to_contain_text('2027.01.01-public-17.14.0')
+    expect(page.locator('#appRuntimePreview')).to_contain_text(WEB)
     page.locator('#appRuntimeMerge').click()
     page.wait_for_function("localStorage.getItem('v176_new')==='merged'")
     expect(page.locator('#appRuntimeStatus')).to_contain_text('已安全合并')
@@ -103,7 +104,7 @@ def exercise(browser, url, width, height, theme):
 
     over = write_json({
         'app': 'coating-assistant-full-backup',
-        'version': '2027.01.01-public-17.14.0',
+        'version': WEB,
         'exportedAt': '2026-12-31T04:05:06.000Z',
         'localStorage': {'wb_favs': 'drying', 'v176_new': 'overwritten'},
         'projects': []
