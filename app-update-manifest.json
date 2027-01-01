@@ -9,12 +9,12 @@
   "changelog": [
     "访问口令改为 PBKDF2 加盐派生（31 万次迭代），并轮换默认口令。",
     "独立图表页纳入访问口令门禁，新增 404 页与云端自动检查。",
-    "缺陷宝典扩充到 26 类、55 子类、222 条原因与处置。",
-    "知识库由 48 条扩充到 89 条，补齐模头、供料、压敏胶、安全与锂电等 41 篇。",
+    "缺陷宝典扩充到 32 类、67 子类、308 条原因与处置，新增附着力不良、起皱、白化、残溶与异味、端面不齐、分切毛刺 6 大类。",
+    "知识库由 48 条扩充到 105 条，补齐模头、供料、压敏胶、缺陷判别、安全环保、术语换算与锂电等 57 篇。",
     "72 项计算器纳入常数回归测试，既有计算结果保持不变。"
   ],
   "fileCount": 141,
-  "totalBytes": 3111994,
+  "totalBytes": 3153239,
   "files": [
     {
       "path": "app.webmanifest",
@@ -233,8 +233,8 @@
     },
     {
       "path": "assets/defects.min.js",
-      "sha256": "c79fbe4ff5599967cd0a4ec5c741bf202c2763991567a74d801fc52095d5073f",
-      "size": 50445
+      "sha256": "64425c16817f5cdbe4abcb456e685c33129489e9734d55e77672537249887f30",
+      "size": 76174
     },
     {
       "path": "assets/desk-shell.js",
@@ -358,8 +358,8 @@
     },
     {
       "path": "assets/knowledge.min.js",
-      "sha256": "ec0fd1b2d845e506bb146c2e6678424136568d4a7baa06a8fb5511ccce0579b6",
-      "size": 76834
+      "sha256": "8cdfa51af91fe60ef7366dc86e1bca6dffe74172840c4c4507ecd55d977f7f9b",
+      "size": 92350
     },
     {
       "path": "assets/lineage-tracker.js",
@@ -713,7 +713,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "01ed25980c680eecdf17622aa89aeb8d94d2e4ce282aa9ab3e59cf9554ac46b2",
+      "sha256": "f89cdd808c93b51bf0178d4963a606ee86437049b79f8209256a4cff5cb0033c",
       "size": 20247
     },
     {

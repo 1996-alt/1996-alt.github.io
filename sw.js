@@ -57,7 +57,7 @@ const FILES={
   "assets/coating-specialties.js": "0bad341edb0b2fe2135d8d47e0931f3ecd5208c7e13e1ab5bebe9884f7502b4e",
   "assets/decision-model.js": "bae00e233b4377598e6f3a102a3fa83c4f231e1149b7ff9ad9b6e8383c81b13c",
   "assets/decision-views.js": "32eb1bf72516a92d3048daf86930140f9b86f2469db0932648d7d8267acb66e0",
-  "assets/defects.min.js": "c79fbe4ff5599967cd0a4ec5c741bf202c2763991567a74d801fc52095d5073f",
+  "assets/defects.min.js": "64425c16817f5cdbe4abcb456e685c33129489e9734d55e77672537249887f30",
   "assets/desk-shell.js": "310a01b8730a5c44483fcc264d15af12f0e6960b19bcd1552f97841265e3b78f",
   "assets/drying-capacity.js": "30102a62cbfa27facbffd5cbc2c6a707ea4d027ffb147da35b3f3538926d56aa",
   "assets/engineering-views.js": "ad4956c1575254686beebc53674c6e2c6065673cd8913dffe4af23148235d4d1",
@@ -76,7 +76,7 @@ const FILES={
   "assets/grades-c.js": "ea8139f0fde338650d579beadbeb9557970e7e309e73c648d621dd45023a0599",
   "assets/grades-d.js": "5810f9f365cfa18cdc3ca67a7dbbf807e3a3347a3e239fd7bc47cccfd8ebd7d4",
   "assets/ios-theme.css": "6c15325dba30bd8ffb3c09f64ea699a32dc0f7c192ab1509801797f613fb44c9",
-  "assets/knowledge.min.js": "ec0fd1b2d845e506bb146c2e6678424136568d4a7baa06a8fb5511ccce0579b6",
+  "assets/knowledge.min.js": "8cdfa51af91fe60ef7366dc86e1bca6dffe74172840c4c4507ecd55d977f7f9b",
   "assets/material-expansion-v1711.js": "170253d7dc63e6d8394c6515b86acef9de78c45c3348725f6eccb04dc7fc0a58",
   "assets/material-fill-v1710.js": "3956d6f321500963e6e62630072fb0f32bebd243f5f571bc97b63c63cae07c7e",
   "assets/material-fill-v1711.js": "c4ae649d4749f161423a8dc93fbb1fe09ef1a0c1f38b8d16b6b592b67f601e33",
@@ -143,7 +143,7 @@ const FILES={
   "twin/coating-line-cockpit.html": "168be03d831012134356351a4ab8a30f6e0dd81cfbf061ffaebc5004a0c0362e"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'3a21862326a3d69bb150';
+const CACHE=PREFIX+'3fd3864942bd718752dd';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');

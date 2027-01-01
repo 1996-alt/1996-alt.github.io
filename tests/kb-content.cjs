@@ -8,7 +8,7 @@ const { KB, KB_CATEGORIES } = win;
 
 assert.ok(Array.isArray(KB) && Array.isArray(KB_CATEGORIES), 'KB/KB_CATEGORIES 未加载');
 assert.equal(KB_CATEGORIES.length, 8);
-assert.equal(KB.length, 89);
+assert.equal(KB.length, 105);
 
 const titles = new Set();
 const byCat = {};
@@ -23,16 +23,25 @@ for (const e of KB) {
   byCat[e.c] = (byCat[e.c] || 0) + 1;
 }
 assert.equal(byCat['工艺方法'], 20);
-assert.equal(byCat['材料涂料'], 16);
-assert.equal(byCat['干燥排风'], 9);
+assert.equal(byCat['材料涂料'], 17);
+assert.equal(byCat['干燥排风'], 11);
 assert.equal(byCat['张力卷绕'], 10);
-assert.equal(byCat['质量缺陷'], 12);
-assert.equal(byCat['安全环保'], 7);
-assert.equal(byCat['锂电极片'], 6);
-assert.equal(byCat['术语换算'], 5);
+assert.equal(byCat['质量缺陷'], 18);
+assert.equal(byCat['安全环保'], 9);
+assert.equal(byCat['锂电极片'], 8);
+assert.equal(byCat['术语换算'], 8);
 assert.equal(byCat['同行口径'], 4);
 // 本轮补的重点条目要在库里
-for (const t of ['狭缝模头的结构：腔体、垫片与模唇', '供料系统：泵、过滤与脱泡', '压敏胶（PSA）体系与增粘树脂', 'UV 固化涂布与剂量控制', '爆筋与菊花纹', '常用测试标准与代号']) {
+for (const t of [
+  '狭缝模头的结构：腔体、垫片与模唇', '供料系统：泵、过滤与脱泡', '压敏胶（PSA）体系与增粘树脂',
+  'UV 固化涂布与剂量控制', '爆筋与菊花纹', '常用测试标准与代号',
+  '附着力不良与掉胶怎么判', '起皱与褶皱：按走向定来源', '白化、发白与雾化',
+  '残溶超标与干燥不足', '端面不齐与望远镜卷', '分切毛刺与边部掉屑',
+  '溶剂回收：冷凝与吸附', '废胶、废溶剂与含胶抹布处置', '黏度单位与测量条件',
+  '表面张力与达因值单位', 'ppm、mg/m³ 与 vol% 浓度换算', '残溶检测与放行口径',
+  '烘箱温度曲线的实测方法', '锂电浆料的固含、黏度与流变窗口', '极片压实密度与孔隙率',
+  '增塑剂与软化油的迁移控制'
+]) {
   assert.ok(titles.has(t), '缺少条目：' + t);
 }
 // 英文关键词可被检索命中（与 app.min.js 的检索口径一致：按关键词分词后子串匹配）
