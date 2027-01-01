@@ -11,10 +11,12 @@ const root = path.join(__dirname, '..');
 const EXCLUDE = ['android-app/', 'tests/', 'docs/', '.github/', 'scripts/', 'node_modules/', '.git/'];
 const ALLOWED = /^(?:(?:assets|twin|charts)\/[a-z0-9.\/-]+\.(?:js|css|html|png|svg|webmanifest)|(?:integrated|index)\.html|app\.webmanifest|manifest\.webmanifest)$/;
 const SCHEMA_VERSION = 1;
-const WEB_VERSION = '2027.01.01-public-17.14.0';
-const VERSION_CODE = 171400;
-const MIN_NATIVE_VERSION_CODE = 170700;
-const RELEASE_DATE = '2027-01-01 16:20 UTC+8';
+// 版本清单以 version.json 为唯一源，避免发版时两处手改漂移。
+const RELEASE = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8'));
+const WEB_VERSION = RELEASE.webVersion;
+const VERSION_CODE = RELEASE.androidVersionCode;
+const MIN_NATIVE_VERSION_CODE = RELEASE.minNativeVersionCode;
+const RELEASE_DATE = RELEASE.releaseDate;
 const BASE_URL = 'https://1996-alt.github.io/';
 const APK_URL = 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml';
 const CHANGELOG = [

@@ -1,4 +1,5 @@
 'use strict';
+const V = require('./version-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -18,11 +19,11 @@ assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速
 const slotDefaults = Object.fromEntries(tools.slotwetpump.fields.map(f => [f.k, f.def]));
 assert.equal(tools.slotwetpump.calc(slotDefaults).rows.find(r => r.k === '所需泵速 n_req').v, '75.00');
 
-assert.match(read('index.html'), /V17\.14\.0/);
-assert.match(read('assets/version.min.js'), /2027\.01\.01-public-17\.14\.0/);
-assert.match(read('android-app/app/build.gradle.kts'), /versionCode = 170700/);
+assert.ok(read('index.html').includes(V.tag));
+assert.ok(read('assets/version.min.js').includes(V.web));
+assert.match(read('android-app/app/build.gradle.kts'), new RegExp('versionCode = ' + V.minCode));
 assert.match(read('android-app/app/build.gradle.kts'), /versionName = "17.7.0"/);
-assert.match(read('android-app/app/src/main/java/io/github/coating/MainActivity.kt'), /CODE = 170700/);
+assert.match(read('android-app/app/src/main/java/io/github/coating/MainActivity.kt'), new RegExp('CODE = ' + V.minCode));
 assert.match(read('android-app/app/src/main/java/io/github/coating/MainActivity.kt'), /checkForUpdate/);
 assert.match(read('android-app/app/src/main/java/io/github/coating/MainActivity.kt'), /downloadAndApplyUpdate/);
 assert.match(read('android-app/app/src/main/java/io/github/coating/MainActivity.kt'), /rollbackOtaUpdate/);
@@ -50,10 +51,10 @@ const update = JSON.parse(read('app-update-manifest.json'));
 const bundled = JSON.parse(read('android-app/app/src/main/assets/www-manifest.json'));
 assert.deepEqual(update, bundled);
 assert.equal(update.schemaVersion, 1);
-assert.equal(update.webVersion, '2027.01.01-public-17.14.0');
-assert.equal(update.versionCode, 171400);
-assert.equal(update.minNativeVersionCode, 170700);
-assert.equal(update.releaseDate, '2027-01-01 16:20 UTC+8');
+assert.equal(update.webVersion, V.web);
+assert.equal(update.versionCode, V.code);
+assert.equal(update.minNativeVersionCode, V.minCode);
+assert.equal(update.releaseDate, V.date);
 assert.equal(update.baseUrl, 'https://1996-alt.github.io/');
 assert.equal(update.apkUrl, 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml');
 assert.ok(Array.isArray(update.changelog) && update.changelog.length >= 4);

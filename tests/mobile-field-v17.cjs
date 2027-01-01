@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const V = require('./version-source.cjs');
 const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
@@ -42,7 +43,7 @@ const gradle = read('android-app/app/build.gradle.kts');
 assert.match(gradle, /compileSdk = 36/);
 assert.match(gradle, /targetSdk = 36/);
 assert.match(gradle, /minSdk = 26/);
-assert.match(gradle, /versionCode = 170700/);
+assert.match(gradle, new RegExp('versionCode = ' + V.minCode));
 assert.match(gradle, /versionName = "17.7.0"/);
 assert.match(gradle, /COATING_STORE_PASSWORD/);
 assert.doesNotMatch(gradle, /storePassword = "[^"]+"/);

@@ -1,4 +1,5 @@
 'use strict';
+const V = require('./version-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,10 +21,10 @@ assert.equal(rows.length, 805);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 assert.equal(tools.slotwetpump.calc(defaults('slotwetpump')).rows.find(r => r.k === '所需泵速 n_req').v, '75.00');
 
-assert.match(read('index.html'), /V17\.14\.0/);
+assert.ok(read('index.html').includes(V.tag));
 assert.match(read('index.html'), /assets\/field-kit\.js/);
 assert.match(read('index.html'), /\+ 录入本机材料/);
-assert.match(read('assets/version.min.js'), /2027\.01\.01-public-17\.14\.0/);
+assert.ok(read('assets/version.min.js').includes(V.web));
 assert.doesNotMatch(read('index.html'), /auth-gate/);
 assert.equal(fs.existsSync(path.join(root, 'assets/auth-gate.js')), false);
 
@@ -70,10 +71,10 @@ w.FieldKit.removeMaterial(saved.rec.id);
 assert.equal(w.FieldKit.customRows().length, 0);
 
 const update = JSON.parse(read('app-update-manifest.json'));
-assert.equal(update.webVersion, '2027.01.01-public-17.14.0');
-assert.equal(update.versionCode, 171400);
-assert.equal(update.minNativeVersionCode, 170700);
+assert.equal(update.webVersion, V.web);
+assert.equal(update.versionCode, V.code);
+assert.equal(update.minNativeVersionCode, V.minCode);
 assert.ok(update.files.some(item => item.path === 'assets/field-kit.js'));
 assert.ok(update.files.some(item => item.path === 'assets/field-kit.css'));
 
-console.log('V17.14.0 本机材料、计算器映射、版本清单与默认泵速校验通过。');
+console.log(V.tag + ' 本机材料、计算器映射、版本清单与默认泵速校验通过。');

@@ -4,6 +4,8 @@
   "buildDate": "2027-01-01",
   "androidVersionCode": 171400,
   "androidVersionName": "17.14.0",
+  "minNativeVersionCode": 170700,
+  "releaseDate": "2027-01-01 16:20 UTC+8",
   "minSupportedVersion": "0.0.0",
   "forceUpdate": false,
   "apkUrl": "",

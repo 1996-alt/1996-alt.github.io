@@ -1,4 +1,5 @@
 'use strict';
+const V = require('./version-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const w = require('./load-materials.cjs')();
@@ -74,9 +75,9 @@ assert.match(guides.calender.fill, /真密度|孔隙/);
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 assert.match(html, /assets\/calc-guides\.js/);
 assert.match(html, /assets\/calc-guides\.css/);
-assert.match(html, /V17\.14\.0/);
+assert.ok(html.includes(V.tag));
 const version = fs.readFileSync(path.join(__dirname, '..', 'assets/version.min.js'), 'utf8');
-assert.match(version, /2027\.01\.01-public-17\.14\.0/);
+assert.ok(version.includes(V.web));
 assert.match(version, /门禁加固、缺陷宝典与知识库扩充/);
 const app = fs.readFileSync(path.join(__dirname, '..', 'assets/app.min.js'), 'utf8');
 assert.match(app, /slice\(0,5\)/);
