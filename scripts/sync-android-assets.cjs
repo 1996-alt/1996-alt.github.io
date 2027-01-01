@@ -11,18 +11,18 @@ const root = path.join(__dirname, '..');
 const EXCLUDE = ['android-app/', 'tests/', 'docs/', '.github/', 'scripts/', 'node_modules/', '.git/'];
 const ALLOWED = /^(?:(?:assets|twin|charts)\/[a-z0-9.\/-]+\.(?:js|css|html|png|svg|webmanifest)|(?:integrated|index)\.html|app\.webmanifest|manifest\.webmanifest)$/;
 const SCHEMA_VERSION = 1;
-const WEB_VERSION = '2027.01.01-public-17.13.0';
-const VERSION_CODE = 171300;
+const WEB_VERSION = '2027.01.01-public-17.14.0';
+const VERSION_CODE = 171400;
 const MIN_NATIVE_VERSION_CODE = 170700;
-const RELEASE_DATE = '2027-01-01 11:20 UTC+8';
+const RELEASE_DATE = '2027-01-01 16:20 UTC+8';
 const BASE_URL = 'https://1996-alt.github.io/';
 const APK_URL = 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml';
 const CHANGELOG = [
-  '材料库可手工录入本机私有材料，并与联网收藏一并检索、编辑和删除。',
-  '本机私有录入与联网收藏可一键带入计算器，只更新已解析物性。',
-  '计算工具可保存、载入、重命名和删除本机工况预设。',
-  '全部计算工具可离线导出高清工程计算单 PNG。',
-  '本机自定义材料与工况预设纳入全量 JSON 备份与恢复。'
+  '访问口令改为 PBKDF2 加盐派生（31 万次迭代），并轮换默认口令。',
+  '独立图表页纳入访问口令门禁，新增 404 页与云端自动检查。',
+  '缺陷宝典扩充到 26 类、55 子类、222 条原因与处置。',
+  '知识库由 48 条扩充到 89 条，补齐模头、供料、压敏胶、安全与锂电等 41 篇。',
+  '72 项计算器纳入常数回归测试，既有计算结果保持不变。'
 ];
 
 function argValue(flag) {

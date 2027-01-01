@@ -80,7 +80,7 @@ def exercise(browser, url, width, height, theme, native=False):
     page.goto(url + 'index.html?view=calc&calc=pump', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===72')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.13.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.14.0')
     expect(page.locator('#calcResult')).to_contain_text('111.1')
     assert 'viewport-fit=cover' in page.evaluate("document.querySelector('meta[name=viewport]').content")
     manifest = page.evaluate("fetch('manifest.webmanifest').then(r=>r.json())")

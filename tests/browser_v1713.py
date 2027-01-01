@@ -24,12 +24,12 @@ def serve():
 
 def check_manifest():
     doc = json.loads(Path('app-update-manifest.json').read_text(encoding='utf8'))
-    assert doc['versionCode'] == 171300
+    assert doc['versionCode'] == 171400
     assert doc['minNativeVersionCode'] == 170700
-    assert doc['webVersion'] == '2027.01.01-public-17.13.0'
+    assert doc['webVersion'] == '2027.01.01-public-17.14.0'
     assert any(item['path'] == 'assets/field-kit.js' for item in doc['files'])
     bundled = json.loads(Path('android-app/app/src/main/assets/www-manifest.json').read_text(encoding='utf8'))
-    assert bundled['versionCode'] == 171300
+    assert bundled['versionCode'] == 171400
     assert bundled['minNativeVersionCode'] == 170700
 
 
@@ -37,7 +37,7 @@ def open_page(page, url, view):
     page.goto(url + 'index.html?view=' + view, wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===72 && window.FieldKit && window.MaterialLibrary')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.13.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.14.0')
     assert page.evaluate('typeof window.AuthGate') == 'undefined'
     assert page.evaluate('MaterialLibrary.rows.length') == 805
 
@@ -210,7 +210,7 @@ def main():
             browser.close()
     finally:
         server.shutdown()
-    print('V17.13.0 本机材料录入带入、工况预设、计算单 PNG 与全量备份通过。')
+    print('V17.14.0 本机材料录入带入、工况预设、计算单 PNG 与全量备份通过。')
 
 
 if __name__ == '__main__':

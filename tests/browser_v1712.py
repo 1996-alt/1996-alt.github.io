@@ -115,9 +115,9 @@ def install_mocks(page):
 
 def check_manifest():
     doc = json.loads(Path('app-update-manifest.json').read_text(encoding='utf8'))
-    assert doc['versionCode'] == 171300
+    assert doc['versionCode'] == 171400
     assert doc['minNativeVersionCode'] == 170700
-    assert doc['webVersion'] == '2027.01.01-public-17.13.0'
+    assert doc['webVersion'] == '2027.01.01-public-17.14.0'
     assert any(item['path'] == 'assets/online-search.js' for item in doc['files'])
 
 
@@ -125,7 +125,7 @@ def open_chem(page, url):
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805 && window.OnlineSearch')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.13.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.14.0')
     assert page.evaluate('typeof window.AuthGate') == 'undefined'
 
 
@@ -198,7 +198,7 @@ def main():
             browser.close()
     finally:
         server.shutdown()
-    print('V17.13.0 联网兜底、PubChem 物性卡、中文桥接、本机收藏与断网提示通过。')
+    print('V17.14.0 联网兜底、PubChem 物性卡、中文桥接、本机收藏与断网提示通过。')
 
 
 if __name__ == '__main__':

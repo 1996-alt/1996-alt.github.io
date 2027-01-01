@@ -54,7 +54,7 @@ def exercise(browser, url):
         p.goto(url, timeout=70000)
         unlock(p)
         p.wait_for_function("document.querySelector('#packInfo.ready')", timeout=95000)
-        assert p.evaluate('APP_VERSION.v').endswith('public-17.13.0')
+        assert p.evaluate('APP_VERSION.v').endswith('public-17.14.0')
         p.wait_for_function("window.AttachmentStore && window.CoatingStorageAdapter")
         p.evaluate('AttachmentStore.ready()')
         return p

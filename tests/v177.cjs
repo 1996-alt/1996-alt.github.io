@@ -18,8 +18,8 @@ assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速
 const slotDefaults = Object.fromEntries(tools.slotwetpump.fields.map(f => [f.k, f.def]));
 assert.equal(tools.slotwetpump.calc(slotDefaults).rows.find(r => r.k === '所需泵速 n_req').v, '75.00');
 
-assert.match(read('index.html'), /V17\.13\.0/);
-assert.match(read('assets/version.min.js'), /2027\.01\.01-public-17\.13\.0/);
+assert.match(read('index.html'), /V17\.14\.0/);
+assert.match(read('assets/version.min.js'), /2027\.01\.01-public-17\.14\.0/);
 assert.match(read('android-app/app/build.gradle.kts'), /versionCode = 170700/);
 assert.match(read('android-app/app/build.gradle.kts'), /versionName = "17.7.0"/);
 assert.match(read('android-app/app/src/main/java/io/github/coating/MainActivity.kt'), /CODE = 170700/);
@@ -50,10 +50,10 @@ const update = JSON.parse(read('app-update-manifest.json'));
 const bundled = JSON.parse(read('android-app/app/src/main/assets/www-manifest.json'));
 assert.deepEqual(update, bundled);
 assert.equal(update.schemaVersion, 1);
-assert.equal(update.webVersion, '2027.01.01-public-17.13.0');
-assert.equal(update.versionCode, 171300);
+assert.equal(update.webVersion, '2027.01.01-public-17.14.0');
+assert.equal(update.versionCode, 171400);
 assert.equal(update.minNativeVersionCode, 170700);
-assert.equal(update.releaseDate, '2027-01-01 11:20 UTC+8');
+assert.equal(update.releaseDate, '2027-01-01 16:20 UTC+8');
 assert.equal(update.baseUrl, 'https://1996-alt.github.io/');
 assert.equal(update.apkUrl, 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml');
 assert.ok(Array.isArray(update.changelog) && update.changelog.length >= 4);
@@ -88,7 +88,7 @@ for dirpath, dirnames, filenames in os.walk(root):
     dirnames[:] = [d for d in dirnames if d not in skip and d != "node_modules"]
     for name in filenames:
         full = os.path.join(dirpath, name)
-        rel = os.path.relpath(full, root)
+        rel = os.path.relpath(full, root).replace(os.sep, "/")
         if rel.startswith("android-app/app/src/main/assets/www/"):
             continue
         try:

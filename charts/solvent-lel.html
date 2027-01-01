@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="light" data-access-locked>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,6 +8,9 @@
 (function(){try{var m=localStorage.getItem('coating_theme_mode');if(m!=='dark'&&m!=='light')m='light';document.documentElement.setAttribute('data-theme',m);document.documentElement.style.colorScheme=m;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();
 </script>
 <link rel="stylesheet" href="../assets/workspace.css?v=166">
+<link rel="stylesheet" href="../assets/access-gate.css?v=17140">
+<script defer src="../assets/access-gate.js?v=17140"></script>
+<style>html[data-access-locked] body > :not(#accessGate){visibility:hidden!important}</style>
 <style>
 :root{color-scheme:light;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#0F172A;background:#F5F7FA;--line:#E5E7EB;--muted:#64748B;--accent:#2563EB}
 html[data-theme="dark"]{color-scheme:dark;color:#F1F5F9;background:#0F141C;--line:#263143;--muted:#94A3B8;--accent:#3B82F6}

@@ -16,10 +16,10 @@ for (const id of ['slotwetpump', 'rollcure', 'thermline', 'uvline', 'coat', 'dry
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 assert.match(html, /assets\/calc-workflow\.js/);
 assert.match(html, /assets\/calc-workflow\.css/);
-assert.match(html, /V17\.13\.0/);
-assert.match(html, /assets\/app\.min\.js\?v=1740/);
+assert.match(html, /V17\.14\.0/);
+assert.match(html, /assets\/app\.min\.js\?v=17140/);
 const version = fs.readFileSync(path.join(__dirname, '..', 'assets/version.min.js'), 'utf8');
-assert.match(version, /2027\.01\.01-public-17\.13\.0/);
+assert.match(version, /2027\.01\.01-public-17\.14\.0/);
 assert.match(fs.readFileSync(path.join(__dirname, '..', 'assets/calc-workflow.js'), 'utf8'), /星标收藏、工艺组合向导与调参 A\/B 对比/);
 const app = fs.readFileSync(path.join(__dirname, '..', 'assets/app.min.js'), 'utf8');
 assert.match(app, /requestIdleCallback/);

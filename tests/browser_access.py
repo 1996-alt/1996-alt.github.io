@@ -23,7 +23,8 @@ def exercise(browser, base):
             p=c.new_page()
             attach(p,bag)
             p.set_default_timeout(12000)
-            if mode=='dark':
+            if mode=='dark' and not default:
+                # 无 SubtleCrypto 时只走旧版 SHA-256 回退；默认口令的 PBKDF2 校验需要 WebCrypto。
                 p.add_init_script("Object.defineProperty(window.crypto, 'subtle', {value: undefined})")
             p.add_init_script("localStorage.setItem('coating_theme_mode','"+mode+"')")
             p.goto(base+'index.html?view=twin',timeout=60000)
@@ -93,7 +94,8 @@ def exercise(browser, base):
             expect(L('#accessHint')).to_contain_text('口令不正确')
             enter(replacement)
             p.wait_for_function('AccessGate.unlocked')
-            assert p.evaluate("localStorage.getItem('coating.access.v1.custom')")==hashlib.sha256(replacement.encode()).hexdigest()
+            stored=p.evaluate("localStorage.getItem('coating.access.v1.custom')")
+            assert stored.startswith('pbkdf2$sha256$310000$') and stored!=hashlib.sha256(replacement.encode()).hexdigest()
             L('#accessCurrent').fill(replacement);L('#accessReset').click()
             expect(L('#accessGate')).to_be_visible()
             assert p.evaluate("localStorage.getItem('coating.access.v1.custom')===null")

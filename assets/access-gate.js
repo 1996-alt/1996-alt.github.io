@@ -1,7 +1,9 @@
-// 本机入口限制。公开静态文件可直接下载。工程保密请使用加密导出。
+// 本机入口遮罩：只挡界面，不加密页面内容，公开静态文件可直接下载。工程保密请使用加密导出。
 (() => {
   'use strict';
-  const DEFAULT = 'de7e0512bb7aa9d60640f8d076c2128ced2da621a23cf53e8e69cd3630d64596';
+  // 默认口令校验值：PBKDF2-HMAC-SHA256，随机盐。轮换口令时用 scripts/hash-password.cjs 重新生成。
+  const DEFAULT = 'pbkdf2$sha256$310000$3c015a4ffd76b42a93648921c6b6b5fb$fe82cda6472bc5b0c1109be6f28cbb226d10461ea2933d615ffc9bf01a3f5c2a';
+  const ITER = 310000, SALT_BYTES = 16, KEY_BYTES = 32;
   const root = document.documentElement, prefix = 'coating.access.v1.';
   const byId = id => document.getElementById(id);
   const embedded = window.parent !== window;
@@ -24,8 +26,9 @@
   }
   const custom = () => get('custom');
   const expected = () => custom() || DEFAULT;
-  const revision = () => expected().slice(0,16)+'/'+(get('epoch')||'0');
+  const revision = () => expected().slice(-24)+'/'+(get('epoch')||'0');
   const grant = () => get('remember')===revision() || get('session',true)===revision();
+  // 放行标记只是防误触：能改浏览器存储或执行脚本的人可以直接绕过，不要当作安全边界。
   // 共享设备可按需启用。跨页仅同步活动时间，不记录按键、输入和工程标识。
   const idleMs=()=>[5,15].includes(+get('idle'))?Number(get('idle'))*60000:0;
   let idleTimer,lastActivity=Number(get('activity'))||0;
@@ -81,6 +84,33 @@
     }
     return fallback(bytes);
   }
+  const toHex = bytes => Array.from(bytes, x => x.toString(16).padStart(2, '0')).join('');
+  function saltHex() {
+    const salt = new Uint8Array(SALT_BYTES);
+    crypto.getRandomValues(salt);
+    return toHex(salt);
+  }
+  // PBKDF2 只能走 WebCrypto：纯 JS 跑 31 万轮会让解锁卡好几秒，非安全上下文直接提示。
+  async function derive(password, salt, iterations) {
+    if (!window.crypto?.subtle) throw new Error('当前页面不是 HTTPS 安全环境，无法校验口令，请用 HTTPS 打开本站。');
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: Uint8Array.from(salt.match(/../g), h => parseInt(h, 16)), iterations, hash: 'SHA-256' }, key, KEY_BYTES * 8);
+    return toHex(new Uint8Array(bits));
+  }
+  async function newRecord(password) {
+    const salt = saltHex();
+    return 'pbkdf2$sha256$' + ITER + '$' + salt + '$' + await derive(password, salt, ITER);
+  }
+  // 旧版本存的是未加盐 SHA-256（64 位 hex），仍然认，避免已保存的本机口令失效。
+  async function matches(password, stored) {
+    const parts = String(stored || '').split('$');
+    if (parts.length === 5 && parts[0] === 'pbkdf2' && parts[1] === 'sha256') {
+      const iterations = Number(parts[2]);
+      if (!Number.isSafeInteger(iterations) || iterations < 20000 || !/^[0-9a-f]{16,}$/i.test(parts[3]) || !/^[0-9a-f]{64}$/i.test(parts[4])) return false;
+      return (await derive(password, parts[3], iterations)) === parts[4].toLowerCase();
+    }
+    return (await hash(password)) === stored;
+  }
   let temporary=null, busy=false, timer, ready=false;
   function attempts() {
     try { return JSON.parse(get('attempts')) || temporary || {}; } catch { return temporary||{}; }
@@ -108,9 +138,9 @@
     busy=true; tick();
     const basis=revision();
     try {
-      const result=await hash(value);
+      const ok=await matches(value, expected());
       if (basis!==revision() || !hint.isConnected) return;
-      if(result!==expected()){
+      if(!ok){
         const state=attempts(), count=(state.until?0:state.count||0)+1;
         hint.textContent='口令不正确，还可尝试 '+(5-count)+' 次。';
         note(count>=5?{until:Date.now()+30000}:{count});
@@ -119,6 +149,8 @@
       }
       note(null);
       await success();
+    } catch(err) {
+      hint.textContent=err && err.message ? err.message : '本机校验失败，请刷新后重试。';
     } finally {busy=false; tick();}
   }
   function armIdle(){
@@ -175,7 +207,7 @@
       <div class="access-options"><label><input id="accessRemember" type="checkbox">记住本机</label><span>未勾选时仅本次会话有效</span></div>
       <button type="submit" id="accessSubmit">解锁</button>
       <div id="accessHint" role="status" aria-live="polite"></div>
-      <small>口令在本机验证，离线也可使用。</small>
+      <small>口令只挡本机界面，不加密页面内容；公开资源仍可下载。</small>
     </form>`;
     d.addEventListener('cancel',e=>e.preventDefault());
     d.addEventListener('close',()=>{if(!unlocked&&d.isConnected&&!d.open)d.showModal();});
@@ -196,8 +228,8 @@
   function settings(card){
     const panel=document.createElement('section');
     panel.id='accessPanel';panel.className='card';
-    panel.innerHTML=`<h2>访问口令与安全</h2><p id="accessMode"></p>
-      <p>口令只限制本机页面访问，公开资源仍可下载。工程另行加密导出。</p>
+    panel.innerHTML=`<h2>本机遮罩（访问口令）与空闲锁定</h2><p id="accessMode"></p>
+      <p>这是界面遮挡，不是内容加密：口令只限制本机页面访问，公开资源仍可下载，懂技术的人查看源码就能拿到内容。工程保密请使用加密导出或另加访问控制。</p>
       <div class="access-policy">
         <label>空闲自动锁定<select id="accessIdle"><option value="0">关闭</option><option value="5">5 分钟</option><option value="15">15 分钟</option></select></label>
         <label><input id="accessBackground" type="checkbox">切到后台时锁定所有本站页面</label>
@@ -208,10 +240,10 @@
       <details><summary>修改本机口令或恢复默认口令</summary>
         <form id="accessSettings">
           <label>当前口令<input id="accessCurrent" type="password" required maxlength="256" autocomplete="current-password"></label>
-          <label>新口令<input id="accessNew" type="password" maxlength="256" autocomplete="new-password" placeholder="至少 6 个字符"></label>
+          <label>新口令<input id="accessNew" type="password" maxlength="256" autocomplete="new-password" placeholder="至少 8 个字符，建议用长短语"></label>
           <label>确认新口令<input id="accessConfirm" type="password" maxlength="256" autocomplete="new-password"></label>
           <div><button id="accessChange" type="submit">修改本机口令</button> <button id="accessReset" type="submit">恢复默认口令</button></div>
-          <p>变更后将锁定本浏览器的所有本站页面。恢复默认只需输入当前口令。</p>
+          <p>本机口令只存于当前浏览器，换设备或清站点数据即失效，不是全局改密；要全局更换需修改默认口令校验值并重新发布。变更后将锁定本浏览器的所有本站页面。恢复默认只需输入当前口令。</p>
           <p role="status" id="accessFeedback"></p>
         </form>
       </details>`;
@@ -230,15 +262,15 @@
     panel.querySelector('details').ontoggle=e=>{if(!e.target.open)byId('accessSettings').reset();};
     byId('accessSettings').onsubmit=e=>{
       e.preventDefault();
-      const restore=e.submitter?.id==='accessReset',next=byId('accessNew').value;
+      const restore=e.submitter?.id==='accessReset',next=byId('accessNew').value.trim();
       const feedback=byId('accessFeedback');
-      if(!restore && (next.trim().length<6 || next!==byId('accessConfirm').value)){
-        feedback.textContent='新口令至少 6 个字符，两次输入须一致。';return;
+      if(!restore && (next.length<8 || next!==byId('accessConfirm').value.trim())){
+        feedback.textContent='新口令至少 8 个字符，两次输入须一致。';return;
       }
       const value=byId('accessCurrent').value;
       byId('accessCurrent').value='';
       verify(value,feedback,async()=>{
-        const basis=revision(),digest=restore?null:await hash(next);
+        const basis=revision(),digest=restore?null:await newRecord(next);
         if(!unlocked||revision()!==basis)return;
         if(!put('custom',digest)){feedback.textContent='本机存储不可用，口令未更改。';return;}
         feedback.textContent=restore?'已恢复默认口令。':'本机口令已更新。';
