@@ -24,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 ALL = sorted(p.stem for p in HERE.glob('browser_*.py') if p.stem != 'browser_env')
 SMOKE = [
     'browser_access',
+    'browser_perf_guard',
     'browser_consistency',
     'browser_v1712',
     'browser_v1713',
