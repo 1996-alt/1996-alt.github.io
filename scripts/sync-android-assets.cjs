@@ -11,18 +11,18 @@ const root = path.join(__dirname, '..');
 const EXCLUDE = ['android-app/', 'tests/', 'docs/', '.github/', 'scripts/', 'node_modules/', '.git/'];
 const ALLOWED = /^(?:(?:assets|twin|charts)\/[a-z0-9.\/-]+\.(?:js|css|html|png|svg|webmanifest)|(?:integrated|index)\.html|app\.webmanifest|manifest\.webmanifest)$/;
 const SCHEMA_VERSION = 1;
-const WEB_VERSION = '2027.01.01-public-17.11.0';
-const VERSION_CODE = 171100;
+const WEB_VERSION = '2027.01.01-public-17.12.0';
+const VERSION_CODE = 171200;
 const MIN_NATIVE_VERSION_CODE = 170700;
-const RELEASE_DATE = '2027-01-01 00:40 UTC+8';
+const RELEASE_DATE = '2027-01-01 09:10 UTC+8';
 const BASE_URL = 'https://1996-alt.github.io/';
 const APK_URL = 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml';
 const CHANGELOG = [
-  '补全仍可核实的公开物性，并标明未收录或不适用。',
-  '补入 1,4-二氧六环和 2-甲基四氢呋喃动力黏度。',
-  '按各牌号 SDS 补入气相二氧化硅颗粒密度，并补勃姆石比重。',
-  '新增有机硅压敏胶、离型交联剂和 SIS/SBS 公开牌号。',
-  '烘箱排风可区分水与有机挥发物，默认结果不变。'
+  '材料库可在本地未命中时联网查询 PubChem 公开物性。',
+  '中文名称先经维基百科与 Wikidata 桥接，再查公开化合物记录。',
+  '联网结果可保存为本机自定义材料，断网后仍能检索和删除。',
+  '商业牌号提供公开 TDS / SDS 与权威数据库外链。',
+  '本地 805 条离线库与计算器默认结果保持不变。'
 ];
 
 function argValue(flag) {

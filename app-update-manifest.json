@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "webVersion": "2027.01.01-public-17.11.0",
-  "versionCode": 171100,
+  "webVersion": "2027.01.01-public-17.12.0",
+  "versionCode": 171200,
   "minNativeVersionCode": 170700,
-  "releaseDate": "2027-01-01 00:40 UTC+8",
+  "releaseDate": "2027-01-01 09:10 UTC+8",
   "baseUrl": "https://1996-alt.github.io/",
   "apkUrl": "https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml",
   "changelog": [
-    "补全仍可核实的公开物性，并标明未收录或不适用。",
-    "补入 1,4-二氧六环和 2-甲基四氢呋喃动力黏度。",
-    "按各牌号 SDS 补入气相二氧化硅颗粒密度，并补勃姆石比重。",
-    "新增有机硅压敏胶、离型交联剂和 SIS/SBS 公开牌号。",
-    "烘箱排风可区分水与有机挥发物，默认结果不变。"
+    "材料库可在本地未命中时联网查询 PubChem 公开物性。",
+    "中文名称先经维基百科与 Wikidata 桥接，再查公开化合物记录。",
+    "联网结果可保存为本机自定义材料，断网后仍能检索和删除。",
+    "商业牌号提供公开 TDS / SDS 与权威数据库外链。",
+    "本地 805 条离线库与计算器默认结果保持不变。"
   ],
-  "fileCount": 138,
-  "totalBytes": 2984365,
+  "fileCount": 139,
+  "totalBytes": 3009753,
   "files": [
     {
       "path": "app.webmanifest",
@@ -378,8 +378,8 @@
     },
     {
       "path": "assets/material-library.js",
-      "sha256": "40924220ac6fe2d5d52a864f86adbcea63377c60b449db4883273ff1a893da50",
-      "size": 18060
+      "sha256": "44f575a4dc2ecf3e292b66aaa2b2f3e096a5b1fe462231cc18947a89a89b0051",
+      "size": 18548
     },
     {
       "path": "assets/material-tools.js",
@@ -393,8 +393,8 @@
     },
     {
       "path": "assets/materials.css",
-      "sha256": "bc6843638b60e97ef81bc6340c0b9229e14d28684a4f7b5427d76a9200f36a74",
-      "size": 5347
+      "sha256": "5e4b073cd0a92e04c41d16cff2015e92ceb2983813d5f66cc522a5a5054867c5",
+      "size": 6714
     },
     {
       "path": "assets/mobile-app.js",
@@ -440,6 +440,11 @@
       "path": "assets/offline-enhance.js",
       "sha256": "f685b9ff844d7758361a222d9f2cb5b804abb49688266f3d15b707c58d6f1463",
       "size": 36176
+    },
+    {
+      "path": "assets/online-search.js",
+      "sha256": "ab00d6945426a78a8ad301adb51b4b07fdadeda5a8da03f768eaccf7558ff853",
+      "size": 23046
     },
     {
       "path": "assets/order-model.js",
@@ -638,8 +643,8 @@
     },
     {
       "path": "assets/version.min.js",
-      "sha256": "2c1ce3b1fac90858f36c30fdfe2d09addbe3f5686dcbda712e168e04a764fba7",
-      "size": 150
+      "sha256": "6e1c7a02932eea699a62e1877d0d342e657d538bebd4a7988c83477720ff9847",
+      "size": 153
     },
     {
       "path": "assets/vhb-recipes.js",
@@ -683,8 +688,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "3a4ec15d8df5a88ee7ab216f8b6997d5d1947fef931baee5a1071d3a9277805e",
-      "size": 25527
+      "sha256": "14c9bd4a32910c76579e872426ef2f0b8604218a9b52dd146157cb3dc7cadcbe",
+      "size": 25743
     },
     {
       "path": "integrated.html",
@@ -693,13 +698,13 @@
     },
     {
       "path": "manifest.webmanifest",
-      "sha256": "9a76375d18f7eaee420f878fa8fc9fe4900c047892bfe4615f0711d01e74c0af",
-      "size": 1139
+      "sha256": "45d4f1a7a82426c3f7a40d040f8221c7f39c4c6ebcb08740089811d381912cfc",
+      "size": 1310
     },
     {
       "path": "sw.js",
-      "sha256": "883dfe4920071b8b4feb0847c51bbdc00d1bd538c3ab55fe829ac16df9cad825",
-      "size": 19963
+      "sha256": "ba4775d6b4304929511ce18199e83b687abf085dbce9f0648d336ea6e8241508",
+      "size": 20060
     },
     {
       "path": "twin/coating-line-cockpit.html",

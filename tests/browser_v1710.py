@@ -30,7 +30,7 @@ def main():
             page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
             unlock(page)
             page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
-            assert page.evaluate('APP_VERSION.v').endswith('public-17.11.0')
+            assert page.evaluate('APP_VERSION.v').endswith('public-17.12.0')
             assert page.evaluate('typeof window.AuthGate') == 'undefined'
             page.locator('#chemQ').fill('CN104A80Z')
             expect(page.locator('#chemCount')).to_contain_text('匹配 1 条')
