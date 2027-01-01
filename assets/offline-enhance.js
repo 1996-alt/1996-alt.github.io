@@ -129,6 +129,7 @@
   function setMsg(box, text) { if (box) box.textContent = text; }
   const ownedKeys = new Set([
     'wb_recent', 'tdsSel', 'r1.processRecords.v1', 'coating.slot.public.v2',
+    'coating.online.custom.v1712', 'coating.local.materials.v1713', 'coating.calc.presets.v1713',
     CoatingRoute.KEY, CoatingRoute.CONTEXT, CoatingRoute.TRIALS
   ]);
   function exportBackup(msg) {

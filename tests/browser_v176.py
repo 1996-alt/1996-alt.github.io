@@ -52,7 +52,7 @@ def exercise(browser, url, width, height, theme):
     page.goto(url + 'index.html?view=calc&calc=pump', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===72')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.12.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.13.0')
     expect(page.locator('#calcResult')).to_contain_text('111.1')
 
     open_admin(page, url)
@@ -86,14 +86,14 @@ def exercise(browser, url, width, height, theme):
 
     merge = write_json({
         'app': 'coating-assistant-full-backup',
-        'version': '2027.01.01-public-17.12.0',
+        'version': '2027.01.01-public-17.13.0',
         'exportedAt': '2026-12-31T01:02:03.000Z',
         'localStorage': {'wb_favs': 'coat', 'v176_new': 'merged'},
         'projects': []
     })
     page.locator('#appRuntimeFile').set_input_files(merge)
     expect(page.locator('#appRuntimePreview')).to_contain_text('2026-12-31T01:02:03.000Z')
-    expect(page.locator('#appRuntimePreview')).to_contain_text('2027.01.01-public-17.12.0')
+    expect(page.locator('#appRuntimePreview')).to_contain_text('2027.01.01-public-17.13.0')
     page.locator('#appRuntimeMerge').click()
     page.wait_for_function("localStorage.getItem('v176_new')==='merged'")
     expect(page.locator('#appRuntimeStatus')).to_contain_text('已安全合并')
@@ -103,7 +103,7 @@ def exercise(browser, url, width, height, theme):
 
     over = write_json({
         'app': 'coating-assistant-full-backup',
-        'version': '2027.01.01-public-17.12.0',
+        'version': '2027.01.01-public-17.13.0',
         'exportedAt': '2026-12-31T04:05:06.000Z',
         'localStorage': {'wb_favs': 'drying', 'v176_new': 'overwritten'},
         'projects': []

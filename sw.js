@@ -8,7 +8,7 @@ const FILES={
   "assets/app-updater.js": "eab4b2bddf58ee53e78e3cd0bc74b1344c2b12142b0263ad7608fec5fc5c256a",
   "assets/app-updater.css": "6c217fc182ea46566faf9b07d2b40859cfc6edaac8d2d2f52521262970d2d536",
   "app.webmanifest": "5f43b2ed16a8e425edbdeee8b2b68695539d35602e71427612480057a75e5d64",
-  "manifest.webmanifest": "45d4f1a7a82426c3f7a40d040f8221c7f39c4c6ebcb08740089811d381912cfc",
+  "manifest.webmanifest": "0590fa62df931c80d31108214a2457c50d5538c82c723fa6f02776fd3445d141",
   "assets/icons/icon.svg": "e075460cffe270cb2e7cf5ce9058162dda01a9c0f7e136cab0e4437285271eda",
   "assets/icons/icon-192.png": "df98147e6552bf5ed1a6d1f7d007c20298fbc67acc17b791d0e753cfb568ec6c",
   "assets/icons/icon-512.png": "d858eb9414b3d39a8c6c2b7060137ef310504378012d899e6bf24346cf2cbb97",
@@ -80,14 +80,16 @@ const FILES={
   "assets/material-expansion-v1711.js": "170253d7dc63e6d8394c6515b86acef9de78c45c3348725f6eccb04dc7fc0a58",
   "assets/material-fill-v1710.js": "3956d6f321500963e6e62630072fb0f32bebd243f5f571bc97b63c63cae07c7e",
   "assets/material-fill-v1711.js": "c4ae649d4749f161423a8dc93fbb1fe09ef1a0c1f38b8d16b6b592b67f601e33",
-  "assets/material-library.js": "44f575a4dc2ecf3e292b66aaa2b2f3e096a5b1fe462231cc18947a89a89b0051",
+  "assets/material-library.js": "a7b0ff9eb684ab17b743dcbac3449119bd37f2268f490e281a7805b3f5cd2d48",
   "assets/online-search.js": "ab00d6945426a78a8ad301adb51b4b07fdadeda5a8da03f768eaccf7558ff853",
+  "assets/field-kit.js": "4dc6a17813431b61cc027780972971cdbc9454d2ebb12d457cea78875570aeed",
+  "assets/field-kit.css": "933daf0f0619876c29186eaef19effc50360a99d75d7ea67a0a08e2b2e407134",
   "assets/material-tools.js": "d5749003ec05a52a6ca01282ee410f950ecf74fc096492a5fdba8b5d8d0c7e16",
   "assets/materials.css": "5e4b073cd0a92e04c41d16cff2015e92ceb2983813d5f66cc522a5a5054867c5",
   "assets/mobile-app.js": "1432aba9d7c03abb3d7706fb099c767651986bec4756ce211b1d664c03afc830",
   "assets/mobile.css": "0ee29e612704c28ac67fbe0dd8f800defc19988f5094febb1fa9880f248d873d",
   "assets/offline-enhance.css": "86747eb3871c8859c5f3860eb382f1e79bb06417cfefd4ab5600b1bea524b2c5",
-  "assets/offline-enhance.js": "f685b9ff844d7758361a222d9f2cb5b804abb49688266f3d15b707c58d6f1463",
+  "assets/offline-enhance.js": "8d2ebfc10c7ab1123701b77baefa4dc659db3c20ebfecd49c094c3a3fda58301",
   "assets/order-model.js": "5d234bc577bc19b60a77d9ab34676217c2abaa22ad2bb10271d4397fe4765971",
   "assets/peers-companies.min.js": "50ed60dcc1bf26fa20059bae5b0b4311c1e732b321a24c81df57f6ba89e08aba",
   "assets/peers-more.min.js": "697a94bb4e4d88c070f229dabae4710ce918f339d1bb68385644114ba1d74146",
@@ -126,7 +128,7 @@ const FILES={
   "assets/twin/twin3d.css": "2aa4060ae8406f95acaeb23d1065c0da5a6c4e55ff595abca0390b18042837c6",
   "assets/twin/twin3d.js": "f2d352f0e58e159e0b6213bf18f055a44abf18dd1f988401dabe0a73902734f6",
   "assets/uv-materials.js": "4792a19004149510adf057b465e30bea7711bd789c204affa19cc1ed3f3fa7e8",
-  "assets/version.min.js": "6e1c7a02932eea699a62e1877d0d342e657d538bebd4a7988c83477720ff9847",
+  "assets/version.min.js": "06d2472b6ebd8b076551c0f78a62b6fd81a010466d27d7835ca065a33a621735",
   "assets/vhb-recipes.js": "8bce36446a1834ce92fd69dad4f7d90851eef5604ad897bbb094b15cc14f822f",
   "assets/workspace.css": "612b1d0831dcbcfd743c538664b0c80c1b35df11f1694fdda23897fdb2ebe8a2",
   "assets/workspace-ui.js": "d9061a95c07e8a26791a38c92ebcdfe9854e8900f522d2c0d528423ae8c536ff",
@@ -136,12 +138,12 @@ const FILES={
   "assets/lineage-tracker.js": "2466f709901ddae4b6515f9148601a51ac84153a189bbb711b3093524c858cbe",
   "assets/xlsx-lite.min.js": "40c90d33888ffa30641f93b6d79611506646889b529099c68847f7eb868366e3",
   "charts/solvent-lel.html": "1ed22d0f046cf15cb27fafd385e0142a89802e76c391c8e631549fce258b7ca6",
-  "index.html": "14c9bd4a32910c76579e872426ef2f0b8604218a9b52dd146157cb3dc7cadcbe",
+  "index.html": "3b04b83b5dbf012aef69a2c52e92eaade7f8136fdeb4b6b169c86ec96f5e25a3",
   "integrated.html": "fcaff2f17216cb4f4781c8c4e4315f64f1646c7a178f69a36fbe07e82767a3ff",
   "twin/coating-line-cockpit.html": "8250e7e84e7e632fd6c321680c0ebc63b3c5bf461a6b26737bbcc7daeabcce57"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'77efe5713b26677328ff';
+const CACHE=PREFIX+'5192ca33b572879fff43';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');

@@ -30,7 +30,7 @@ def main():
             page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
             unlock(page)
             page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
-            assert page.evaluate('APP_VERSION.v').endswith('public-17.12.0')
+            assert page.evaluate('APP_VERSION.v').endswith('public-17.13.0')
             assert page.evaluate('typeof window.AuthGate') == 'undefined'
             page.locator('#chemQ').fill('1,4-二氧六环')
             expect(page.locator('#chemCount')).to_contain_text('匹配')
@@ -57,7 +57,7 @@ def main():
             browser.close()
     finally:
         server.shutdown()
-    print('V17.12.0 材料缺项标注、新增牌号、泵速与烘箱默认值通过。')
+    print('V17.13.0 材料缺项标注、新增牌号、泵速与烘箱默认值通过。')
 
 
 if __name__ == '__main__':

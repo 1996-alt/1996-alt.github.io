@@ -7,7 +7,7 @@
   "theme_color": "#2563EB",
   "background_color": "#F5F7FA",
   "lang": "zh-CN",
-  "description": "在本机查询涂布材料、计算工艺参数、记录试验并生成工程报告。材料库支持离线检索，联网后可查询公开物性。",
+  "description": "在本机查询涂布材料、计算工艺参数、记录试验并生成工程报告。材料库支持离线检索、本机材料录入，并可导出计算单。",
   "icons": [
     {
       "src": "assets/icons/icon.svg",

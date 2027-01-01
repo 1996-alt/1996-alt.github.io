@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "webVersion": "2027.01.01-public-17.12.0",
-  "versionCode": 171200,
+  "webVersion": "2027.01.01-public-17.13.0",
+  "versionCode": 171300,
   "minNativeVersionCode": 170700,
-  "releaseDate": "2027-01-01 09:10 UTC+8",
+  "releaseDate": "2027-01-01 11:20 UTC+8",
   "baseUrl": "https://1996-alt.github.io/",
   "apkUrl": "https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml",
   "changelog": [
-    "材料库可在本地未命中时联网查询 PubChem 公开物性。",
-    "中文名称先经维基百科与 Wikidata 桥接，再查公开化合物记录。",
-    "联网结果可保存为本机自定义材料，断网后仍能检索和删除。",
-    "商业牌号提供公开 TDS / SDS 与权威数据库外链。",
-    "本地 805 条离线库与计算器默认结果保持不变。"
+    "材料库可手工录入本机私有材料，并与联网收藏一并检索、编辑和删除。",
+    "本机私有录入与联网收藏可一键带入计算器，只更新已解析物性。",
+    "计算工具可保存、载入、重命名和删除本机工况预设。",
+    "全部计算工具可离线导出高清工程计算单 PNG。",
+    "本机自定义材料与工况预设纳入全量 JSON 备份与恢复。"
   ],
-  "fileCount": 139,
-  "totalBytes": 3009753,
+  "fileCount": 141,
+  "totalBytes": 3050397,
   "files": [
     {
       "path": "app.webmanifest",
@@ -257,6 +257,16 @@
       "size": 12258
     },
     {
+      "path": "assets/field-kit.css",
+      "sha256": "933daf0f0619876c29186eaef19effc50360a99d75d7ea67a0a08e2b2e407134",
+      "size": 2615
+    },
+    {
+      "path": "assets/field-kit.js",
+      "sha256": "4dc6a17813431b61cc027780972971cdbc9454d2ebb12d457cea78875570aeed",
+      "size": 37209
+    },
+    {
       "path": "assets/field-pdf.js",
       "sha256": "603250d77ad38ae05ba483ab3f4c306593742d947fd9d6e7886f1f66fcdc748b",
       "size": 19084
@@ -378,8 +388,8 @@
     },
     {
       "path": "assets/material-library.js",
-      "sha256": "44f575a4dc2ecf3e292b66aaa2b2f3e096a5b1fe462231cc18947a89a89b0051",
-      "size": 18548
+      "sha256": "a7b0ff9eb684ab17b743dcbac3449119bd37f2268f490e281a7805b3f5cd2d48",
+      "size": 18863
     },
     {
       "path": "assets/material-tools.js",
@@ -438,8 +448,8 @@
     },
     {
       "path": "assets/offline-enhance.js",
-      "sha256": "f685b9ff844d7758361a222d9f2cb5b804abb49688266f3d15b707c58d6f1463",
-      "size": 36176
+      "sha256": "8d2ebfc10c7ab1123701b77baefa4dc659db3c20ebfecd49c094c3a3fda58301",
+      "size": 36274
     },
     {
       "path": "assets/online-search.js",
@@ -643,8 +653,8 @@
     },
     {
       "path": "assets/version.min.js",
-      "sha256": "6e1c7a02932eea699a62e1877d0d342e657d538bebd4a7988c83477720ff9847",
-      "size": 153
+      "sha256": "06d2472b6ebd8b076551c0f78a62b6fd81a010466d27d7835ca065a33a621735",
+      "size": 157
     },
     {
       "path": "assets/vhb-recipes.js",
@@ -688,8 +698,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "14c9bd4a32910c76579e872426ef2f0b8604218a9b52dd146157cb3dc7cadcbe",
-      "size": 25743
+      "sha256": "3b04b83b5dbf012aef69a2c52e92eaade7f8136fdeb4b6b169c86ec96f5e25a3",
+      "size": 25947
     },
     {
       "path": "integrated.html",
@@ -698,13 +708,13 @@
     },
     {
       "path": "manifest.webmanifest",
-      "sha256": "45d4f1a7a82426c3f7a40d040f8221c7f39c4c6ebcb08740089811d381912cfc",
-      "size": 1310
+      "sha256": "0590fa62df931c80d31108214a2457c50d5538c82c723fa6f02776fd3445d141",
+      "size": 1322
     },
     {
       "path": "sw.js",
-      "sha256": "ba4775d6b4304929511ce18199e83b687abf085dbce9f0648d336ea6e8241508",
-      "size": 20060
+      "sha256": "167871da4c7c09358b7f490220d1232159b7cb1757f71be138707bfa873fea8f",
+      "size": 20247
     },
     {
       "path": "twin/coating-line-cockpit.html",

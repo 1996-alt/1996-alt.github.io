@@ -11,18 +11,18 @@ const root = path.join(__dirname, '..');
 const EXCLUDE = ['android-app/', 'tests/', 'docs/', '.github/', 'scripts/', 'node_modules/', '.git/'];
 const ALLOWED = /^(?:(?:assets|twin|charts)\/[a-z0-9.\/-]+\.(?:js|css|html|png|svg|webmanifest)|(?:integrated|index)\.html|app\.webmanifest|manifest\.webmanifest)$/;
 const SCHEMA_VERSION = 1;
-const WEB_VERSION = '2027.01.01-public-17.12.0';
-const VERSION_CODE = 171200;
+const WEB_VERSION = '2027.01.01-public-17.13.0';
+const VERSION_CODE = 171300;
 const MIN_NATIVE_VERSION_CODE = 170700;
-const RELEASE_DATE = '2027-01-01 09:10 UTC+8';
+const RELEASE_DATE = '2027-01-01 11:20 UTC+8';
 const BASE_URL = 'https://1996-alt.github.io/';
 const APK_URL = 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml';
 const CHANGELOG = [
-  '材料库可在本地未命中时联网查询 PubChem 公开物性。',
-  '中文名称先经维基百科与 Wikidata 桥接，再查公开化合物记录。',
-  '联网结果可保存为本机自定义材料，断网后仍能检索和删除。',
-  '商业牌号提供公开 TDS / SDS 与权威数据库外链。',
-  '本地 805 条离线库与计算器默认结果保持不变。'
+  '材料库可手工录入本机私有材料，并与联网收藏一并检索、编辑和删除。',
+  '本机私有录入与联网收藏可一键带入计算器，只更新已解析物性。',
+  '计算工具可保存、载入、重命名和删除本机工况预设。',
+  '全部计算工具可离线导出高清工程计算单 PNG。',
+  '本机自定义材料与工况预设纳入全量 JSON 备份与恢复。'
 ];
 
 function argValue(flag) {

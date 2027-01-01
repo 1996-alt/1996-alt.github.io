@@ -14,7 +14,7 @@
     p.properties=p.kv.slice(0,3).map(([key,val])=>key+' '+val).join(' · ');
   }
   const rows = [...window.SOLVENTS,...window.PUBLIC_MATERIALS.filter(r=>r.kind!=='溶剂'),...raw,...films,...indexed];
-  const extraRows=()=>window.OnlineSearch?.customRows?.()||[];
+  const extraRows=()=>[...(window.OnlineSearch?.customRows?.()||[]),...(window.FieldKit?.customRows?.()||[])];
   const catalog=(list)=>list||rows.concat(extraRows());
   const norm = t => String(t||'').toLowerCase().replace(/[\s\-‐‑–®™]/g,'');
   const waterSections={water:'水性材料',waterresin:'水性树脂',waterpsa:'水性压敏胶',wateradd:'水性助剂'};
@@ -213,7 +213,7 @@
     const categories={all:'全部材料',selector:'智能选型',solvent:'溶剂',raw:'原料',water:'水性材料',resin:'树脂',hardener:'固化剂',additive:'助剂',initiator:'光引发剂',diluent:'活性稀释剂',uvresin:'UV 树脂',pigment:'颜料',filler:'填料',film:'膜材',__tds:'牌号 TDS'};
     const water=Object.hasOwn(waterSections,S.chemSec);
     const section=water?'water':Object.hasOwn(categories,S.chemSec)?S.chemSec:'all';
-    const subset=k=>k==='all'?catalog():k==='selector'?rows:k==='water'?waterRows(rows,k):rows.filter(m=>m.kind===categories[k]||k==='pigment'&&m.pigment);
+    const subset=k=>k==='all'?catalog():k==='selector'?rows:k==='water'?waterRows(rows,k):catalog().filter(m=>m.kind===categories[k]||k==='pigment'&&m.pigment);
     nav.replaceChildren();
     for(const [key,title] of Object.entries(categories)){
       const b=add(nav,'button','',section===key?'active':'');
@@ -287,6 +287,10 @@
         const del=add(card,'button','删除本机收藏','field-link');
         del.type='button';del.onclick=()=>window.OnlineSearch.remove(r.id);
       }
+      if(r.customLocal){
+        add(card,'p','本机私有录入 · 仅保存在当前设备，绝不上传','mat-warning');
+      }
+      if(r.customOnline||r.customLocal) window.FieldKit?.decorateCard?.(card,r);
       if(hits.length===1) window.MaterialTools.actions(card,r);
       if(r.props) details(card,r,hits.length===1);
       if(r.kv)specifications(card,r,hits.length===1);
@@ -298,6 +302,7 @@
       add(grid,'button','在牌号库中查找','ghost').onclick=()=>{S.chemSec='__tds'; S.tdsMfr=S.tdsCat='全部'; rerender();};
     }
     window.OnlineSearch?.afterRender?.(panel,S,hits);
+    window.FieldKit?.afterChemRender?.(panel);
   }
   function tables(){
     const sets={'常用物性':['rho','ev','bp','vis','st','mw'],'相容与相变':['hsp','eps','kb','mp','vp'],'燃烧特性':['fp','lel','uel','ait'],'干燥与热值':['cp','bpThermal','bpPure','hv','hvRef','lhv']};
