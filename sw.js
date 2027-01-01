@@ -76,7 +76,7 @@ const FILES={
   "assets/grades-c.js": "ea8139f0fde338650d579beadbeb9557970e7e309e73c648d621dd45023a0599",
   "assets/grades-d.js": "5810f9f365cfa18cdc3ca67a7dbbf807e3a3347a3e239fd7bc47cccfd8ebd7d4",
   "assets/ios-theme.css": "6c15325dba30bd8ffb3c09f64ea699a32dc0f7c192ab1509801797f613fb44c9",
-  "assets/knowledge.min.js": "025baa426888fe885ae7b94dec40daac1cc4f59b22408ed45d02b1ea1f60c6bc",
+  "assets/knowledge.min.js": "ec0fd1b2d845e506bb146c2e6678424136568d4a7baa06a8fb5511ccce0579b6",
   "assets/material-expansion-v1711.js": "170253d7dc63e6d8394c6515b86acef9de78c45c3348725f6eccb04dc7fc0a58",
   "assets/material-fill-v1710.js": "3956d6f321500963e6e62630072fb0f32bebd243f5f571bc97b63c63cae07c7e",
   "assets/material-fill-v1711.js": "c4ae649d4749f161423a8dc93fbb1fe09ef1a0c1f38b8d16b6b592b67f601e33",
@@ -143,7 +143,7 @@ const FILES={
   "twin/coating-line-cockpit.html": "168be03d831012134356351a4ab8a30f6e0dd81cfbf061ffaebc5004a0c0362e"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'68200888c837de05e181';
+const CACHE=PREFIX+'4444ab0b8401c3000a0e';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');
