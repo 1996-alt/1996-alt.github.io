@@ -1,0 +1,37 @@
+name: public-tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 部分测试要读历史提交，浅克隆会失败。
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 安装 PyYAML（安卓清单测试用）
+        run: python3 -m pip install --quiet pyyaml
+      - name: 离线包校验（改了文件忘记重写 sw.js 会在这里拦下）
+        run: node tests/pack.cjs
+      - name: 运行全部 Node 测试
+        shell: bash
+        run: |
+          set -e
+          fail=0
+          for f in tests/*.cjs; do
+            echo "== $f"
+            node "$f" || { echo "FAILED: $f"; fail=1; }
+          done
+          exit $fail

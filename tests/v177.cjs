@@ -88,7 +88,7 @@ for dirpath, dirnames, filenames in os.walk(root):
     dirnames[:] = [d for d in dirnames if d not in skip and d != "node_modules"]
     for name in filenames:
         full = os.path.join(dirpath, name)
-        rel = os.path.relpath(full, root)
+        rel = os.path.relpath(full, root).replace(os.sep, "/")
         if rel.startswith("android-app/app/src/main/assets/www/"):
             continue
         try:

@@ -3,7 +3,7 @@
 const FILES={
   "assets/material-trace.js": "11da38295793e53fbc2dd3cb465419676c48022d50656365bfe288cb42de9278",
   "assets/cockpit-compare.css": "b8c195added08849e60628c1fad4c65b7152573df33fb89c913025703baf680e",
-  "assets/access-gate.js": "13b60c97070796466689bd61af891cf040349ec836df19fa1185b0539c1f2d51",
+  "assets/access-gate.js": "f3cbac83c140ab8695d29ca212aae1e2bb5784da75559d847046884b07986558",
   "assets/access-gate.css": "1b7a6d77cff86c83d7459c2962119ae60c57ab6693736f031ea4e40ac79f8efc",
   "assets/app-updater.js": "eab4b2bddf58ee53e78e3cd0bc74b1344c2b12142b0263ad7608fec5fc5c256a",
   "assets/app-updater.css": "6c217fc182ea46566faf9b07d2b40859cfc6edaac8d2d2f52521262970d2d536",
@@ -27,7 +27,7 @@ const FILES={
   "assets/app-180.png": "30ec812d18ff2a87e7f46245df6a43e984ca72e7373eab3de908d8ed801ac1bf",
   "assets/app-192.png": "a9b48923c1e7b134e931aa87b91ad87d856b44e2b79c773b256e8eedecb8d3e7",
   "assets/app-512.png": "46ed2eb2b3f87646cc3ce40aa155b6c42f7f62453aa1eca00ec7da142454660a",
-  "assets/app.min.js": "3b48811d9d56ea52693dbe592299ad09436b7c9d4fe6a01f5bf3540fb69f536a",
+  "assets/app.min.js": "bdf073d1dbbe587c32e86de709d8a8c696efc0b3a70deb05e71389f121aac47d",
   "assets/calc-cockpit-link.js": "a3027af1412ef8c270fbf05b1b8fff6cfc4179c462dcc807ee9081702a53973a",
   "assets/calc-guides.css": "52df184201cf39dd8c6dc8c598d1a9f338e9ab61b219908ae901f1047e5a203a",
   "assets/calc-guides.js": "7f4194cf9bab29192d5351fbac3f4181e8d6f891f3c56ce1ec2c5ffa32fa2f3e",
@@ -57,7 +57,7 @@ const FILES={
   "assets/coating-specialties.js": "0bad341edb0b2fe2135d8d47e0931f3ecd5208c7e13e1ab5bebe9884f7502b4e",
   "assets/decision-model.js": "bae00e233b4377598e6f3a102a3fa83c4f231e1149b7ff9ad9b6e8383c81b13c",
   "assets/decision-views.js": "32eb1bf72516a92d3048daf86930140f9b86f2469db0932648d7d8267acb66e0",
-  "assets/defects.min.js": "a6584f32e9be16528860424b8e60e7d54ba78073f8cec82f313b7f4ce153d1b2",
+  "assets/defects.min.js": "c79fbe4ff5599967cd0a4ec5c741bf202c2763991567a74d801fc52095d5073f",
   "assets/desk-shell.js": "310a01b8730a5c44483fcc264d15af12f0e6960b19bcd1552f97841265e3b78f",
   "assets/drying-capacity.js": "30102a62cbfa27facbffd5cbc2c6a707ea4d027ffb147da35b3f3538926d56aa",
   "assets/engineering-views.js": "ad4956c1575254686beebc53674c6e2c6065673cd8913dffe4af23148235d4d1",
@@ -76,7 +76,7 @@ const FILES={
   "assets/grades-c.js": "ea8139f0fde338650d579beadbeb9557970e7e309e73c648d621dd45023a0599",
   "assets/grades-d.js": "5810f9f365cfa18cdc3ca67a7dbbf807e3a3347a3e239fd7bc47cccfd8ebd7d4",
   "assets/ios-theme.css": "6c15325dba30bd8ffb3c09f64ea699a32dc0f7c192ab1509801797f613fb44c9",
-  "assets/knowledge.min.js": "281460c69c29c8206cfc1105ac8540ee0bbe7942ae8d24110d2e85f385e3b2a4",
+  "assets/knowledge.min.js": "025baa426888fe885ae7b94dec40daac1cc4f59b22408ed45d02b1ea1f60c6bc",
   "assets/material-expansion-v1711.js": "170253d7dc63e6d8394c6515b86acef9de78c45c3348725f6eccb04dc7fc0a58",
   "assets/material-fill-v1710.js": "3956d6f321500963e6e62630072fb0f32bebd243f5f571bc97b63c63cae07c7e",
   "assets/material-fill-v1711.js": "c4ae649d4749f161423a8dc93fbb1fe09ef1a0c1f38b8d16b6b592b67f601e33",
@@ -137,13 +137,13 @@ const FILES={
   "assets/calc-xlsx.js": "76ea4abaa7169205ae02a635510a8f34e36fb641b8db619ef9edbd479fa6c665",
   "assets/lineage-tracker.js": "2466f709901ddae4b6515f9148601a51ac84153a189bbb711b3093524c858cbe",
   "assets/xlsx-lite.min.js": "40c90d33888ffa30641f93b6d79611506646889b529099c68847f7eb868366e3",
-  "charts/solvent-lel.html": "1ed22d0f046cf15cb27fafd385e0142a89802e76c391c8e631549fce258b7ca6",
+  "charts/solvent-lel.html": "8951f298b5da2dc84221b11cc34131bdb135882875afe77f78db6ba467cf03d1",
   "index.html": "3b04b83b5dbf012aef69a2c52e92eaade7f8136fdeb4b6b169c86ec96f5e25a3",
   "integrated.html": "fcaff2f17216cb4f4781c8c4e4315f64f1646c7a178f69a36fbe07e82767a3ff",
   "twin/coating-line-cockpit.html": "8250e7e84e7e632fd6c321680c0ebc63b3c5bf461a6b26737bbcc7daeabcce57"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'5192ca33b572879fff43';
+const CACHE=PREFIX+'70ba2e3a5c6b8bb6e78d';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');
