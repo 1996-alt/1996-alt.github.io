@@ -9,6 +9,8 @@
 环境变量：
   BROWSER_CHANNEL=msedge（或 chrome）使用本机已装浏览器；不设则用 Playwright 自带 chromium。
 
+全新克隆首次运行前先执行一次 `node scripts/sync-android-assets.cjs`：browser_v1713 会读取生成的安卓离线包清单。
+
 每个测试仍作为独立子进程运行，自带本地静态服务与合成数据；任一失败不中断后续，末尾汇总并以非零退出码结束。
 """
 import argparse

@@ -116,7 +116,7 @@
 - **版本与联网更新**　在线时从同源读取 version.json，清单不进入离线缓存。在顶部提示中选择立即更新，或到「我的」手动检查、查看日志和刷新离线缓存。更新前请先完成表单录入和工程保存。仅切换校验通过的站点资源，保留工程与独立附件。未发布 APK，原生接口和宿主责任见 assets/coating-native.js。
 - **工作副本附件**　主工程和工作副本使用不同的附件编号。编辑时可取消，确认保存后自动合并，写入失败时保留原记录并提示。工程、现场快录、缺陷照片和整改页面显示当前保存进度。项目清单和附件目录不携带照片正文，查看图片时再读取。工程文件沿用原有数据格式及大小限制，导出仍含完整照片。
 - **工程数据管理**　可查看容量健康和原生能力，扫描孤立附件、清理已放弃的工作副本缓存。浏览器不能核实其他页面是否占用时保守保留副本。压缩大型附件前请先备份，确认压缩会有损地替换当前普通照片，已标注、关联对比或用作整改证据的照片受保护。
-- **开发验证**　在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，访问 `http://127.0.0.1:8000/`。改动公开资源后执行 `node tests/pack.cjs --write`，再运行 `node tests/pack.cjs` 及其他 tests/*.cjs。浏览器回归使用 Python、Playwright、Pillow（部分用例另需 opencv-python-headless、numpy、pypdf、openpyxl）及 Chromium 或本机 Edge（BROWSER_CHANNEL=msedge；不设则用 Playwright 自带 chromium）。统一入口为 `python tests/run_browser.py`：默认跑冒烟集（门禁、一致性、联网兜底、本机材料与材料库），`--all` 跑全部 tests/browser_*.py，`--only access,v1713` 选跑，`--list` 查看清单；各用例仍使用独立测试环境和合成工程，口令测试默认生成临时值。CI 的 browser-tests 任务运行同一命令。
+- **开发验证**　在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，访问 `http://127.0.0.1:8000/`。改动公开资源后执行 `node tests/pack.cjs --write`，再运行 `node tests/pack.cjs` 及其他 tests/*.cjs。浏览器回归使用 Python、Playwright、Pillow（部分用例另需 opencv-python-headless、numpy、pypdf、openpyxl）及 Chromium 或本机 Edge（BROWSER_CHANNEL=msedge；不设则用 Playwright 自带 chromium）。统一入口为 `python tests/run_browser.py`：默认跑冒烟集（门禁、一致性、联网兜底、本机材料与材料库），`--all` 跑全部 tests/browser_*.py，`--only access,v1713` 选跑，`--list` 查看清单；全新克隆首次运行前先执行一次 `node scripts/sync-android-assets.cjs`（browser_v1713 读取安卓离线包清单）。各用例仍使用独立测试环境和合成工程，口令测试默认生成临时值。CI 的 browser-tests 任务运行同一命令。
 
 ## 2026.12.26 V16.6 方案 A 飞书工作台风格界面升级与深色模式
 
