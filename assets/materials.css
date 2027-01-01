@@ -72,3 +72,22 @@
 
 .water-compare{display:inline-flex;gap:7px;align-items:center;font-size:13px;font-weight:500;cursor:pointer;min-height:32px}
 .water-compare input.tds-chk{width:17px;height:17px;position:static;margin:0;accent-color:#1760a7}
+
+.chem-search-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.chem-search-actions button{border:1px solid #1760a7;border-radius:9px;background:#1760a7;color:#fff;font:inherit;font-size:13px;min-height:38px;padding:7px 12px;cursor:pointer}
+.chem-search-actions span{margin-left:auto}
+.online-panel{margin:16px 0 8px;display:grid;gap:12px}
+.online-card{border:1px solid #c9d9ea;border-radius:13px;background:#f7fbff;padding:14px 16px;min-width:0}
+.online-card h3{margin:8px 0 4px;font-size:18px}
+.online-fallback{border-color:#e0b15a;background:#fff8ea}
+.online-offline{border-color:#c3d2e0;background:#f4f7fa}
+.online-tag{display:inline-block;font-size:12px;font-weight:650;color:#8a4b08;background:#ffe8c2;border-radius:999px;padding:3px 10px}
+.online-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.online-actions button{border:none;border-radius:9px;background:#1261bf;color:#fff;font:inherit;font-size:14px;font-weight:550;min-height:42px;padding:9px 12px;cursor:pointer}
+.online-links{margin-top:12px}
+.online-links strong{display:block;margin-bottom:8px}
+.online-link-row{display:flex;flex-wrap:wrap;gap:8px 14px}
+.online-link-row a{color:#1263a5;font-size:13px;min-height:32px;display:inline-flex;align-items:center}
+@media(max-width:680px){
+  .chem-search-actions button{width:100%;min-height:42px}
+}

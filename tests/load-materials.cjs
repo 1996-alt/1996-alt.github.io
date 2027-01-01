@@ -9,7 +9,7 @@ function load(window={},part='all'){
     if(file==='assets/app.min.js')break;
     // Browser-only UI, storage and Web Crypto are exercised by browser_mobile.py.
     if(['assets/storage-panel.js','assets/access-gate.js','assets/mobile-app.js','assets/mobile-pwa.js','assets/project-backup.js'].includes(file))continue;
-    if(file.includes('/r1/')||file.includes('/slot/')||file.includes('/twin/')||/knowledge|peers|defects|xlsx|search|version/.test(file))continue;
+    if(file.includes('/r1/')||file.includes('/slot/')||file.includes('/twin/')||/knowledge|peers|defects|xlsx|search\.min|version/.test(file))continue;
     vm.runInContext(read(file),env,{filename:file});
     if(file==='assets/calculators.min.js'&&part==='core')break;
   }

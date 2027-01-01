@@ -18,8 +18,8 @@ class Quiet(SimpleHTTPRequestHandler):
         path = self.path.split('?')[0]
         if path == '/app-update-manifest.json' and self.serve_newer:
             doc = json.loads(Path('app-update-manifest.json').read_text(encoding='utf8'))
-            doc['webVersion'] = '2027.01.01-public-17.12.0'
-            doc['versionCode'] = 171200
+            doc['webVersion'] = '2027.01.01-public-17.13.0'
+            doc['versionCode'] = 171300
             doc['changelog'] = ['网页端发现新版本测试']
             body = json.dumps(doc, ensure_ascii=False).encode()
             self.send_response(200)
@@ -49,8 +49,8 @@ window.CoatingAndroidBridge = {
       appVersionCode: 170700,
       bundledWebVersion: '2026.12.31-public-17.7.0',
       bundledVersionCode: 170700,
-      activeWebVersion: ota ? '2027.01.01-public-17.12.0' : '2027.01.01-public-17.11.0',
-      activeVersionCode: ota ? 171200 : 171100,
+      activeWebVersion: ota ? '2027.01.01-public-17.13.0' : '2027.01.01-public-17.12.0',
+      activeVersionCode: ota ? 171300 : 171200,
       activeSource: ota ? 'ota' : 'bundled',
       canRollback: ota,
       manifestUrl: 'https://1996-alt.github.io/app-update-manifest.json'
@@ -69,9 +69,9 @@ window.CoatingAndroidBridge = {
         type: 'checked',
         updateAvailable: !native,
         hasNativeUpdate: native,
-        webVersion: native ? '2027.01.01-public-17.11.0' : '2027.01.01-public-17.12.0',
-        versionCode: native ? 171100 : 171200,
-        minNativeVersionCode: native ? 171100 : 170700,
+        webVersion: native ? '2027.01.01-public-17.12.0' : '2027.01.01-public-17.13.0',
+        versionCode: native ? 171200 : 171300,
+        minNativeVersionCode: native ? 171200 : 170700,
         fileCount: 12,
         totalBytes: 34567,
         changelog: ['APP 内热更新测试', 'SHA-256 校验测试'],
@@ -128,7 +128,7 @@ def exercise_web(browser, url, width, height):
     expect(page.locator('#otaReloadBtn')).to_be_visible()
     Quiet.serve_newer = False
     no_overflow(page)
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.11.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.12.0')
     assert page.evaluate("CALCS.find(c=>c.id==='pump').calc(Object.fromEntries(CALCS.find(c=>c.id==='pump').fields.map(f=>[f.k,f.def]))).rows.find(r=>r.k==='泵转速 n').v") == '111.1'
     assert not errors, errors
     ctx.close()
@@ -143,7 +143,7 @@ def exercise_native(browser, url):
     open_admin(page, url)
     expect(page.locator('#otaSourceTag')).to_have_text('内置离线包')
     page.wait_for_selector('#otaUpdateBanner:not([hidden])', timeout=8000)
-    expect(page.locator('#otaUpdateBannerText')).to_contain_text('发现新版本 V17.12.0')
+    expect(page.locator('#otaUpdateBannerText')).to_contain_text('发现新版本 V17.13.0')
     expect(page.locator('#otaBannerApply')).to_have_text('立即更新')
     expect(page.locator('#otaBannerLater')).to_have_text('稍后')
     page.locator('#otaBannerLater').click()
