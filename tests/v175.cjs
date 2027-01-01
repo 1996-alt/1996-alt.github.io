@@ -1,4 +1,5 @@
 'use strict';
+const V = require('./version-source.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -18,9 +19,9 @@ const html = read('index.html');
 assert.match(html, /viewport-fit=cover/);
 assert.match(html, /assets\/app-runtime\.js/);
 assert.match(html, /assets\/app-runtime\.css/);
-assert.match(html, /V17\.14\.0/);
-assert.match(read('assets/version.min.js'), /2027\.01\.01-public-17\.14\.0/);
-assert.match(read('assets/version.min.js'), /门禁加固、缺陷宝典与知识库扩充/);
+assert.ok(html.includes(V.tag));
+assert.ok(read('assets/version.min.js').includes(V.web));
+assert.ok(read('assets/version.min.js').includes("note:'公开版 " + V.tag));
 
 const manifest = JSON.parse(read('manifest.webmanifest'));
 assert.equal(manifest.display, 'standalone');
@@ -29,7 +30,7 @@ assert.deepEqual(manifest.shortcuts.map(s => s.name), ['计算工具', '材料�
 
 const gradle = read('android-app/app/build.gradle.kts');
 assert.match(gradle, /targetSdk = 36/);
-assert.match(gradle, /versionCode = 170700/);
+assert.match(gradle, new RegExp('versionCode = ' + V.minCode));
 assert.match(gradle, /versionName = "17.7.0"/);
 
 const main = read('android-app/app/src/main/java/io/github/coating/MainActivity.kt');
@@ -38,7 +39,7 @@ assert.match(main, /https:\/\/appassets\.androidplatform\.net\/assets\/www\/inde
 assert.match(main, /fun getRuntimeInfo/);
 assert.match(main, /fun checkUpdateUrl/);
 assert.match(main, /fun handleBackGesture/);
-assert.match(main, /CODE = 170700/);
+assert.match(main, new RegExp('CODE = ' + V.minCode));
 
 const spec = read('android-app/BRIDGE_SPEC.md');
 assert.match(spec, /getRuntimeInfo/);
@@ -78,11 +79,11 @@ assert.equal(check.status, 0, check.stderr || check.stdout);
 const packed = JSON.parse(sw.match(/const FILES=(\{[\s\S]+?\n\});/)[1]);
 const manifestPath = path.join(out, 'www-manifest.json');
 const wwwManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-assert.equal(wwwManifest.webVersion, '2027.01.01-public-17.14.0');
+assert.equal(wwwManifest.webVersion, V.web);
 assert.equal(wwwManifest.schemaVersion, 1);
-assert.equal(wwwManifest.versionCode, 171400);
-assert.equal(wwwManifest.minNativeVersionCode, 170700);
-assert.equal(wwwManifest.releaseDate, '2027-01-01 16:20 UTC+8');
+assert.equal(wwwManifest.versionCode, V.code);
+assert.equal(wwwManifest.minNativeVersionCode, V.minCode);
+assert.equal(wwwManifest.releaseDate, V.date);
 assert.ok(wwwManifest.fileCount >= Object.keys(packed).length);
 assert.ok(fs.existsSync(path.join(out, 'www/index.html')));
 assert.ok(!fs.existsSync(path.join(out, 'www/tests')));

@@ -23,9 +23,6 @@ def exercise(browser, base):
             p=c.new_page()
             attach(p,bag)
             p.set_default_timeout(12000)
-            if mode=='dark' and not default:
-                # 无 SubtleCrypto 时只走旧版 SHA-256 回退；默认口令的 PBKDF2 校验需要 WebCrypto。
-                p.add_init_script("Object.defineProperty(window.crypto, 'subtle', {value: undefined})")
             p.add_init_script("localStorage.setItem('coating_theme_mode','"+mode+"')")
             p.goto(base+'index.html?view=twin',timeout=60000)
             L=p.locator
@@ -115,6 +112,44 @@ def exercise(browser, base):
             assert all(m=='GET' and u.startswith(base) and initial not in u and replacement not in u for m,u in requests)
             c.close()
             print(width,mode,'gate, storage, password change, reset, iframe, offline, no console/page/HTTP errors')
+    insecure(browser, base)
+
+def insecure(browser, base):
+    # 非安全上下文（无 WebCrypto）：旧版 64 位 SHA-256 本机口令仍可登录；新建 PBKDF2 口令与校验默认口令都要明确提示 HTTPS。
+    c=browser.new_context(viewport=dict(width=1440,height=900))
+    p=c.new_page()
+    p.set_default_timeout(12000)
+    p.add_init_script("Object.defineProperty(window.crypto, 'subtle', {value: undefined})")
+    p.goto(base+'index.html?view=admin',timeout=60000)
+    L=p.locator
+    expect(L('#accessGate')).to_be_visible()
+    legacy=secrets.token_urlsafe(18)
+    legacy_hash=hashlib.sha256(legacy.encode()).hexdigest()
+    p.evaluate("v=>localStorage.setItem('coating.access.v1.custom',v)", legacy_hash)
+    L('#accessPassword').fill(legacy)
+    L('#accessSubmit').click()
+    p.wait_for_function('AccessGate.unlocked')
+    L('#accessPanel summary').click()
+    L('#accessCurrent').fill(legacy)
+    newpw='N'+secrets.token_urlsafe(20)
+    L('#accessNew').fill(newpw); L('#accessConfirm').fill(newpw)
+    L('#accessChange').click()
+    expect(L('#accessFeedback')).to_contain_text('HTTPS')
+    assert p.evaluate("localStorage.getItem('coating.access.v1.custom')")==legacy_hash
+    L('#accessLock').click()
+    expect(L('#accessGate')).to_be_visible()
+    L('#accessPassword').fill(legacy)
+    L('#accessSubmit').click()
+    p.wait_for_function('AccessGate.unlocked')
+    p.evaluate("localStorage.removeItem('coating.access.v1.custom')")
+    L('#accessLock').click()
+    expect(L('#accessGate')).to_be_visible()
+    L('#accessPassword').fill(legacy)
+    L('#accessSubmit').click()
+    expect(L('#accessHint')).to_contain_text('HTTPS')
+    assert not p.evaluate('AccessGate.unlocked')
+    c.close()
+    print('insecure context: legacy local password accepted, PBKDF2 change and default check refused with HTTPS hint')
 
 if __name__=='__main__':
     http.server.ThreadingHTTPServer.request_queue_size=96

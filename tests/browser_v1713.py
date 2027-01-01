@@ -1,5 +1,6 @@
 """V17.13 local materials, calc presets, PNG sheet export and backup keys. Synthetic data only."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from version_source import WEB, NAME as VER_NAME, TAG, CODE, MIN_CODE
 from pathlib import Path
 import json, os, tempfile, threading
 from playwright.sync_api import sync_playwright, expect
@@ -24,20 +25,25 @@ def serve():
 
 def check_manifest():
     doc = json.loads(Path('app-update-manifest.json').read_text(encoding='utf8'))
-    assert doc['versionCode'] == 171400
-    assert doc['minNativeVersionCode'] == 170700
-    assert doc['webVersion'] == '2027.01.01-public-17.14.0'
+    assert doc['versionCode'] == CODE
+    assert doc['minNativeVersionCode'] == MIN_CODE
+    assert doc['webVersion'] == WEB
     assert any(item['path'] == 'assets/field-kit.js' for item in doc['files'])
-    bundled = json.loads(Path('android-app/app/src/main/assets/www-manifest.json').read_text(encoding='utf8'))
-    assert bundled['versionCode'] == 171400
-    assert bundled['minNativeVersionCode'] == 170700
+    # 安卓离线包清单是生成物，仓库里不带；已同步时一并核对，未同步时只提示跳过。
+    bundled_path = Path('android-app/app/src/main/assets/www-manifest.json')
+    if bundled_path.exists():
+        bundled = json.loads(bundled_path.read_text(encoding='utf8'))
+        assert bundled['versionCode'] == CODE
+        assert bundled['minNativeVersionCode'] == MIN_CODE
+    else:
+        print('提示：未找到安卓离线包清单，跳过内置包核对（可先运行 node scripts/sync-android-assets.cjs）')
 
 
 def open_page(page, url, view):
     page.goto(url + 'index.html?view=' + view, wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===72 && window.FieldKit && window.MaterialLibrary')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-' + VER_NAME)
     assert page.evaluate('typeof window.AuthGate') == 'undefined'
     assert page.evaluate('MaterialLibrary.rows.length') == 805
 
@@ -62,7 +68,7 @@ def main():
     server, url = serve()
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True)
+            browser = p.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None, headless=True)
             ctx = browser.new_context(viewport=dict(width=1280, height=900), accept_downloads=True)
             page = ctx.new_page()
             errors = []
@@ -210,7 +216,7 @@ def main():
             browser.close()
     finally:
         server.shutdown()
-    print('V17.14.0 本机材料录入带入、工况预设、计算单 PNG 与全量备份通过。')
+    print(TAG + ' 本机材料录入带入、工况预设、计算单 PNG 与全量备份通过。')
 
 
 if __name__ == '__main__':

@@ -1,5 +1,6 @@
 """V17.5 runtime self-check, safe-area, shortcuts, desktop/mobile themes. Synthetic data only."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 from pathlib import Path
 import json, os, threading
 from playwright.sync_api import sync_playwright, expect
@@ -43,6 +44,8 @@ window.CoatingAndroidBridge = {
 
 
 def no_overflow(page):
+    # 运行环境面板在 requestIdleCallback（最长约 1.8 秒）里创建，先等它落地再量宽度，避免偶发竞态。
+    page.wait_for_function("!!document.querySelector('#appRuntimePanel')", timeout=5000)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     assert page.evaluate('''() => {
       const dock = document.querySelector('#pwaDock');
@@ -80,7 +83,7 @@ def exercise(browser, url, width, height, theme, native=False):
     page.goto(url + 'index.html?view=calc&calc=pump', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===72')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-' + NAME)
     expect(page.locator('#calcResult')).to_contain_text('111.1')
     assert 'viewport-fit=cover' in page.evaluate("document.querySelector('meta[name=viewport]').content")
     manifest = page.evaluate("fetch('manifest.webmanifest').then(r=>r.json())")
@@ -117,7 +120,7 @@ def main():
     server, url = serve()
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True)
+            browser = p.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None, headless=True)
             for width, height, theme in ((1440, 900, 'light'), (1440, 900, 'dark'), (390, 844, 'light'), (390, 844, 'dark')):
                 exercise(browser, url, width, height, theme, native=False)
             exercise(browser, url, 390, 844, 'light', native=True)

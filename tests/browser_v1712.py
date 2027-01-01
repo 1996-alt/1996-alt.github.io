@@ -1,5 +1,6 @@
 """V17.12 online public search, Chinese bridge, local save and offline fallback. Synthetic mocks only."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 from pathlib import Path
 from urllib.parse import unquote
 import json, os, threading
@@ -115,9 +116,9 @@ def install_mocks(page):
 
 def check_manifest():
     doc = json.loads(Path('app-update-manifest.json').read_text(encoding='utf8'))
-    assert doc['versionCode'] == 171400
-    assert doc['minNativeVersionCode'] == 170700
-    assert doc['webVersion'] == '2027.01.01-public-17.14.0'
+    assert doc['versionCode'] == CODE
+    assert doc['minNativeVersionCode'] == MIN_CODE
+    assert doc['webVersion'] == WEB
     assert any(item['path'] == 'assets/online-search.js' for item in doc['files'])
 
 
@@ -125,7 +126,7 @@ def open_chem(page, url):
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805 && window.OnlineSearch')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-' + NAME)
     assert page.evaluate('typeof window.AuthGate') == 'undefined'
 
 
@@ -134,7 +135,7 @@ def main():
     server, url = serve()
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True)
+            browser = p.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None, headless=True)
             ctx = browser.new_context(viewport=dict(width=1280, height=900))
             page = ctx.new_page()
             errors = []
@@ -198,7 +199,7 @@ def main():
             browser.close()
     finally:
         server.shutdown()
-    print('V17.14.0 联网兜底、PubChem 物性卡、中文桥接、本机收藏与断网提示通过。')
+    print(TAG + ' 联网兜底、PubChem 物性卡、中文桥接、本机收藏与断网提示通过。')
 
 
 if __name__ == '__main__':

@@ -9,12 +9,12 @@
   "changelog": [
     "访问口令改为 PBKDF2 加盐派生（31 万次迭代），并轮换默认口令。",
     "独立图表页纳入访问口令门禁，新增 404 页与云端自动检查。",
-    "缺陷宝典扩充到 26 类、55 子类、222 条原因与处置。",
-    "知识库由 48 条扩充到 89 条，补齐模头、供料、压敏胶、安全与锂电等 41 篇。",
+    "缺陷宝典扩充到 32 类、67 子类、308 条原因与处置，新增附着力不良、起皱、白化、残溶与异味、端面不齐、分切毛刺 6 大类。",
+    "知识库由 48 条扩充到 105 条，补齐模头、供料、压敏胶、缺陷判别、安全环保、术语换算与锂电等 57 篇。",
     "72 项计算器纳入常数回归测试，既有计算结果保持不变。"
   ],
   "fileCount": 141,
-  "totalBytes": 3111714,
+  "totalBytes": 3153324,
   "files": [
     {
       "path": "app.webmanifest",
@@ -28,8 +28,8 @@
     },
     {
       "path": "assets/access-gate.js",
-      "sha256": "f3cbac83c140ab8695d29ca212aae1e2bb5784da75559d847046884b07986558",
-      "size": 17707
+      "sha256": "258a6f2018aa6ef81fe2d6da617d3f5915b7ea28f7b231a29ec93d16effa098e",
+      "size": 17987
     },
     {
       "path": "assets/amine-refs.js",
@@ -233,8 +233,8 @@
     },
     {
       "path": "assets/defects.min.js",
-      "sha256": "c79fbe4ff5599967cd0a4ec5c741bf202c2763991567a74d801fc52095d5073f",
-      "size": 50445
+      "sha256": "64425c16817f5cdbe4abcb456e685c33129489e9734d55e77672537249887f30",
+      "size": 76174
     },
     {
       "path": "assets/desk-shell.js",
@@ -283,8 +283,8 @@
     },
     {
       "path": "assets/field-tools.js",
-      "sha256": "844485bfd4bab1f4520da773c826b9d39923d656ba98c18815e086b7ae95badb",
-      "size": 31044
+      "sha256": "37172f108a0a43ed798ec85400e6c44cf7a86ad8c47b3a17267b3260d34e8891",
+      "size": 31046
     },
     {
       "path": "assets/field.css",
@@ -358,8 +358,8 @@
     },
     {
       "path": "assets/knowledge.min.js",
-      "sha256": "ec0fd1b2d845e506bb146c2e6678424136568d4a7baa06a8fb5511ccce0579b6",
-      "size": 76834
+      "sha256": "8cdfa51af91fe60ef7366dc86e1bca6dffe74172840c4c4507ecd55d977f7f9b",
+      "size": 92350
     },
     {
       "path": "assets/lineage-tracker.js",
@@ -643,8 +643,8 @@
     },
     {
       "path": "assets/twin/twin3d.js",
-      "sha256": "f2d352f0e58e159e0b6213bf18f055a44abf18dd1f988401dabe0a73902734f6",
-      "size": 10098
+      "sha256": "b7344643d7223711abf69fb237a1c94fd234bbb433173ca0c6a7db129365158f",
+      "size": 10101
     },
     {
       "path": "assets/uv-materials.js",
@@ -698,12 +698,12 @@
     },
     {
       "path": "index.html",
-      "sha256": "1f13d45b06f046656ffccace86354a07d6674ddbec0f8d4a6edb892d14304cd2",
-      "size": 25953
+      "sha256": "5913bd4c71dba5a6de7c4bab43362cdaf8f36bc6e188ce4db9ddc32cd98d3887",
+      "size": 26033
     },
     {
       "path": "integrated.html",
-      "sha256": "aa201c89337224bda15d46cbcaed2b8b7f293424f652a499c0f63aa11e1585e5",
+      "sha256": "0757eee19396de92bb25002120ebedd7f25c62b8872b10baf348498b47318068",
       "size": 1907
     },
     {
@@ -713,7 +713,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "196d83dd0eee628c7d729adb4d0f8b1cffc9fac52f945311f0421555d159fcf9",
+      "sha256": "c3e3d330ce141809bd4867f05276974fc649ae702fdcb31dd2e290e2d6ae223d",
       "size": 20247
     },
     {

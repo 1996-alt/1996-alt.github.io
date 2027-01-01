@@ -1,5 +1,6 @@
 """Material library load, search, film specs, solvent transfer, theme and mobile layout."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 from pathlib import Path
 import os, threading
 from playwright.sync_api import sync_playwright, expect
@@ -31,7 +32,7 @@ def exercise(browser, url, width, mode):
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-' + NAME)
     assert page.evaluate('document.documentElement.dataset.theme') == mode
     page.locator('#chemQ').fill('碳酸二甲酯')
     expect(page.locator('#chemCount')).to_contain_text('匹配 1 条')
@@ -71,7 +72,7 @@ def main():
     server, url = serve()
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True)
+            browser = p.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None, headless=True)
             for width, mode in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (390, 'dark')]:
                 exercise(browser, url, width, mode)
             browser.close()

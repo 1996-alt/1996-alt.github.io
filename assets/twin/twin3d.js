@@ -32,7 +32,7 @@
   host.appendChild(panel);
 
   function cockpitSrcWithParentCk() {
-    var base = 'twin/coating-line-cockpit.html?v=1681'+(window.Projects?.live()?'&temporary=1':'');
+    var base = 'twin/coating-line-cockpit.html?v=17140'+(window.Projects?.live()?'&temporary=1':'');
     try {
       var sp = new URL(location.href).searchParams;
       var parts = [];
@@ -54,7 +54,7 @@
     setParams: function (qs) {
       var frame = document.getElementById('t3dCockpit');
       if (!frame) return false;
-      var base = 'twin/coating-line-cockpit.html?v=1681'+(window.Projects?.live()?'&temporary=1':'');
+      var base = 'twin/coating-line-cockpit.html?v=17140'+(window.Projects?.live()?'&temporary=1':'');
       var q = qs ? String(qs).replace(/^\?/, '') : '';
       var next = q ? (base + '#' + q) : base;
       try {
@@ -202,7 +202,7 @@
     $('t3dBridge').textContent='';
     cockpit.querySelector('.tw-pill').textContent=scope?'临时模拟 · 切换项目或刷新会清空，请单独导出':'演示模型';
     const fresh=frame.cloneNode(false);
-    fresh.src='twin/coating-line-cockpit.html?v=1681'+(scope?'&temporary=1':'');
+    fresh.src='twin/coating-line-cockpit.html?v=17140'+(scope?'&temporary=1':'');
     fresh.addEventListener('load',hello);
     frame.replaceWith(fresh);frame=fresh;
   });

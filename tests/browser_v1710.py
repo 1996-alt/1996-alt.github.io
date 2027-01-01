@@ -1,5 +1,6 @@
 """V17.10 material fill spot checks. Synthetic data only."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 from pathlib import Path
 import os, threading
 from playwright.sync_api import sync_playwright, expect
@@ -30,7 +31,7 @@ def main():
             page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
             unlock(page)
             page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
-            assert page.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+            assert page.evaluate('APP_VERSION.v').endswith('public-' + NAME)
             assert page.evaluate('typeof window.AuthGate') == 'undefined'
             page.locator('#chemQ').fill('CN104A80Z')
             expect(page.locator('#chemCount')).to_contain_text('匹配 1 条')

@@ -1,5 +1,6 @@
 """V16.4.4 offline field workflows with synthetic data only."""
 from browser_field import Local, sample
+from version_source import WEB, NAME, TAG, CODE, MIN_CODE
 import os, threading, http.server
 from access_helper import unlock
 from playwright.sync_api import sync_playwright, expect
@@ -20,7 +21,7 @@ def exercise(b,url):
  p.goto(url,timeout=70000)
  unlock(p)
  p.wait_for_function("document.querySelector('#packInfo.ready')",timeout=95000)
- assert p.evaluate('APP_VERSION.v').endswith('public-17.14.0')
+ assert p.evaluate('APP_VERSION.v').endswith('public-' + NAME)
  c.set_offline(True);p.reload()
  def dlg(n):hit(n,'dialog[open]:last-of-type')
  def v(k):return L('#exp'+k).input_value()

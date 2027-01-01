@@ -11,17 +11,19 @@ const root = path.join(__dirname, '..');
 const EXCLUDE = ['android-app/', 'tests/', 'docs/', '.github/', 'scripts/', 'node_modules/', '.git/'];
 const ALLOWED = /^(?:(?:assets|twin|charts)\/[a-z0-9.\/-]+\.(?:js|css|html|png|svg|webmanifest)|(?:integrated|index)\.html|app\.webmanifest|manifest\.webmanifest)$/;
 const SCHEMA_VERSION = 1;
-const WEB_VERSION = '2027.01.01-public-17.14.0';
-const VERSION_CODE = 171400;
-const MIN_NATIVE_VERSION_CODE = 170700;
-const RELEASE_DATE = '2027-01-01 16:20 UTC+8';
+// 版本清单以 version.json 为唯一源，避免发版时两处手改漂移。
+const RELEASE = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8'));
+const WEB_VERSION = RELEASE.webVersion;
+const VERSION_CODE = RELEASE.androidVersionCode;
+const MIN_NATIVE_VERSION_CODE = RELEASE.minNativeVersionCode;
+const RELEASE_DATE = RELEASE.releaseDate;
 const BASE_URL = 'https://1996-alt.github.io/';
 const APK_URL = 'https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml';
 const CHANGELOG = [
   '访问口令改为 PBKDF2 加盐派生（31 万次迭代），并轮换默认口令。',
   '独立图表页纳入访问口令门禁，新增 404 页与云端自动检查。',
-  '缺陷宝典扩充到 26 类、55 子类、222 条原因与处置。',
-  '知识库由 48 条扩充到 89 条，补齐模头、供料、压敏胶、安全与锂电等 41 篇。',
+  '缺陷宝典扩充到 32 类、67 子类、308 条原因与处置，新增附着力不良、起皱、白化、残溶与异味、端面不齐、分切毛刺 6 大类。',
+  '知识库由 48 条扩充到 105 条，补齐模头、供料、压敏胶、缺陷判别、安全环保、术语换算与锂电等 57 篇。',
   '72 项计算器纳入常数回归测试，既有计算结果保持不变。'
 ];
 
