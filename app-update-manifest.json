@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "webVersion": "2027.01.01-public-17.13.0",
-  "versionCode": 171300,
+  "webVersion": "2027.01.01-public-17.14.0",
+  "versionCode": 171400,
   "minNativeVersionCode": 170700,
-  "releaseDate": "2027-01-01 11:20 UTC+8",
+  "releaseDate": "2027-01-01 16:20 UTC+8",
   "baseUrl": "https://1996-alt.github.io/",
   "apkUrl": "https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml",
   "changelog": [
-    "材料库可手工录入本机私有材料，并与联网收藏一并检索、编辑和删除。",
-    "本机私有录入与联网收藏可一键带入计算器，只更新已解析物性。",
-    "计算工具可保存、载入、重命名和删除本机工况预设。",
-    "全部计算工具可离线导出高清工程计算单 PNG。",
-    "本机自定义材料与工况预设纳入全量 JSON 备份与恢复。"
+    "访问口令改为 PBKDF2 加盐派生（31 万次迭代），并轮换默认口令。",
+    "独立图表页纳入访问口令门禁，新增 404 页与云端自动检查。",
+    "缺陷宝典扩充到 26 类、55 子类、222 条原因与处置。",
+    "知识库新增 12 篇条目，覆盖热熔、气刀、纠偏、分切、流变等工序。",
+    "72 项计算器纳入常数回归测试，既有计算结果保持不变。"
   ],
   "fileCount": 141,
-  "totalBytes": 3078610,
+  "totalBytes": 3078619,
   "files": [
     {
       "path": "app.webmanifest",
@@ -263,7 +263,7 @@
     },
     {
       "path": "assets/field-kit.js",
-      "sha256": "4dc6a17813431b61cc027780972971cdbc9454d2ebb12d457cea78875570aeed",
+      "sha256": "936100e24e94bd6a6f4f53132e17dcc440f56d7143d01282848b9a05722af1a8",
       "size": 37209
     },
     {
@@ -653,8 +653,8 @@
     },
     {
       "path": "assets/version.min.js",
-      "sha256": "06d2472b6ebd8b076551c0f78a62b6fd81a010466d27d7835ca065a33a621735",
-      "size": 157
+      "sha256": "d7e11c99c18ae08975dc3d78d9108df0f98060247f9af681e878ad0017d1705b",
+      "size": 153
     },
     {
       "path": "assets/vhb-recipes.js",
@@ -693,18 +693,18 @@
     },
     {
       "path": "charts/solvent-lel.html",
-      "sha256": "8951f298b5da2dc84221b11cc34131bdb135882875afe77f78db6ba467cf03d1",
-      "size": 12531
+      "sha256": "c7ac388212371b9f2b636731635eb9dd92b629b4aba812b83fc873cb7f7e5cff",
+      "size": 12533
     },
     {
       "path": "index.html",
-      "sha256": "3b04b83b5dbf012aef69a2c52e92eaade7f8136fdeb4b6b169c86ec96f5e25a3",
-      "size": 25947
+      "sha256": "1f13d45b06f046656ffccace86354a07d6674ddbec0f8d4a6edb892d14304cd2",
+      "size": 25953
     },
     {
       "path": "integrated.html",
-      "sha256": "fcaff2f17216cb4f4781c8c4e4315f64f1646c7a178f69a36fbe07e82767a3ff",
-      "size": 1905
+      "sha256": "aa201c89337224bda15d46cbcaed2b8b7f293424f652a499c0f63aa11e1585e5",
+      "size": 1907
     },
     {
       "path": "manifest.webmanifest",
@@ -713,13 +713,13 @@
     },
     {
       "path": "sw.js",
-      "sha256": "76e3b9598e971f5aa9c71e0106f618099ba585dfa88cea6b94ce2d832324fb1e",
+      "sha256": "319d824541f585e11685d7aeac090f9d922b30607cc2ab83440f9858ce02adee",
       "size": 20247
     },
     {
       "path": "twin/coating-line-cockpit.html",
-      "sha256": "8250e7e84e7e632fd6c321680c0ebc63b3c5bf461a6b26737bbcc7daeabcce57",
-      "size": 178995
+      "sha256": "168be03d831012134356351a4ab8a30f6e0dd81cfbf061ffaebc5004a0c0362e",
+      "size": 178998
     }
   ]
 }

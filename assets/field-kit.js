@@ -723,7 +723,7 @@
     };
     const time = utc8Parts();
     pushWrap('涂布工艺助手 · 工程计算单', 26, true, '#0f3d73', 10);
-    pushWrap((sheet.calc?.name || '计算工具') + '  ·  ' + ((window.APP_VERSION && window.APP_VERSION.v) || 'V17.13.0'), 16, false, '#234', 6);
+    pushWrap((sheet.calc?.name || '计算工具') + '  ·  ' + ((window.APP_VERSION && window.APP_VERSION.v) || 'V17.14.0'), 16, false, '#234', 6);
     pushWrap('生成时间（北京时间）' + time.label, 14, false, '#456', 16);
     pushWrap('输入参数', 18, true, '#0f3d73', 8);
     if (!sheet.inputs.length) pushWrap('当前没有可见输入字段。', 14, false, '#456', 6);
