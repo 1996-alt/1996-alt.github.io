@@ -14,7 +14,7 @@
     "72 项计算器纳入常数回归测试，既有计算结果保持不变。"
   ],
   "fileCount": 141,
-  "totalBytes": 3153239,
+  "totalBytes": 3153324,
   "files": [
     {
       "path": "app.webmanifest",
@@ -283,8 +283,8 @@
     },
     {
       "path": "assets/field-tools.js",
-      "sha256": "844485bfd4bab1f4520da773c826b9d39923d656ba98c18815e086b7ae95badb",
-      "size": 31044
+      "sha256": "37172f108a0a43ed798ec85400e6c44cf7a86ad8c47b3a17267b3260d34e8891",
+      "size": 31046
     },
     {
       "path": "assets/field.css",
@@ -643,8 +643,8 @@
     },
     {
       "path": "assets/twin/twin3d.js",
-      "sha256": "f2d352f0e58e159e0b6213bf18f055a44abf18dd1f988401dabe0a73902734f6",
-      "size": 10098
+      "sha256": "b7344643d7223711abf69fb237a1c94fd234bbb433173ca0c6a7db129365158f",
+      "size": 10101
     },
     {
       "path": "assets/uv-materials.js",
@@ -698,12 +698,12 @@
     },
     {
       "path": "index.html",
-      "sha256": "1f13d45b06f046656ffccace86354a07d6674ddbec0f8d4a6edb892d14304cd2",
-      "size": 25953
+      "sha256": "5913bd4c71dba5a6de7c4bab43362cdaf8f36bc6e188ce4db9ddc32cd98d3887",
+      "size": 26033
     },
     {
       "path": "integrated.html",
-      "sha256": "aa201c89337224bda15d46cbcaed2b8b7f293424f652a499c0f63aa11e1585e5",
+      "sha256": "0757eee19396de92bb25002120ebedd7f25c62b8872b10baf348498b47318068",
       "size": 1907
     },
     {
@@ -713,7 +713,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "f89cdd808c93b51bf0178d4963a606ee86437049b79f8209256a4cff5cb0033c",
+      "sha256": "c3e3d330ce141809bd4867f05276974fc649ae702fdcb31dd2e290e2d6ae223d",
       "size": 20247
     },
     {
