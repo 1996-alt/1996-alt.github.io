@@ -43,6 +43,8 @@ window.CoatingAndroidBridge = {
 
 
 def no_overflow(page):
+    # 运行环境面板在 requestIdleCallback（最长约 1.8 秒）里创建，先等它落地再量宽度，避免偶发竞态。
+    page.wait_for_function("!!document.querySelector('#appRuntimePanel')", timeout=5000)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     assert page.evaluate('''() => {
       const dock = document.querySelector('#pwaDock');
@@ -117,7 +119,7 @@ def main():
     server, url = serve()
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True)
+            browser = p.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None, headless=True)
             for width, height, theme in ((1440, 900, 'light'), (1440, 900, 'dark'), (390, 844, 'light'), (390, 844, 'dark')):
                 exercise(browser, url, width, height, theme, native=False)
             exercise(browser, url, 390, 844, 'light', native=True)

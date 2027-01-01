@@ -92,12 +92,14 @@
   }
   // PBKDF2 只能走 WebCrypto：纯 JS 跑 31 万轮会让解锁卡好几秒，非安全上下文直接提示。
   async function derive(password, salt, iterations) {
-    if (!window.crypto?.subtle) throw new Error('当前页面不是 HTTPS 安全环境，无法校验口令，请用 HTTPS 打开本站。');
+    if (!window.crypto?.subtle) throw new Error('当前页面不是 HTTPS 安全环境，无法校验该口令；请改用 HTTPS 打开本站。');
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
     const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: Uint8Array.from(salt.match(/../g), h => parseInt(h, 16)), iterations, hash: 'SHA-256' }, key, KEY_BYTES * 8);
     return toHex(new Uint8Array(bits));
   }
   async function newRecord(password) {
+    // 无 WebCrypto 时不去降级存裸 SHA-256：直接说明原因，避免用户误以为新口令已生效。
+    if (!window.crypto?.subtle) throw new Error('当前页面不是 HTTPS 安全环境，无法保存新口令；请改用 HTTPS 打开本站后再改。');
     const salt = saltHex();
     return 'pbkdf2$sha256$' + ITER + '$' + salt + '$' + await derive(password, salt, ITER);
   }

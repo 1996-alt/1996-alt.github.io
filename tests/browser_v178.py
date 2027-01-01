@@ -78,7 +78,7 @@ def check_manifest():
     assert doc['versionCode'] == 171400
     assert doc['minNativeVersionCode'] == 170700
     assert doc['webVersion'] == '2027.01.01-public-17.14.0'
-    assert any('本机' in line or '计算单' in line or '未收录' in line or '公开物性' in line for line in doc['changelog'])
+    assert any('门禁' in line or '缺陷宝典' in line or '知识库' in line for line in doc['changelog'])
     assert any(item['path'] == 'assets/calculators-coatselect.js' for item in doc['files'])
 
 
@@ -87,7 +87,7 @@ def main():
     server, url = serve()
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True)
+            browser = p.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None, headless=True)
             exercise(browser, url, 1440, 900)
             exercise(browser, url, 390, 844)
             browser.close()

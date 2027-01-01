@@ -173,7 +173,7 @@ def main():
     server, url = serve()
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True)
+            browser = p.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None, headless=True)
             exercise_web(browser, url, 1440, 900)
             exercise_web(browser, url, 390, 844)
             exercise_native(browser, url)

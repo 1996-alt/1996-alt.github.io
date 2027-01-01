@@ -3,7 +3,7 @@
 const FILES={
   "assets/material-trace.js": "11da38295793e53fbc2dd3cb465419676c48022d50656365bfe288cb42de9278",
   "assets/cockpit-compare.css": "b8c195added08849e60628c1fad4c65b7152573df33fb89c913025703baf680e",
-  "assets/access-gate.js": "f3cbac83c140ab8695d29ca212aae1e2bb5784da75559d847046884b07986558",
+  "assets/access-gate.js": "258a6f2018aa6ef81fe2d6da617d3f5915b7ea28f7b231a29ec93d16effa098e",
   "assets/access-gate.css": "1b7a6d77cff86c83d7459c2962119ae60c57ab6693736f031ea4e40ac79f8efc",
   "assets/app-updater.js": "eab4b2bddf58ee53e78e3cd0bc74b1344c2b12142b0263ad7608fec5fc5c256a",
   "assets/app-updater.css": "6c217fc182ea46566faf9b07d2b40859cfc6edaac8d2d2f52521262970d2d536",
@@ -143,7 +143,7 @@ const FILES={
   "twin/coating-line-cockpit.html": "168be03d831012134356351a4ab8a30f6e0dd81cfbf061ffaebc5004a0c0362e"
 };
 const PREFIX='coating-public-v16-';
-const CACHE=PREFIX+'4444ab0b8401c3000a0e';
+const CACHE=PREFIX+'3a21862326a3d69bb150';
 const url=path=>new URL(path,self.registration.scope).href;
 const allowed=new Map(Object.keys(FILES).map(path=>[url(path),path]));
 allowed.set(url('./'),'index.html');

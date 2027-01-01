@@ -14,7 +14,7 @@
     "72 项计算器纳入常数回归测试，既有计算结果保持不变。"
   ],
   "fileCount": 141,
-  "totalBytes": 3111714,
+  "totalBytes": 3111994,
   "files": [
     {
       "path": "app.webmanifest",
@@ -28,8 +28,8 @@
     },
     {
       "path": "assets/access-gate.js",
-      "sha256": "f3cbac83c140ab8695d29ca212aae1e2bb5784da75559d847046884b07986558",
-      "size": 17707
+      "sha256": "258a6f2018aa6ef81fe2d6da617d3f5915b7ea28f7b231a29ec93d16effa098e",
+      "size": 17987
     },
     {
       "path": "assets/amine-refs.js",
@@ -713,7 +713,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "196d83dd0eee628c7d729adb4d0f8b1cffc9fac52f945311f0421555d159fcf9",
+      "sha256": "01ed25980c680eecdf17622aa89aeb8d94d2e4ce282aa9ab3e59cf9554ac46b2",
       "size": 20247
     },
     {
