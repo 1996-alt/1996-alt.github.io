@@ -13,7 +13,7 @@ assert.equal(w.CALCS[w.CALCS.length - 1].id, 'coatselect');
 assert.equal(tool.name, '涂布方式智能选型');
 assert.equal(tool.group, '涂布头');
 assert.equal(tool.isNew, true);
-assert.equal(w.MaterialLibrary.rows.length, 800);
+assert.equal(w.MaterialLibrary.rows.length, 805);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 assert.equal(tools.slotwetpump.calc(defaults('slotwetpump')).rows.find(r => r.k === '所需泵速 n_req').v, '75.00');
 

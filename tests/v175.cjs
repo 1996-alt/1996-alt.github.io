@@ -11,15 +11,15 @@ const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
 assert.equal(w.CALCS.length, 72);
-assert.equal(w.MaterialLibrary.rows.length, 800);
+assert.equal(w.MaterialLibrary.rows.length, 805);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 
 const html = read('index.html');
 assert.match(html, /viewport-fit=cover/);
 assert.match(html, /assets\/app-runtime\.js/);
 assert.match(html, /assets\/app-runtime\.css/);
-assert.match(html, /V17\.9\.0/);
-assert.match(read('assets/version.min.js'), /2026\.12\.31-public-17\.9\.0/);
+assert.match(html, /V17\.12\.0/);
+assert.match(read('assets/version.min.js'), /2027\.01\.01-public-17\.12\.0/);
 assert.match(read('assets/version.min.js'), /全站在线口令门禁/);
 
 const manifest = JSON.parse(read('manifest.webmanifest'));
@@ -78,11 +78,11 @@ assert.equal(check.status, 0, check.stderr || check.stdout);
 const packed = JSON.parse(sw.match(/const FILES=(\{[\s\S]+?\n\});/)[1]);
 const manifestPath = path.join(out, 'www-manifest.json');
 const wwwManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-assert.equal(wwwManifest.webVersion, '2026.12.31-public-17.9.0');
+assert.equal(wwwManifest.webVersion, '2027.01.01-public-17.12.0');
 assert.equal(wwwManifest.schemaVersion, 1);
-assert.equal(wwwManifest.versionCode, 170900);
+assert.equal(wwwManifest.versionCode, 171200);
 assert.equal(wwwManifest.minNativeVersionCode, 170700);
-assert.equal(wwwManifest.releaseDate, '2026-12-31 21:30 UTC+8');
+assert.equal(wwwManifest.releaseDate, '2027-01-01 08:50 UTC+8');
 assert.ok(wwwManifest.fileCount >= Object.keys(packed).length);
 assert.ok(fs.existsSync(path.join(out, 'www/index.html')));
 assert.ok(!fs.existsSync(path.join(out, 'www/tests')));

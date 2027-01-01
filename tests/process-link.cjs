@@ -63,7 +63,7 @@ for(const s of w.SOLVENTS.filter(s=>s.dry)){
 for(const x of [{s1:'x'},{zones:'0'},{solid:100},{width:0},{wet:NaN},{parts:'2',s2:'water'},{tin:105},{zones:'3',share1:80,share2:30},{parts:'2',p2:0},{kw1:-1},{speed:1e308}])assert.throws(()=>run(x));
 const rows=w.MaterialLibrary.rows;
 const screen=q=>P.screen(rows,q).hits;
-assert.equal(screen({}).length,800);
+assert.equal(screen({}).length,805);
 assert.ok(screen({goal:'压敏胶',water:'水性压敏胶',minSolid:45,maxSolid:60}).length>0);
 assert.ok(screen({tool:'pump'}).every(h=>w.MaterialTools.choices.some(c=>c.tool==='pump'&&c.r===h.r)));
 assert.throws(()=>screen({minVis:1000,maxVis:99}));

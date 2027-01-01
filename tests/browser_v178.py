@@ -31,7 +31,7 @@ def exercise(browser, url, width, height):
     page.goto(url + 'index.html?view=calc&calc=coatselect', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===72 && window.CALC_GUIDES && window.CoatSelectNav')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.9.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.12.0')
     expect(page.locator('#calcTitle')).to_have_text('涂布方式智能选型')
     expect(page.locator('#calcResult')).to_contain_text('1500.00')
     expect(page.locator('#calcResult')).to_contain_text('54.00')
@@ -75,10 +75,12 @@ def exercise(browser, url, width, height):
 
 def check_manifest():
     doc = json.loads(Path('app-update-manifest.json').read_text(encoding='utf8'))
-    assert doc['versionCode'] == 170900
+    assert doc['versionCode'] == 171200
     assert doc['minNativeVersionCode'] == 170700
-    assert doc['webVersion'] == '2026.12.31-public-17.9.0'
+    assert doc['webVersion'] == '2027.01.01-public-17.12.0'
+    assert any('口令' in line or '授权' in line for line in doc['changelog'])
     assert any(item['path'] == 'assets/calculators-coatselect.js' for item in doc['files'])
+    assert any(item['path'] == 'assets/material-fill-v1711.js' for item in doc['files'])
 
 
 def main():
@@ -92,7 +94,7 @@ def main():
             browser.close()
     finally:
         server.shutdown()
-    print('V17.9.0 涂布方式智能选型深链、SVG、预览带入、使用说明与热更新清单通过。')
+    print('V17.10.0 涂布方式智能选型深链、SVG、预览带入、使用说明与热更新清单通过。')
 
 
 if __name__ == '__main__':

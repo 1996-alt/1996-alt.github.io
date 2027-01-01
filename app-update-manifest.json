@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "webVersion": "2026.12.31-public-17.9.0",
-  "versionCode": 170900,
+  "webVersion": "2027.01.01-public-17.12.0",
+  "versionCode": 171200,
   "minNativeVersionCode": 170700,
-  "releaseDate": "2026-12-31 21:30 UTC+8",
+  "releaseDate": "2027-01-01 08:50 UTC+8",
   "baseUrl": "https://1996-alt.github.io/",
   "apkUrl": "https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml",
   "changelog": [
@@ -12,8 +12,8 @@
     "支持离线宽限期与到期锁定。",
     "「我的」可查看授权状态并退出释放设备。"
   ],
-  "fileCount": 135,
-  "totalBytes": 2972063,
+  "fileCount": 138,
+  "totalBytes": 2989645,
   "files": [
     {
       "path": "app.webmanifest",
@@ -87,13 +87,13 @@
     },
     {
       "path": "assets/auth-gate.css",
-      "sha256": "ad93d671f1e21706c6673e76213aabf1d6dcab0677af9cf649b8e44c1677b33d",
-      "size": 4384
+      "sha256": "0019ae97b602ef588c03f4048306c0a85209db531791f0c30925ca861a19ea10",
+      "size": 4884
     },
     {
       "path": "assets/auth-gate.js",
-      "sha256": "61ee5e61f16973ccb3e697c512221d4143d336f340a94265b7f68d6bd4a7615c",
-      "size": 20722
+      "sha256": "b6512b980c7c2bc78494fb8517676bb8b173e338d978fe6318615a7e55c45e03",
+      "size": 21223
     },
     {
       "path": "assets/batch-book.js",
@@ -172,8 +172,8 @@
     },
     {
       "path": "assets/calculators.min.js",
-      "sha256": "f4b01fdbaf5f19c86ddea8741ead5ae4a090beb9225e950ac5912c488f4a507a",
-      "size": 114992
+      "sha256": "f6e3cdb511d55a02d4f71f98714459ff801a52af3ef24092787379b614b70ac3",
+      "size": 115792
     },
     {
       "path": "assets/chemicals.min.js",
@@ -356,14 +356,29 @@
       "size": 16813
     },
     {
+      "path": "assets/material-expansion-v1711.js",
+      "sha256": "170253d7dc63e6d8394c6515b86acef9de78c45c3348725f6eccb04dc7fc0a58",
+      "size": 3679
+    },
+    {
       "path": "assets/material-expansion.js",
       "sha256": "628e285d73a1ccc06ec32634e45eaaebbe44ffd0422519b8530babefaecf3663",
       "size": 16773
     },
     {
+      "path": "assets/material-fill-v1710.js",
+      "sha256": "3956d6f321500963e6e62630072fb0f32bebd243f5f571bc97b63c63cae07c7e",
+      "size": 6157
+    },
+    {
+      "path": "assets/material-fill-v1711.js",
+      "sha256": "c4ae649d4749f161423a8dc93fbb1fe09ef1a0c1f38b8d16b6b592b67f601e33",
+      "size": 3575
+    },
+    {
       "path": "assets/material-library.js",
-      "sha256": "9e761993b49be5f6eca96634b9a27fc8f23ed68931ce197b29f90d2f2b7954b3",
-      "size": 16335
+      "sha256": "40924220ac6fe2d5d52a864f86adbcea63377c60b449db4883273ff1a893da50",
+      "size": 18060
     },
     {
       "path": "assets/material-tools.js",
@@ -452,8 +467,8 @@
     },
     {
       "path": "assets/process-link.js",
-      "sha256": "f7c568d30b7a836e03f0956c2fe92792069fcc649a651e2b607299bd8c8b41f3",
-      "size": 28297
+      "sha256": "291829a8f4939b832780436e8be0361a9417cb65224ef55f8b9f824b2995d880",
+      "size": 28326
     },
     {
       "path": "assets/products.min.js",
@@ -622,8 +637,8 @@
     },
     {
       "path": "assets/version.min.js",
-      "sha256": "6bc24513c550b9bdbb617c185b70d8b8286a43b55f3b5aad302d6c686d8fb9ee",
-      "size": 130
+      "sha256": "91fa594ec362aa875bb4a25fce666fb32ff30051b3a78d07ade0b8e799a84dcc",
+      "size": 132
     },
     {
       "path": "assets/vhb-recipes.js",
@@ -667,8 +682,8 @@
     },
     {
       "path": "index.html",
-      "sha256": "6eaff53ce386cf17afcb97ed877fb919dd1b3bc9316523fceb1d2aba70e1131f",
-      "size": 25223
+      "sha256": "3867b5f9402d88dd23157dcd4fb52f7f196617b73ee6c6c467eed648d5b815be",
+      "size": 25523
     },
     {
       "path": "integrated.html",
@@ -682,8 +697,8 @@
     },
     {
       "path": "sw.js",
-      "sha256": "1f09b4e116f597c5dc81bb408411a095c89a029daa53524ead4f04949e41d285",
-      "size": 19785
+      "sha256": "297f988114640f14ccd91d271a3cab03239d1788d81bc3cf000ce0ad1553a466",
+      "size": 20099
     },
     {
       "path": "twin/coating-line-cockpit.html",

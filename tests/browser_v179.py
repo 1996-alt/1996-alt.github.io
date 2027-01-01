@@ -43,7 +43,7 @@ def open_page(browser, url, width=1280, height=800):
 
 
 def check_calculators(page):
-    page.wait_for_function('window.CALCS && CALCS.length===72 && window.CALC_GUIDES && window.CoatSelectNav')
+    page.wait_for_function('window.CALCS && CALCS.length===72 && window.CALC_GUIDES && window.CoatSelectNav && window.MaterialLibrary && MaterialLibrary.rows.length===805')
     pump = page.evaluate("CALCS.find(c=>c.id==='pump').calc(Object.fromEntries(CALCS.find(c=>c.id==='pump').fields.map(f=>[f.k,f.def]))).rows.find(r=>r.k==='泵转速 n').v")
     slot = page.evaluate("CALCS.find(c=>c.id==='slotwetpump').calc(Object.fromEntries(CALCS.find(c=>c.id==='slotwetpump').fields.map(f=>[f.k,f.def]))).rows.find(r=>r.k==='所需泵速 n_req').v")
     assert pump == '111.1'
@@ -140,9 +140,9 @@ def exercise(browser, url):
 
 def check_manifest():
     doc = json.loads(Path('app-update-manifest.json').read_text(encoding='utf8'))
-    assert doc['versionCode'] == 170900
+    assert doc['versionCode'] == 171200
     assert doc['minNativeVersionCode'] == 170700
-    assert doc['webVersion'] == '2026.12.31-public-17.9.0'
+    assert doc['webVersion'] == '2027.01.01-public-17.12.0'
     assert any(item['path'] == 'assets/auth-gate.js' for item in doc['files'])
     source = Path('assets/auth-gate.js').read_text(encoding='utf8')
     assert 'coating-passcode.apps.grok.bot' in source

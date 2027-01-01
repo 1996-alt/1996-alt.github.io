@@ -50,6 +50,12 @@ html[data-access-locked] body > :not(#accessGate) * { visibility:hidden!importan
 html.cockpit-page header #wsCockpitTheme,html.cockpit-page header #accessLock { position:static; min-height:38px }
 html.cockpit-page[data-theme="light"] header { background:var(--ui-surface)!important }
 html.cockpit-page[data-theme="light"] header .ct-chip, html.cockpit-page[data-theme="light"] header .ct-seg .active { color:#1554ba!important }
+html.cockpit-page[data-theme="light"] .ct-metric .v.cyan {color:#0e7490}
+html.cockpit-page[data-theme="light"] .ct-metric .v.green,html.cockpit-page[data-theme="light"] #ct_btn_save {color:#047857}
+html.cockpit-page[data-theme="light"] .ct-metric .v.amber {color:#a16207}
+html.cockpit-page[data-theme="light"] .ct-metric .v.purple {color:#6d28d9}
+html.cockpit-page[data-theme="light"] .ct-metric .v.red {color:#b91c1c}
+html.cockpit-page[data-theme="light"] .ct-metric .v.plain {color:var(--ui-text)}
 html[data-theme="dark"] #accessGate { background:var(--ui-bg,#0f141c) }
 html[data-theme="dark"] #accessGate .auth-card { background:var(--ui-surface,#161d28) }
 html[data-theme="dark"] #accessGate input[type=text] { background:var(--ui-surface-2,#1c2534)!important; color:var(--ui-text)!important; border-color:var(--ui-border-2)!important }

@@ -17,7 +17,7 @@ assert.ok(w.CALCS.find(c => c.id === 'uvline'));
 assert.equal(w.CALCS.filter(c => c.id === 'pump')[0].calc(Object.fromEntries(w.CALCS.find(c => c.id === 'pump').fields.map(f => [f.k, f.def]))).rows.find(r => r.k === '泵转速 n').v, '111.1');
 assert.ok(w.CALCS.find(c => c.id === 'slotwetpump'));
 assert.ok(w.CALCS.find(c => c.id === 'curing'));
-assert.equal(w.MaterialLibrary.rows.length, 800);
+assert.equal(w.MaterialLibrary.rows.length, 805);
 
 const defaults = () => Object.fromEntries(tool.fields.map(f => [f.k, f.def]));
 const run = (patch = {}) => tool.calc({ ...defaults(), ...patch });

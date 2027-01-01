@@ -80,7 +80,7 @@ def exercise(browser, url, width, height, theme, native=False):
     page.goto(url + 'index.html?view=calc&calc=pump', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
     page.wait_for_function('window.CALCS && CALCS.length===72')
-    assert page.evaluate('APP_VERSION.v').endswith('public-17.9.0')
+    assert page.evaluate('APP_VERSION.v').endswith('public-17.12.0')
     expect(page.locator('#calcResult')).to_contain_text('111.1')
     assert 'viewport-fit=cover' in page.evaluate("document.querySelector('meta[name=viewport]').content")
     manifest = page.evaluate("fetch('manifest.webmanifest').then(r=>r.json())")
@@ -106,8 +106,9 @@ def exercise(browser, url, width, height, theme, native=False):
 
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded')
     unlock(page)
-    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===800')
-    expect(page.locator('#chemCount')).to_contain_text('800')
+    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
+    expect(page.locator('#chemCount')).to_contain_text('805')
+    page.wait_for_selector('#appRuntimePanel', state='attached')
     no_overflow(page)
     assert not errors, errors
     ctx.close()

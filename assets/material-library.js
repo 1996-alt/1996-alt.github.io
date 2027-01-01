@@ -65,6 +65,21 @@
     }
     window.MaterialTools.actions(card,p);
   }
+  function missingLabel(r,key){
+    if(r.id==='water'&&['fp','lel','uel','ait','lhv'].includes(key)) return '不适用';
+    if(key==='fp'&&r.kind==='溶剂'&&r.id==='water') return '不适用';
+    return '未收录';
+  }
+  function missingGradeFields(r){
+    const kvHas=re=>(r.kv||[]).some(([k,v])=>re.test(k)||re.test(String(v)));
+    const out=[];
+    if(!(Number.isFinite(r.rho)||(r.rhoRange&&r.rhoRange.length)||kvHas(/密度|比重/))) out.push(['密度 / 比重','未收录']);
+    if(['树脂','UV 树脂','助剂','固化剂','活性稀释剂'].includes(r.kind)&&!(Number.isFinite(r.vis)||(r.visRange&&r.visRange.length)||kvHas(/黏度|粘度/))) out.push(['黏度','未收录']);
+    if(['树脂','UV 树脂','助剂','固化剂'].includes(r.kind)&&!(Number.isFinite(r.solid)||Number.isFinite(r.nv)||kvHas(/固含|不挥发/))) out.push(['固含 / 不挥发分','未收录']);
+    if(r.kind==='光引发剂'&&!(Number.isFinite(r.active)||kvHas(/有效成分|纯度|含量/))) out.push(['有效成分','未收录']);
+    if((r.kind==='颜料'||r.pigment)&&!kvHas(/粒径|粒度|D50|d50/)) out.push(['粒径','未收录']);
+    return out;
+  }
   function caliber(value,cond){
     const text=String(cond||'')+' '+String(value??'');
     if(/现场实测|批次实测/.test(text)) return '现场实测';
@@ -113,7 +128,14 @@
       }
       for(const [key,[title,unit]] of Object.entries(fields)){
         const data=r.props[key];
-        if(!data) continue;
+        if(!data){
+          if(!['rho','vis','vp','fp','lhv','bp','lel'].includes(key)) continue;
+          const line=add(d,'div',null,'prop-line');
+          add(line,'span',title);
+          add(line,'b',missingLabel(r,key));
+          add(line,'small',missingLabel(r,key)==='不适用'?'该项目对该物质不适用':'公开资料未收录，不按 0 计');
+          continue;
+        }
         const [v,cond,source,url]=data;
         const line=add(d,'div',null,'prop-line');
         add(line,'span',title);
@@ -136,6 +158,11 @@
       const dl=add(d,'dl',null,'tds-kv');
       for(const [label,value] of r.kv){
         add(dl,'dt',label);add(dl,'dd',caliber(value,label+' '+value)+' · '+value);
+        const href=r.fieldUrls?.[label]||r.url;
+        if(href) link(dl,r.source||'出处',href);
+      }
+      for(const [label,state] of missingGradeFields(r)){
+        add(dl,'dt',label);add(dl,'dd',state+' · 不按 0 计');
       }
       const files=add(d,'div',null,'mat-files');
       link(files,r.source,r.url);
@@ -292,7 +319,7 @@
               continue;
             }
             const d=k==='bpThermal'&&s.dry?(s.props.bpThermal||s.props.bpPure||s.props.bp):k==='lhv'?(s.props.lhv||s.props.lhvModel):s.props[k];
-            if(!d){td.textContent=k==='lel'&&s.id==='water'?'不适用':'—'; continue;}
+            if(!d){td.textContent=missingLabel(s,k); continue;}
             link(td,(k==='lhv'&&s.props.lhvModel?'可选估算 ':'')+d[0],d[3]);
             add(td,'small',d[1]+(k==='lel'&&s.props.lelAlt?'，另见 '+s.props.lelAlt[2]+' '+s.props.lelAlt[0]:''));
           }

@@ -25,8 +25,10 @@ for(const r of find('填料')){
   assert.equal(pick(r.name,'glueuse').gf1,1);
   if(!r.rho)assert.ok(!choices.some(c=>c.r===r&&['glue','units'].includes(c.tool)));
 }
-for(const name of ['AEROSIL 200','BILLIONS R-996','AEROSIL R 974'])
-  assert.throws(()=>run('pvc',pick(name,'pvc')));
+assert.equal(pick('AEROSIL 200','pvc').rho1,2.2);
+assert.equal(pick('BILLIONS R-996','pvc').rho1,4.1);
+assert.equal(pick('AEROSIL R 974','pvc').rho1,2);
+assert.throws(()=>run('pvc',pick('AEROSIL R 976','pvc')));
 assert.equal(pick('HT100','units').rho,1.16);
 close(bounds('HT100','vis')[0],1.75);
 close(bounds('HT100','vis')[1],3.25);

@@ -6,7 +6,7 @@ assert.equal(w.CALCS.length, 72);
 const tools = Object.fromEntries(w.CALCS.map(c => [c.id, c]));
 assert.ok(tools.thermline && tools.uvline && tools.rollcure);
 assert.equal(tools.pump.calc(Object.fromEntries(tools.pump.fields.map(f => [f.k, f.def]))).rows.find(r => r.k === '泵转速 n').v, '111.1');
-assert.equal(w.MaterialLibrary.rows.length, 800);
+assert.equal(w.MaterialLibrary.rows.length, 805);
 
 const defaults = id => Object.fromEntries(tools[id].fields.map(f => [f.k, f.def]));
 const run = (id, patch = {}) => tools[id].calc({ ...defaults(id), ...patch });

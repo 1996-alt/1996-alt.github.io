@@ -17,14 +17,14 @@ function pick(q,tool,key){
 }
 const additions=w.CHEM_PRODUCTS.filter(p=>String(p.id).startsWith('coat-'));
 assert.equal(additions.length,544);
-assert.equal(new Set(w.CHEM_PRODUCTS.map(p=>p.id)).size,653);
+assert.equal(new Set(w.CHEM_PRODUCTS.map(p=>p.id)).size,658);
 assert.equal(new Set(w.HARDENERS.map(h=>h.id)).size,15);
-assert.equal(new Set(rows.map(p=>p.name)).size,800);
-for(const [name,total,added] of [['树脂',167,141],['填料',76,70],['颜料',65,56],['固化剂',44,11],['助剂',119,99]]){
+assert.equal(new Set(rows.map(p=>p.name)).size,805);
+for(const [name,total,added] of [['树脂',171,141],['填料',76,70],['颜料',65,56],['固化剂',44,11],['助剂',120,99]]){
   assert.equal(find(name).length,total);
   assert.equal(additions.filter(p=>p.kind===name).length,added);
 }
-assert.equal(w.CHEM_PRODUCTS.filter(p=>p.grade).reduce((n,p)=>n+p.kv.length,0),2330);
+assert.equal(w.CHEM_PRODUCTS.filter(p=>p.grade).reduce((n,p)=>n+p.kv.length,0),2377);
 for(const p of additions){
   assert.equal(find(p.name)[0],p);
   assert.ok(rows.includes(p));

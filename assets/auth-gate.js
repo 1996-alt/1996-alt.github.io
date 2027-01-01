@@ -149,6 +149,13 @@
       clearTimeout(timer);
     }
   }
+  function affirmative(payload) {
+    if (!payload || typeof payload !== 'object') return false;
+    if (payload.ok === false) return false;
+    if (payload.ok === true) return true;
+    return payload.sessionToken != null || payload.codeId != null || payload.label != null
+      || payload.expiresAt !== undefined || payload.usedDevices !== undefined || payload.maxDevices !== undefined;
+  }
   function snapshot(payload, previous) {
     const now = Date.now();
     return {
@@ -275,9 +282,13 @@
       lock(messageOf(result.payload, result.status, MESSAGES.invalid));
       return false;
     }
-    if (result.ok) {
+    if (result.ok && affirmative(result.payload)) {
       unlock(snapshot(result.payload, current), false);
       return true;
+    }
+    if (result.ok) {
+      lock(MESSAGES.invalid);
+      return false;
     }
     if (options?.keepOnError && withinGrace(current)) {
       unlock(current, true);
