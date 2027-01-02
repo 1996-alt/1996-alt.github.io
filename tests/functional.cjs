@@ -13,7 +13,7 @@ const close=(x,y)=>assert.ok(Math.abs(x-y)<1e-5,x+' vs '+y);
 const number=(id,fields,index=0)=>+run(id,fields).rows[index].v;
 assert.equal(find('颜料').length,65);
 assert.equal(find('颜料').filter(r=>find('填料').includes(r)).length,8);
-assert.equal(find('功能性助剂').length,29);
+assert.equal(find('功能性助剂').length,30);
 assert.equal(find('填料').filter(r=>r.series).length,26);
 assert.equal(find('PB 15:4')[0].name,'MONOLITE Blue 515400');
 assert.equal(find('铁黑')[0].name,'Golchha Iron Oxide G330');

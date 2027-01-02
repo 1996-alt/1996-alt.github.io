@@ -22,6 +22,10 @@ for (const c of D.cats) {
   assert.ok(!catIds.has(c.id), '分类 id 重复：' + c.id);
   catIds.add(c.id);
   assert.ok(c.name && c.brief && c.quick, '分类字段缺失：' + c.name);
+  assert.ok(Array.isArray(c.refs) && c.refs.length >= 2, '缺少公开参考出处：' + c.name);
+  for (const ref of c.refs) {
+    assert.ok(ref && ref.label && /^https:\/\//.test(ref.url), '参考出处无效：' + c.name);
+  }
   for (const s of c.subs) {
     assert.ok(!subIds.has(s.id), '子类 id 重复：' + s.id);
     subIds.add(s.id);

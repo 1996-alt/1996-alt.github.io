@@ -17,7 +17,7 @@ const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
 assert.equal(w.CALCS.length, 72);
-assert.equal(rows.length, 805);
+assert.equal(rows.length, 817);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 assert.equal(tools.slotwetpump.calc(defaults('slotwetpump')).rows.find(r => r.k === '所需泵速 n_req').v, '75.00');
 
@@ -47,7 +47,7 @@ assert.match(read('sw.js'), /assets\/field-kit\.css/);
 
 assert.equal(typeof w.FieldKit.customRows, 'function');
 assert.equal(w.FieldKit.customRows().length, 0);
-assert.equal(w.MaterialLibrary.rows.length, 805);
+assert.equal(w.MaterialLibrary.rows.length, 817);
 
 const saved = w.FieldKit.saveMaterial({
   name: 'V1713NodeResin',

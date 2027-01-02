@@ -125,7 +125,7 @@ def check_manifest():
 def open_chem(page, url):
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
-    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805 && window.OnlineSearch')
+    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===817 && window.OnlineSearch')
     assert page.evaluate('APP_VERSION.v').endswith('public-' + NAME)
     assert page.evaluate('typeof window.AuthGate') == 'undefined'
 
@@ -145,7 +145,7 @@ def main():
 
             page.locator('#chemQ').fill(MISS)
             expect(page.locator('#chemCount')).to_contain_text('匹配 0 条')
-            expect(page.locator('.online-fallback')).to_contain_text('本地 805 条离线库未找到『' + MISS + '』')
+            expect(page.locator('.online-fallback')).to_contain_text('本地 817 条离线库未找到『' + MISS + '』')
             expect(page.locator('#onlineSearchNow')).to_be_visible()
             expect(page.locator('.online-link-row')).to_contain_text('公开 TDS / SDS（Bing）')
             expect(page.locator('.online-link-row a').first).to_have_attribute('rel', 'noopener noreferrer')
@@ -176,7 +176,7 @@ def main():
             expect(page.locator('#toast')).to_contain_text('已保存到本机自定义材料')
             page.reload(wait_until='domcontentloaded')
             unlock(page)
-            page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805 && window.OnlineSearch')
+            page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===817 && window.OnlineSearch')
             ctx.set_offline(True)
             page.locator('#chemQ').fill(ZH)
             expect(page.locator('#chemCount')).to_contain_text('匹配 1 条')

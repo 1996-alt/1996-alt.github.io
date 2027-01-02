@@ -423,7 +423,7 @@
   }
   function renderFallback(box, q) {
     const card = add(box, 'article', null, 'online-card online-fallback');
-    add(card, 'strong', '本地 805 条离线库未找到『' + q + '』');
+    add(card, 'strong', '本地 ' + ((window.MaterialLibrary && MaterialLibrary.rows && MaterialLibrary.rows.length) || 0) + ' 条离线库未找到『' + q + '』');
     add(card, 'p', '可立即联网查询 PubChem 公开物性，或打开权威外链检索商业牌号的公开 TDS / SDS。');
     const actions = add(card, 'div', null, 'online-actions');
     const go = add(actions, 'button', '立即联网全面搜索');

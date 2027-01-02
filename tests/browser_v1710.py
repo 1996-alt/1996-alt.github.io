@@ -30,7 +30,7 @@ def main():
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
             unlock(page)
-            page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
+            page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===817')
             assert page.evaluate('APP_VERSION.v').endswith('public-' + NAME)
             assert page.evaluate('typeof window.AuthGate') == 'undefined'
             page.locator('#chemQ').fill('CN104A80Z')

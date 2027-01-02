@@ -313,7 +313,7 @@ window.FieldTools=(()=>{
       const script=add(document.head,'script');
       script.onload=()=>resolve(w.ZXing);
       script.onerror=()=>{library=null;reject(Error('扫码组件未就绪，请检查离线包或手动输入。'));};
-      script.src='assets/zxing-0.21.3.min.js?v=17140';
+      script.src='assets/zxing-0.21.3.min.js?v=17150';
     });
     return library;
   }

@@ -7,7 +7,7 @@ const tools = Object.fromEntries(w.CALCS.map(c => [c.id, c]));
 const defaults = id => Object.fromEntries(tools[id].fields.map(f => [f.k, f.def]));
 
 assert.equal(w.CALCS.length, 72);
-assert.equal(w.MaterialLibrary.rows.length, 805);
+assert.equal(w.MaterialLibrary.rows.length, 817);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 for (const id of ['slotwetpump', 'rollcure', 'thermline', 'uvline', 'coat', 'drying', 'cost', 'window', 'curing', 'corona', 'chillroll', 'airlub', 'wrinkle', 'rollerbend', 'tension']) {
   const data = tools[id].calc(defaults(id));
