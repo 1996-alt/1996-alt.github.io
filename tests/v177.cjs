@@ -14,7 +14,7 @@ const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const hash = buf => crypto.createHash('sha256').update(buf).digest('hex');
 
 assert.equal(w.CALCS.length, 72);
-assert.equal(w.MaterialLibrary.rows.length, 805);
+assert.equal(w.MaterialLibrary.rows.length, 817);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 const slotDefaults = Object.fromEntries(tools.slotwetpump.fields.map(f => [f.k, f.def]));
 assert.equal(tools.slotwetpump.calc(slotDefaults).rows.find(r => r.k === '所需泵速 n_req').v, '75.00');

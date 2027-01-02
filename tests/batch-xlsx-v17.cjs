@@ -10,7 +10,7 @@ w.setTimeout=setTimeout;w.requestAnimationFrame=fn=>setTimeout(fn,0);
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','assets/calc-xlsx.js'),'utf8'),{window:w,setTimeout,console});
 const E=w.CalcExcel.engine,tools=Object.fromEntries(w.CALCS.map(c=>[c.id,c]));
 assert.equal(w.CALCS.length,72);
-assert.equal(w.MaterialLibrary.rows.length,805);
+assert.equal(w.MaterialLibrary.rows.length,817);
 const pump=tools.pump;
 const defaults=Object.fromEntries(pump.fields.map(f=>[f.k,f.def]));
 assert.equal(pump.calc({...defaults}).rows.find(r=>r.k==='泵转速 n').v,'111.1');

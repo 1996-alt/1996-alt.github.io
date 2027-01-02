@@ -31,7 +31,7 @@ def exercise(browser, url, width, mode):
     page.add_init_script(f"localStorage.setItem('coating_theme_mode','{mode}')")
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded', timeout=70000)
     unlock(page)
-    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
+    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===817')
     assert page.evaluate('APP_VERSION.v').endswith('public-' + NAME)
     assert page.evaluate('document.documentElement.dataset.theme') == mode
     page.locator('#chemQ').fill('碳酸二甲酯')
@@ -52,7 +52,7 @@ def exercise(browser, url, width, mode):
     page.wait_for_function('window.CALCS && CALCS.length===72')
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded')
     unlock(page)
-    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
+    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===817')
     page.locator('#chemNav button', has_text='溶剂').click()
     page.locator('#chemQ').fill('甲苯')
     expect(page.locator('.mat-item')).to_contain_text('设为挥发组分')

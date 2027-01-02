@@ -50,6 +50,6 @@ assert.ok(check.items.some(x=>x.view==='calc'||x.view==='chem'||x.view==='projec
 const pump=w.CALCS.find(c=>c.id==='pump');
 assert.equal(pump.calc(Object.fromEntries(pump.fields.map(f=>[f.k,f.def]))).rows.find(r=>r.k==='泵转速 n').v,'111.1');
 assert.equal(w.CALCS.length,72);
-assert.equal(w.MaterialLibrary.rows.length,805);
+assert.equal(w.MaterialLibrary.rows.length,817);
 for(const id of ['slotwetpump','rollcure','thermline','uvline'])assert.ok(w.CALCS.find(c=>c.id===id).calc(Object.fromEntries(w.CALCS.find(c=>c.id===id).fields.map(f=>[f.k,f.def]))).rows.length);
 console.log('lineage-v17: version bump marks stale records, review clears flags, completeness lists missing items');

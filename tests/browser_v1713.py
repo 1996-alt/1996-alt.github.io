@@ -45,7 +45,7 @@ def open_page(page, url, view):
     page.wait_for_function('window.CALCS && CALCS.length===72 && window.FieldKit && window.MaterialLibrary')
     assert page.evaluate('APP_VERSION.v').endswith('public-' + VER_NAME)
     assert page.evaluate('typeof window.AuthGate') == 'undefined'
-    assert page.evaluate('MaterialLibrary.rows.length') == 805
+    assert page.evaluate('MaterialLibrary.rows.length') == 817
 
 
 def fill_material(page):
@@ -197,7 +197,7 @@ def main():
             page.goto(url + 'index.html?view=calc&calc=slotwetpump', wait_until='domcontentloaded', timeout=70000)
             unlock(page)
             expect(page.locator('#calcResult')).to_contain_text('75.00')
-            assert page.evaluate('MaterialLibrary.rows.length') == 805
+            assert page.evaluate('MaterialLibrary.rows.length') == 817
             assert not errors, errors
 
             mobile = browser.new_context(viewport=dict(width=390, height=844), is_mobile=True, has_touch=True)

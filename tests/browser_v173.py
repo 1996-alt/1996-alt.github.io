@@ -120,7 +120,7 @@ def exercise(browser, url, width, height, theme):
 
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded')
     unlock(page)
-    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
+    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===817')
     assert not errors, errors
     ctx.close()
 

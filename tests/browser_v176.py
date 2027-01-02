@@ -124,8 +124,8 @@ def exercise(browser, url, width, height, theme):
 
     page.goto(url + 'index.html?view=chem', wait_until='domcontentloaded')
     unlock(page)
-    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===805')
-    expect(page.locator('#chemCount')).to_contain_text('805')
+    page.wait_for_function('window.MaterialLibrary && MaterialLibrary.rows.length===817')
+    expect(page.locator('#chemCount')).to_contain_text('817')
     no_overflow(page)
     assert not errors, errors
     ctx.close()

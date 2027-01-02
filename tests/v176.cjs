@@ -12,7 +12,7 @@ const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
 assert.equal(w.CALCS.length, 72);
-assert.equal(w.MaterialLibrary.rows.length, 805);
+assert.equal(w.MaterialLibrary.rows.length, 817);
 assert.equal(tools.pump.calc(defaults('pump')).rows.find(r => r.k === '泵转速 n').v, '111.1');
 
 const gradle = read('android-app/app/build.gradle.kts');

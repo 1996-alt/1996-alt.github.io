@@ -8,7 +8,7 @@ const { KB, KB_CATEGORIES } = win;
 
 assert.ok(Array.isArray(KB) && Array.isArray(KB_CATEGORIES), 'KB/KB_CATEGORIES 未加载');
 assert.equal(KB_CATEGORIES.length, 8);
-assert.equal(KB.length, 105);
+assert.equal(KB.length, 121);
 
 const titles = new Set();
 const byCat = {};
@@ -27,10 +27,10 @@ assert.equal(byCat['材料涂料'], 17);
 assert.equal(byCat['干燥排风'], 11);
 assert.equal(byCat['张力卷绕'], 10);
 assert.equal(byCat['质量缺陷'], 18);
-assert.equal(byCat['安全环保'], 9);
-assert.equal(byCat['锂电极片'], 8);
-assert.equal(byCat['术语换算'], 8);
-assert.equal(byCat['同行口径'], 4);
+assert.equal(byCat['安全环保'], 13);
+assert.equal(byCat['锂电极片'], 12);
+assert.equal(byCat['术语换算'], 12);
+assert.equal(byCat['同行口径'], 8);
 // 本轮补的重点条目要在库里
 for (const t of [
   '狭缝模头的结构：腔体、垫片与模唇', '供料系统：泵、过滤与脱泡', '压敏胶（PSA）体系与增粘树脂',

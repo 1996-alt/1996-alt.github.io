@@ -4,9 +4,9 @@ const w=require('./load-materials.cjs')();
 const {find,waterRows,rows,maker}=w.MaterialLibrary;
 const {choices}=w.MaterialTools;
 const aqueous=find('水性材料');
-assert.equal(aqueous.length,187);
-assert.equal(new Set(aqueous).size,187);
-for(const [q,k,n] of [['水性树脂','waterresin',58],['水性压敏胶','waterpsa',46],['水性助剂','wateradd',83]]){
+assert.equal(aqueous.length,190);
+assert.equal(new Set(aqueous).size,190);
+for(const [q,k,n] of [['水性树脂','waterresin',58],['水性压敏胶','waterpsa',49],['水性助剂','wateradd',83]]){
   assert.equal(find(q).length,n);
   assert.deepEqual(find(q),waterRows(rows,k));
 }
@@ -35,7 +35,7 @@ for(const r of aqueous){
   if(r.active&&!r.solid&&!r.nv)assert.ok(!links.some(c=>c.tool==='glue'));
   assert.ok(!links.some(c=>c.tool==='tg'));
 }
-assert.equal(choices.filter(c=>c.tool==='watercoat').length,104);
+assert.equal(choices.filter(c=>c.tool==='watercoat').length,107);
 assert.equal(choices.filter(c=>c.tool==='mfft').length,29);
 const range=get('Sancure 2026C','watercoat');
 assert.deepEqual({...range},{low:38,high:42});
@@ -88,4 +88,4 @@ assert.equal(sample.batch,undefined);
 assert.throws(()=>run('batch',{...ys,net:11,volume:0,temperature:20}));
 assert.equal(get('ETERAC 7085','batch').wet,'');
 assert.equal(get('ETERAC 7085','solid').rho0,'');
-console.log('水性材料 187 条、固含区间、成膜温差、实测密度、3 个黏度来源对照及错误输入保护通过。');
+console.log('水性材料 190 条、固含区间、成膜温差、实测密度、3 个黏度来源对照及错误输入保护通过。');

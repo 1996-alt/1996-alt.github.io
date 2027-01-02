@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "webVersion": "2027.01.01-public-17.14.0",
-  "versionCode": 171400,
+  "webVersion": "2027.01.02-public-17.15.0",
+  "versionCode": 171500,
   "minNativeVersionCode": 170700,
-  "releaseDate": "2027-01-01 16:20 UTC+8",
+  "releaseDate": "2027-01-02 19:00 UTC+8",
   "baseUrl": "https://1996-alt.github.io/",
   "apkUrl": "https://github.com/1996-alt/1996-alt.github.io/actions/workflows/android-build.yml",
   "changelog": [
-    "访问口令改为 PBKDF2 加盐派生（31 万次迭代），并轮换默认口令。",
-    "独立图表页纳入访问口令门禁，新增 404 页与云端自动检查。",
-    "缺陷宝典扩充到 32 类、67 子类、308 条原因与处置，新增附着力不良、起皱、白化、残溶与异味、端面不齐、分切毛刺 6 大类。",
-    "知识库由 48 条扩充到 105 条，补齐模头、供料、压敏胶、缺陷判别、安全环保、术语换算与锂电等 57 篇。",
-    "72 项计算器纳入常数回归测试，既有计算结果保持不变。"
+    "缺陷宝典 32 大类补齐公开文献与 ASTM / ISO 测试标准出处，界面以安全 DOM 展示可新开页的参考链接。",
+    "按现行公开 TDS / SDS / 产品页，补全高频树脂与固化剂仍缺且可核实的密度、黏度区间，冲突或缺项继续留空。",
+    "新增 12 条有公开来源的压敏胶、有机硅离型、UV 树脂和碳酸钙填料牌号，填料严格区分松装 / 振实密度与颗粒真密度。",
+    "知识库偏薄的同行口径、锂电极片、术语换算、安全环保四类合计新增 16 条带公开出处的现场速查。",
+    "已安装 V17.7.0 APK 的用户可在 APP 内热更新到本版。原有 72 项计算器默认结果、既有材料 id 和前 40 种溶剂顺序保持不变。"
   ],
-  "fileCount": 141,
-  "totalBytes": 3153324,
+  "fileCount": 143,
+  "totalBytes": 3197079,
   "files": [
     {
       "path": "app.webmanifest",
@@ -88,8 +88,8 @@
     },
     {
       "path": "assets/app.min.js",
-      "sha256": "bdf073d1dbbe587c32e86de709d8a8c696efc0b3a70deb05e71389f121aac47d",
-      "size": 84281
+      "sha256": "247bfd79f04d9e3abe8a1a56efc8b40f7be3f40ec1e1c7018b9a494edf78b0c3",
+      "size": 84797
     },
     {
       "path": "assets/attachment-store.js",
@@ -233,8 +233,8 @@
     },
     {
       "path": "assets/defects.min.js",
-      "sha256": "64425c16817f5cdbe4abcb456e685c33129489e9734d55e77672537249887f30",
-      "size": 76174
+      "sha256": "2e8cea223afc80fbbffad4ebc5665c55e718f2733030a04a6df8766c5d872ffa",
+      "size": 89141
     },
     {
       "path": "assets/desk-shell.js",
@@ -283,7 +283,7 @@
     },
     {
       "path": "assets/field-tools.js",
-      "sha256": "37172f108a0a43ed798ec85400e6c44cf7a86ad8c47b3a17267b3260d34e8891",
+      "sha256": "f3ee2853d6de0a654541cc2797fa965eebf651c753d777e2c79edf957516d849",
       "size": 31046
     },
     {
@@ -358,8 +358,8 @@
     },
     {
       "path": "assets/knowledge.min.js",
-      "sha256": "8cdfa51af91fe60ef7366dc86e1bca6dffe74172840c4c4507ecd55d977f7f9b",
-      "size": 92350
+      "sha256": "c76c8ab81547c8ae48446010ba45965b6b3dc09b51659109973657452ea43d14",
+      "size": 107918
     },
     {
       "path": "assets/lineage-tracker.js",
@@ -370,6 +370,11 @@
       "path": "assets/material-expansion-v1711.js",
       "sha256": "170253d7dc63e6d8394c6515b86acef9de78c45c3348725f6eccb04dc7fc0a58",
       "size": 3679
+    },
+    {
+      "path": "assets/material-expansion-v1715.js",
+      "sha256": "0369783751d3ac7fdf716a7b41f7b235219033af473e568ca3026dc9f1e692f6",
+      "size": 9425
     },
     {
       "path": "assets/material-expansion.js",
@@ -385,6 +390,11 @@
       "path": "assets/material-fill-v1711.js",
       "sha256": "c4ae649d4749f161423a8dc93fbb1fe09ef1a0c1f38b8d16b6b592b67f601e33",
       "size": 3575
+    },
+    {
+      "path": "assets/material-fill-v1715.js",
+      "sha256": "a34079aaf61bb7037f12099305b3ea22c6a942818aab41177d37a614e79eaab3",
+      "size": 4478
     },
     {
       "path": "assets/material-library.js",
@@ -453,8 +463,8 @@
     },
     {
       "path": "assets/online-search.js",
-      "sha256": "ab00d6945426a78a8ad301adb51b4b07fdadeda5a8da03f768eaccf7558ff853",
-      "size": 23046
+      "sha256": "c0da8d95acf5275cdd2f192a4f529ba03f573a3d9c17c34f6a25a326c65d3449",
+      "size": 23137
     },
     {
       "path": "assets/order-model.js",
@@ -623,8 +633,8 @@
     },
     {
       "path": "assets/style.min.css",
-      "sha256": "bb34a1f81ac066e45003b43e784f72c9c0444e2b7a82ef60570e04282fbc70bf",
-      "size": 64638
+      "sha256": "de678d01f5d7eb0b12180b8d52689777acb3fc149312fe0c008f03eaf80ebcfe",
+      "size": 64999
     },
     {
       "path": "assets/twin/twin-core.js",
@@ -643,7 +653,7 @@
     },
     {
       "path": "assets/twin/twin3d.js",
-      "sha256": "b7344643d7223711abf69fb237a1c94fd234bbb433173ca0c6a7db129365158f",
+      "sha256": "b33b6e819fe14e27182ae8727e0bc8cfe1fae82fb7d3bd0df979ac24a51e12ff",
       "size": 10101
     },
     {
@@ -653,8 +663,8 @@
     },
     {
       "path": "assets/version.min.js",
-      "sha256": "d7e11c99c18ae08975dc3d78d9108df0f98060247f9af681e878ad0017d1705b",
-      "size": 153
+      "sha256": "c43d10f5c361ed608f70305e26df3936283a8a26b271a41b86e2c43af509b3da",
+      "size": 150
     },
     {
       "path": "assets/vhb-recipes.js",
@@ -698,12 +708,12 @@
     },
     {
       "path": "index.html",
-      "sha256": "5913bd4c71dba5a6de7c4bab43362cdaf8f36bc6e188ce4db9ddc32cd98d3887",
-      "size": 26033
+      "sha256": "6bb7c37a5d8769da8ba8a9ad9d1cd554f4aed9aeba00cd5432fdbed3ed48d43a",
+      "size": 26174
     },
     {
       "path": "integrated.html",
-      "sha256": "0757eee19396de92bb25002120ebedd7f25c62b8872b10baf348498b47318068",
+      "sha256": "1436bcae6340d5a46845d90dfadcb6d5a8fc3488ec4caedf4174a7c8c8bef809",
       "size": 1907
     },
     {
@@ -713,8 +723,8 @@
     },
     {
       "path": "sw.js",
-      "sha256": "c3e3d330ce141809bd4867f05276974fc649ae702fdcb31dd2e290e2d6ae223d",
-      "size": 20247
+      "sha256": "a20679293c58811eae99155037af9a134501c43c66f0ac62bfd89ec4a79eaaa4",
+      "size": 20458
     },
     {
       "path": "twin/coating-line-cockpit.html",
